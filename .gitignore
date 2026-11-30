@@ -1,0 +1,14 @@
+# Build output (the exe is published as a Release asset, not committed)
+build/
+dist/
+*.exe
+*.pdb
+*.zip
+
+# Editors / OS
+.vs/
+.vscode/
+*.suo
+*.user
+Thumbs.db
+Desktop.ini
