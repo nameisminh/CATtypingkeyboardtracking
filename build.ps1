@@ -7,7 +7,18 @@ if (-not (Test-Path $csc)) { throw "csc.exe not found. .NET Framework 4.x is req
 
 Set-Location $PSScriptRoot
 New-Item -ItemType Directory -Force build | Out-Null
-& $csc /nologo /target:winexe /codepage:65001 /optimize+ /out:build\MeoGoPhim.exe `
-    /r:System.Windows.Forms.dll /r:System.Drawing.dll src\MeoGoPhim.cs src\SettingsForm.cs src\Looks.cs
+# Windows khoá exe đang chạy nhưng vẫn cho đổi tên: dời nó sang .old để build được ngay,
+# rồi bấm "Tải lại" trong menu của mèo để nạp bản mới.
+$exe = "build\MeoGoPhim.exe"; $old = "build\MeoGoPhim.old.exe"
+if (Test-Path $old) { try { Remove-Item $old -Force } catch { } }
+if (Test-Path $exe) {
+    try { [IO.File]::OpenWrite((Resolve-Path $exe)).Close() }
+    catch { if (-not (Test-Path $old)) { Rename-Item $exe "MeoGoPhim.old.exe" } }
+}
+# UI Automation (phát hiện ô mật khẩu) nằm trong thư mục WPF của .NET Framework
+$wpf = Join-Path (Split-Path $csc) "WPF"
+& $csc /nologo /target:winexe /codepage:65001 /optimize+ /out:build\MeoGoPhim.exe /lib:"$wpf" `
+    /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:UIAutomationClient.dll /r:UIAutomationTypes.dll /r:WindowsBase.dll `
+    src\MeoGoPhim.cs src\SettingsForm.cs src\Looks.cs
 if ($LASTEXITCODE -ne 0) { throw "Build failed." }
 Write-Host "OK -> build\MeoGoPhim.exe"
