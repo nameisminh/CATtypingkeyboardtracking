@@ -258,10 +258,10 @@ namespace MeoGoPhim
         // Biểu cảm khuôn mặt
         public const int FaceNormal = 0, FaceBlink = 1, FaceHappy = 2, FaceAngry = 3, FaceJudge = 4, FaceSleepy = 5, FaceSleep = 6, FaceExcited = 7,
             FaceSurprised = 8, FaceNervous = 9, FaceLove = 10, FaceDizzy = 11, FaceSmug = 12, FaceWink = 13, FaceCurious = 14, FaceSad = 15,
-            FaceLaugh = 16, FaceCry = 17, FaceShy = 18, FaceCool = 19, FaceYawn = 20, FaceFocus = 21;
-        public const int FaceCount = 22;
-        static readonly Color Ink = Gfx.C("2A2626"), Blush = Gfx.C("FFB0C0");
-        const float Line = 3f; // độ dày viền
+            FaceLaugh = 16, FaceCry = 17, FaceShy = 18, FaceCool = 19, FaceYawn = 20, FaceFocus = 21, FaceRelax = 22;
+        public const int FaceCount = 23;
+        public static readonly Color Ink = Gfx.C("2A2626"), Blush = Gfx.C("FFB0C0");
+        public const float Line = 3f; // độ dày viền
 
         // Điểm (cục bộ) → điểm trên màn hình
         public static PointF World(float cx, float cy, int facing, float lx, float ly) { return new PointF(cx - facing * lx, cy + ly); }
@@ -285,11 +285,11 @@ namespace MeoGoPhim
             using (var outer = new Pen(Ink, tw + 2 * Line) { StartCap = LineCap.Round, EndCap = LineCap.Round })
             using (var inner = new Pen(lk.TailFur, tw) { StartCap = LineCap.Round, EndCap = LineCap.Round })
             {
-                g.DrawBezier(outer, p[0], p[1], p[2], p[3]);
-                g.DrawBezier(inner, p[0], p[1], p[2], p[3]);
+                SafeBezier(g, outer, p[0], p[1], p[2], p[3]);
+                SafeBezier(g, inner, p[0], p[1], p[2], p[3]);
                 if (lk.Pattern == CatColors.PatTabby)
                     using (var ring = new Pen(lk.Stripe, tw) { DashPattern = new[] { 0.55f, 0.75f } }) // khoang đuôi mướp
-                        g.DrawBezier(ring, p[0], p[1], p[2], p[3]);
+                        SafeBezier(g, ring, p[0], p[1], p[2], p[3]);
             }
             // chóp đuôi
             using (var tip = new SolidBrush(lk.Stripe)) g.FillEllipse(tip, p[3].X - tw / 2, p[3].Y - tw / 2, tw, tw);
@@ -297,7 +297,7 @@ namespace MeoGoPhim
 
         // walk: pha bước chân (đang chạy), tap: chân trước vừa gõ phím (0 → 1), cover: hai chân che mắt (ô mật khẩu)
         public static void DrawBody(Graphics g, CatColors lk, float cx, float cy, int facing, int face, bool walking, float walk, float tap,
-            bool cover, float breath, float lookX, float lookY, float tt = 0, CatAcc acc = null)
+            bool cover, float breath, float lookX, float lookY, float tt = 0, CatAcc acc = null, float reach = 0, float reachX = 0, float reachY = 0, float reachPress = 0)
         {
             var st = g.Save();
             g.TranslateTransform(cx, cy);
@@ -305,7 +305,7 @@ namespace MeoGoPhim
 
             // tai: cụp xuống khi buồn / sợ / giận, dựng lên khi tò mò, ngạc nhiên
             float earDrop = face == FaceSad || face == FaceNervous || face == FaceCry ? 4f : face == FaceAngry ? 3f : face == FaceShy ? 2f
-                          : face == FaceSurprised || face == FaceCurious ? -2f : 0f;
+                          : face == FaceSurprised || face == FaceCurious ? -2f : face == FaceRelax ? 1.5f : 0f;
             var body = new RectangleF(-12, -25 - breath, 46, 27 + breath);
             var head = new RectangleF(-36, -34, 40, 32);
             var hind = new RectangleF(23, -9, 13, 9);
@@ -404,11 +404,61 @@ namespace MeoGoPhim
             var pawB = new RectangleF(-18 - sw, -5, 13, 9);
             using (var ol = new Pen(Ink, Line))
             using (var fur = new SolidBrush(lk.PawFur))
-                foreach (var p in new[] { pawB, pawA })
+            {
+                if (reach > 0.01f)
                 {
-                    g.FillEllipse(fur, p);
-                    g.DrawEllipse(ol, p);
+                    float k = reach * reach * (3 - 2 * reach);
+                    float lx = -(reachX - cx) * facing, ly = reachY - cy;            // đích, đổi sang toạ độ cục bộ
+                    // Chân trước mảnh, mọc từ sau chân kia, đi ngang dưới cằm rồi vòng xuống úp lên chuột:
+                    // cùng dáng cong với nét đuôi khi "vươn đuôi", nên nhìn đồng bộ với phần còn lại của mèo.
+                    var rest = Gfx.P(pawA.X + pawA.Width / 2, pawA.Y + pawA.Height / 2);
+                    var root = Gfx.P(-14, 2);                                          // khuất sau chân kia
+                    var end = Gfx.P(rest.X + (lx - rest.X) * k, rest.Y + (ly - rest.Y) * k + 1.2f * reachPress * k); // bấm chuột: nhún xuống
+                    var c1 = Gfx.P(root.X - 4 * k, root.Y - 1 * k);                    // đi ngang dưới cằm, không vồng qua mặt
+                    var c2 = Gfx.P(end.X + 1.5f * k, end.Y - 6 * k);                   // rồi cong xuống, úp lên chuột
+                    float lw = 6.5f, pw0 = 11.5f, ph0 = 9;                             // chân ngắn thì to tròn hơn cho cân
+                    // bóng mờ trên chuột, dưới bàn chân
+                    if (k > 0.6f)
+                        using (var sh = new SolidBrush(Color.FromArgb((int)(55 * (k - 0.6f) / 0.4f), 0x2A, 0x26, 0x26)))
+                            g.FillEllipse(sh, end.X - 6f, end.Y + 3f, 12, 4f);
+                    float pw = pw0 + 1.6f * reachPress, ph = ph0 - 1.6f * reachPress;   // bàn chân, bấm thì bẹt ra
+                    var pad = new RectangleF(end.X - pw / 2, end.Y - ph / 2, pw, ph);
+                    // viền đen cho cả chân + bàn chân trước, rồi tô lông đè lên: liền một khối, không có đường nối
+                    using (var legOut = new Pen(Ink, lw + 2 * Line) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    using (var leg = new Pen(lk.PawFur, lw) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    using (var padOut = new Pen(Ink, 2 * Line))
+                    {
+                        SafeBezier(g, legOut, root, c1, c2, end);
+                        g.DrawEllipse(padOut, pad);
+                        SafeBezier(g, leg, root, c1, c2, end);
+                        g.FillEllipse(fur, pad);
+                    }
+                    // mèo mướp / có sọc: hai vằn ngang trên chân, khớp với sọc trên đầu
+                    if (lk.HeadStripes && k > 0.4f)
+                        using (var sp = new Pen(Gfx.A(lk.Stripe, (int)(255 * Math.Min(1f, (k - 0.4f) * 3))), 2.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                            foreach (float u in new[] { 0.35f, 0.6f })
+                            {
+                                PointF a = Bez(root, c1, c2, end, u), b = Bez(root, c1, c2, end, u + 0.02f);
+                                float dx = b.X - a.X, dy = b.Y - a.Y, dl = (float)Math.Sqrt(dx * dx + dy * dy) + 0.001f;
+                                float nx = -dy / dl * (lw / 2 - 0.6f), ny = dx / dl * (lw / 2 - 0.6f);
+                                g.DrawLine(sp, a.X + nx, a.Y + ny, a.X - nx * 0.2f, a.Y - ny * 0.2f);
+                            }
+                    // bấm chuột: lộ ba đệm thịt hồng ở mép bàn chân
+                    if (reachPress > 0.05f && k > 0.6f)
+                        using (var bean = new SolidBrush(Gfx.A(Blush, (int)(230 * reachPress))))
+                            for (int i = -1; i <= 1; i++)
+                                g.FillEllipse(bean, end.X + i * 3.1f - 1.3f, end.Y + ph / 2 - 3.4f - (i == 0 ? 0.6f : 0), 2.6f, 2.2f);
+                    g.FillEllipse(fur, pawB); g.DrawEllipse(ol, pawB);                 // chân kia vẫn nằm trên phím
+                    using (var toe = new Pen(Gfx.A(Ink, 150), 1.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                        for (int i = -1; i <= 1; i += 2) g.DrawLine(toe, end.X + i * 2.2f, end.Y + ph / 2 - 0.5f, end.X + i * 2.2f, end.Y + ph / 2 - 2.7f);
                 }
+                else
+                    foreach (var p in new[] { pawB, pawA })
+                    {
+                        g.FillEllipse(fur, p);
+                        g.DrawEllipse(ol, p);
+                    }
+            }
             if (acc != null)
             {
                 Use(acc, 1, tt);
@@ -427,6 +477,35 @@ namespace MeoGoPhim
             g.Restore(st);
 
             if (!cover) DrawMark(g, face, cx, cy, facing, tt);
+        }
+
+        // GDI+ ném "Out of memory" khi đường cong suy biến (các điểm gần trùng nhau, hoặc toạ độ NaN/vô cực),
+        // nhất là với bút to đầu tròn. Đường quá ngắn thì vẽ một chấm tròn thay thế; lỗi còn sót thì bỏ qua nét này.
+        static void SafeBezier(Graphics g, Pen pen, PointF a, PointF b, PointF c, PointF d)
+        {
+            foreach (var p in new[] { a, b, c, d })
+                if (float.IsNaN(p.X) || float.IsNaN(p.Y) || float.IsInfinity(p.X) || float.IsInfinity(p.Y)) return;
+            float len = Dist(a, b) + Dist(b, c) + Dist(c, d);
+            try
+            {
+                if (len < 0.5f)
+                {
+                    using (var br = new SolidBrush(pen.Color))
+                        g.FillEllipse(br, a.X - pen.Width / 2, a.Y - pen.Width / 2, pen.Width, pen.Width);
+                    return;
+                }
+                g.DrawBezier(pen, a, b, c, d);
+            }
+            catch (OutOfMemoryException) { }
+            catch (System.Runtime.InteropServices.ExternalException) { }
+        }
+        static float Dist(PointF a, PointF b) { float dx = a.X - b.X, dy = a.Y - b.Y; return (float)Math.Sqrt(dx * dx + dy * dy); }
+
+        // Điểm trên đường cong Bézier bậc ba tại u (0 → 1)
+        static PointF Bez(PointF p0, PointF p1, PointF p2, PointF p3, float u)
+        {
+            float v = 1 - u, a = v * v * v, b = 3 * v * v * u, c = 3 * v * u * u, d = u * u * u;
+            return new PointF(a * p0.X + b * p1.X + c * p2.X + d * p3.X, a * p0.Y + b * p1.Y + c * p2.Y + d * p3.Y);
         }
 
         static GraphicsPath EllipsePath(RectangleF r) { var p = new GraphicsPath(); p.AddEllipse(r); return p; }
@@ -1073,7 +1152,7 @@ namespace MeoGoPhim
         static void DrawFace(Graphics g, CatColors lk, int face, int facing, float lookX, float lookY, float tt)
         {
             // má hồng: thẹn / vui thì đỏ hơn, buồn / sợ thì nhạt
-            int blushA = face == FaceLove || face == FaceShy ? 255 : face == FaceHappy || face == FaceExcited || face == FaceWink || face == FaceLaugh ? 240
+            int blushA = face == FaceLove || face == FaceShy || face == FaceRelax ? 255 : face == FaceHappy || face == FaceExcited || face == FaceWink || face == FaceLaugh ? 240
                        : face == FaceSad || face == FaceNervous || face == FaceDizzy || face == FaceCry ? 120 : 210;
             float bs = face == FaceLove ? 1.35f : face == FaceShy ? 1.5f : 1f;
             using (var b = new SolidBrush(Gfx.A(face == FaceLove || face == FaceShy ? Gfx.C("FF8DA8") : Blush, blushA)))
@@ -1197,6 +1276,10 @@ namespace MeoGoPhim
                             g.FillPie(eink, x - 2.8f, -21f, 5.6f, 5.6f, 0, 180);
                             g.DrawLine(epen, x - 3.4f, -18.2f, x + 3.4f, -18.2f);
                             g.FillEllipse(white, x + 0.4f, -17.6f, 1.4f, 1.4f);
+                            break;
+                        case FaceRelax:
+                            // lim dim mãn nguyện: mí cong mềm, hơi trễ xuống
+                            g.DrawArc(epen, x - 3.2f, -20.2f, 6.4f, 4.6f, 15, 150);
                             break;
                         case FaceSad:
                             Pupil(g, lk, eink, x - 2.7f, -20.4f, 5.4f, 5.6f);
@@ -1376,6 +1459,20 @@ namespace MeoGoPhim
                     break;
                 }
                 case FaceLaugh: Glyph(g, "HA", World(cx, cy, facing, -42, -40), Gold, 11, -Math.Abs(bob) * 2); break;
+                case FaceRelax:
+                {
+                    // rừ rừ: hai làn sóng hồng nhỏ nhấp nhô cạnh má
+                    var p = World(cx, cy, facing, -42, -26);
+                    float ph = (float)Math.Sin(tt * 5) * 1.2f;
+                    using (var pen = new Pen(Gfx.C("FF9EC0"), 1.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                        for (int k = 0; k < 2; k++)
+                        {
+                            float y = p.Y + k * 5 + (k == 0 ? ph : -ph) * 0.5f, x = p.X + k * 1.5f * facing - 4;
+                            g.DrawBezier(pen, x, y, x + 2, y - 2.4f, x + 4, y + 2.4f, x + 6, y);
+                            g.DrawBezier(pen, x + 6, y, x + 8, y - 2.4f, x + 10, y + 2.4f, x + 12, y);
+                        }
+                    break;
+                }
                 case FaceYawn: Glyph(g, "~", World(cx, cy, facing, -38, -30), Color.White, 13, bob); break;
                 case FaceCool:
                 {

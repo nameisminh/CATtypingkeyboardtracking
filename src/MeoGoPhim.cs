@@ -21,7 +21,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("Meo Go Phim")]
 [assembly: System.Reflection.AssemblyCompany("nameisminh")]
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 nameisminh · github.com/nameisminh/typingkeyboardtracking")]
-[assembly: System.Reflection.AssemblyVersion("2.4.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.4.1.0")]
 
 namespace MeoGoPhim
 {
@@ -399,6 +399,7 @@ namespace MeoGoPhim
         public int Goal = 0; public string GoalDone = "";   // mục tiêu số phím/ngày (0 = tắt), ngày đã ăn mừng
         public bool BatterySaver = true, Seasonal = true;   // tiết kiệm pin, đồ theo dịp lễ
         public string SeasonGreet = "";                     // ngày đã chúc mừng dịp lễ
+        public string MouseStyle = "paw";                   // mèo làm gì khi bạn dùng chuột: paw / tail / off
 
         static string Hex(string v, string def)
         {
@@ -496,6 +497,7 @@ namespace MeoGoPhim
                         case "battery": s.BatterySaver = v != "0"; break;
                         case "seasonal": s.Seasonal = v != "0"; break;
                         case "seasongreet": s.SeasonGreet = v; break;
+                        case "mousestyle": s.MouseStyle = Array.IndexOf(CatForm.MouseStyleIds, v) >= 0 ? v : "paw"; break;
                         case "combo_pos": s.ComboPos = Array.IndexOf(CatForm.ComboPosIds, v) >= 0 ? v : "kb"; break;
                     }
                 }
@@ -529,7 +531,7 @@ namespace MeoGoPhim
                     "fx_type=" + TypeFx, "fx_typecol=" + TypeFxCol, "fx_typeamt=" + TypeFxAmt, "fx_typesize=" + TypeFxSize,
                     "kb_fx=" + KbFx, "kb_fxcol=" + KbFxCol, "kb_tilt=" + KbTilt, "m_shape=" + MShape, "m_light=" + MLight, "m_col=" + MCol, "m_wire=" + (MWire ? "1" : "0"),
                     "keysnd=" + KeySnd, "keypack=" + KeyPack, "combo=" + (Combo ? "1" : "0"), "combosnd=" + (ComboSnd ? "1" : "0"), "combo_pos=" + ComboPos, "welcomed=" + (Welcomed ? "1" : "0"), "updcheck=" + (UpdCheck ? "1" : "0"),
-                    "goal=" + Goal, "goaldone=" + GoalDone, "battery=" + (BatterySaver ? "1" : "0"), "seasonal=" + (Seasonal ? "1" : "0"), "seasongreet=" + SeasonGreet });
+                    "goal=" + Goal, "goaldone=" + GoalDone, "battery=" + (BatterySaver ? "1" : "0"), "seasonal=" + (Seasonal ? "1" : "0"), "seasongreet=" + SeasonGreet, "mousestyle=" + MouseStyle });
             }
             catch { }
         }
@@ -598,7 +600,23 @@ namespace MeoGoPhim
         float judgeT; double nextJudge = 12; // thỉnh thoảng nheo mắt nhìn đểu khi bạn ngồi yên
         readonly Queue<double> petTimes = new Queue<double>();
         // Mèo trắng nhỏ (khi chưa chọn ảnh): nằm trên bàn phím, chạy tới phím vừa bấm, đuôi vươn tới con chuột
-        float catX = 150, catTargetX = 150, catWalk, tapT, tailK;
+        float catX = 150, catTargetX = 150, catWalk, tapT, tailK, pawK; // pawK: chân trước vươn tới chuột (0 → 1)
+
+        // Nhấc mèo: bấm giữ lên mèo rồi kéo. holdMode 1: đang xách gáy, đung đưa theo tay; 2: vừa thả, đang rơi xuống bàn phím
+        int holdMode;
+        bool downOnCat, stayPut;      // stayPut: vừa được đặt xuống chỗ mới, nằm yên ở đó một lúc
+        double landedAt;
+        // Vuốt chuột qua mèo nhiều lần: mèo thoải mái, lim dim, rừ rừ
+        bool overCat;
+        readonly Queue<double> strokes = new Queue<double>();
+        float relaxT, purrT;
+        Point downPt;
+        float holdX, holdY;           // chỗ gáy mèo (toạ độ cảnh)
+        float holdVX, holdVXs;        // vận tốc tay kéo (thô / đã làm mượt)
+        float swingA, swingV;         // góc đung đưa (radian, chiều kim đồng hồ) và vận tốc góc
+        float holdTilt;               // mông chúc xuống khi bị xách
+        float fallV, landX, landT;
+        const float ScruffX = -6, ScruffY = -27; // gáy mèo, toạ độ cục bộ của MiniCat
         int catFacing = -1; bool catWalking;
         CatColors catLook = CatColors.All[0];
         CatAcc catAcc = new CatAcc();
@@ -623,6 +641,9 @@ namespace MeoGoPhim
         double t, lastT, lastInput, nextBlink = 2, nextTwitch = 5;
         float blinkT, happyT, excite, clickL, clickR, lookX, lookY, squash, twitchT;
         float mouseDX, mouseDY;   // độ lệch con chuột trên bàn, đi theo con trỏ thật
+        float mouseNear;          // 0 → 1: chế độ "thò chân" kéo chuột sát vào ngay dưới chân mèo cho dễ với
+        float MDX { get { return mouseDX * (1 - 0.6f * mouseNear) + 5f * mouseNear; } }
+        float MDY { get { return mouseDY * (1 - 0.6f * mouseNear) - 9f * mouseNear; } }
         double mouseT = -10;      // lần cuối người dùng di / bấm chuột
         int frameNo; Point lastCursor;
 
@@ -630,7 +651,38 @@ namespace MeoGoPhim
         int mood, forceFace = -1; float moodT;
         float hoverT, loveHeartT, shake, lineKeys;
         readonly Queue<double> keyTimes = new Queue<double>(), backTimes = new Queue<double>();
-        void SetMood(int face, float sec) { mood = face; moodT = sec; }
+        void SetMood(int face, float sec) { mood = face; moodT = sec; pawMood = false; }
+
+        // ---------- Biểu cảm khi mèo đang khều chuột (kiểu "Thò chân") ----------
+        // Chỉ đè lên biểu cảm do chính chuột gây ra; phản ứng với phím, vuốt đầu… vẫn được ưu tiên.
+        bool pawMood; double lastPawLeft, lastWheel; int wheelBurst; float pawMove;
+        bool PawActive { get { return cfg.MouseStyle == "paw" && pawK > 0.6f && pngIdle == null && !Sleeping && !passwordFocus; } }
+        static readonly int[] PawClickFaces = { MiniCat.FaceHappy, MiniCat.FaceWink, MiniCat.FaceExcited, MiniCat.FaceSmug };
+        void PawMood(int face, float sec)
+        {
+            if (angryT > 0 || happyT > 0 || (moodT > 0 && !pawMood)) return;
+            mood = face; moodT = sec; pawMood = true;
+        }
+        // kind: 0 chuột trái, 1 chuột phải, 2 nút giữa, 3 cuộn
+        void PawReact(int kind)
+        {
+            if (!PawActive) return;
+            switch (kind)
+            {
+                case 0:
+                    if (t - lastPawLeft < 0.35) PawMood(MiniCat.FaceLaugh, 1.1f);                    // bấm đúp: cười tít
+                    else PawMood(PawClickFaces[rng.Next(PawClickFaces.Length)], 0.6f);              // bấm: vui, nháy mắt, phấn khích, đắc ý
+                    lastPawLeft = t;
+                    break;
+                case 1: PawMood(MiniCat.FaceSurprised, 0.75f); break;                              // chuột phải: ngạc nhiên vì có menu bật ra
+                case 2: PawMood(MiniCat.FaceCool, 0.9f); break;                                    // nút giữa: ngầu
+                case 3:
+                    wheelBurst = t - lastWheel < 0.25 ? wheelBurst + 1 : 1; lastWheel = t;
+                    if (wheelBurst >= 14) { PawMood(MiniCat.FaceDizzy, 1.4f); wheelBurst = 0; }    // cuộn liên tục: chóng mặt
+                    else PawMood(MiniCat.FaceCurious, 0.5f);                                       // cuộn: tò mò xem trang chạy
+                    break;
+            }
+        }
         bool CtrlDown { get { return held.Contains(0x11) || held.Contains(0xA2) || held.Contains(0xA3); } }
         // Khuya (23h – 5h): mèo buồn ngủ sớm hơn
         static bool Night { get { int h = DateTime.Now.Hour; return h >= 23 || h < 5; } }
@@ -1017,6 +1069,24 @@ namespace MeoGoPhim
         public const string Author = "nameisminh";
         public const string RepoUrl = "https://github.com/nameisminh/typingkeyboardtracking";
 
+        // Mèo làm gì khi bạn dùng chuột
+        public static readonly string[] MouseStyleIds = { "paw", "tail", "off" };
+        public static string MouseStyleName(string id)
+        {
+            switch (id)
+            {
+                case "tail": return L.T("Vươn đuôi", "Tail");
+                case "off": return L.T("Không làm gì", "Nothing");
+                default: return L.T("Thò chân", "Paw");
+            }
+        }
+        public void SetMouseStyle(string id)
+        {
+            cfg.MouseStyle = Array.IndexOf(MouseStyleIds, id) >= 0 ? id : "paw"; cfg.Save();
+            mouseT = t + 1.6; // cho xem thử ngay (~2,5 giây)
+            NotifySettings(); Render();
+        }
+
         public static readonly string[] ComboPosIds = { "kb", "mid", "kbl", "cat", "tr" };
         public static string ComboPosName(string id)
         {
@@ -1333,6 +1403,8 @@ namespace MeoGoPhim
 
         // Mèo luôn nằm trên bàn phím (cho phép thò ra mép một chút)
         float ClampCat(float x) { return Gfx.Clamp(x, KX + 26, KX + KW - 26); }
+        // Chỗ mèo nằm khi thò chân lên chuột: đầu trái bàn phím, gần chuột nhất
+        float PawSeatX { get { return KX + 2; } } // nằm sát mép, đầu hơi ló ra ngoài, để chân thò xuống thật ngắn
 
         void ApplySize()
         {
@@ -1890,6 +1962,12 @@ namespace MeoGoPhim
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
+            if (e.Button == MouseButtons.Left && HitCat(e.Location))
+            {
+                // bấm lên mèo: thả tay ngay là vuốt, kéo đi là nhấc mèo lên
+                downOnCat = true; downPt = e.Location; Capture = true;
+                return;
+            }
             if (e.Button == MouseButtons.Left)
             {
                 var before = Location;
@@ -1902,6 +1980,130 @@ namespace MeoGoPhim
             {
                 menu.Show(Cursor.Position);
             }
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if (downOnCat)
+            {
+                float mdx = e.X - downPt.X, mdy = e.Y - downPt.Y;
+                if (holdMode == 0 && mdx * mdx + mdy * mdy > 25 * dpi * dpi) StartHold();
+                return;
+            }
+            Cursor want = HitCat(e.Location) ? Cursors.Hand : Cursors.Default;
+            if (Cursor != want) Cursor = want;
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if (!downOnCat) return;
+            downOnCat = false;
+            Capture = false;
+            if (holdMode == 1) DropCat(); else Pet();
+        }
+
+        protected override void OnMouseCaptureChanged(EventArgs e)
+        {
+            base.OnMouseCaptureChanged(e);
+            // mất chuột giữa chừng (Alt+Tab, hộp thoại bật lên…): thả mèo xuống, đừng để treo lơ lửng
+            if (downOnCat && !Capture) { downOnCat = false; if (holdMode == 1) DropCat(); }
+        }
+
+        // Toạ độ trong cửa sổ (pixel) → toạ độ cảnh 300×320, tính cả góc nghiêng bàn phím
+        PointF ToScene(Point client)
+        {
+            var p = new[] { Gfx.P(client.X / S, client.Y / S) };
+            if (cfg.KbTilt != 0)
+                using (var m = SceneMatrix()) { m.Invert(); m.TransformPoints(p); }
+            return p[0];
+        }
+
+        bool HitCat(Point client)
+        {
+            if (pngIdle != null || holdMode != 0 || frame == null) return false;
+            var p = ToScene(client);
+            return Math.Abs(p.X - catX) < 34 && p.Y > CatY - 40 && p.Y < CatY + 6;
+        }
+
+        void StartHold()
+        {
+            holdMode = 1;
+            var sc = MiniCat.World(catX, CatY, catFacing, ScruffX, ScruffY);
+            holdX = sc.X; holdY = sc.Y;
+            holdVX = holdVXs = 0; swingA = swingV = 0;
+            catWalking = false; catTargetX = catX; tapT = 0;
+            lastInput = t;
+            SetMood(MiniCat.FaceSurprised, 0.5f); // "ơ!" bị nhấc bổng lên
+            Cursor = Cursors.Hand;
+        }
+
+        void DropCat()
+        {
+            holdMode = 2;
+            fallV = 0;
+            float x = holdX + catFacing * ScruffX;                 // chỗ thân mèo đang ở
+            x = Gfx.Clamp(x, KX + 6, KX + KW - 24);
+            if (Math.Abs(x - PawSeatX) < 10) x = PawSeatX;          // thả sát chuột thì nằm đúng chỗ thò chân
+            landX = x;
+        }
+
+        // Bị xách gáy: gáy bám theo tay, thân đung đưa như con lắc; thả ra thì rơi xuống và đáp nhẹ lên phím
+        void StepHold(float dt)
+        {
+            dt = Math.Min(dt, 0.05f);
+            lastInput = t; // đang chơi với mèo: không ngủ
+            float rest = CatY + ScruffY;
+            if (holdMode == 1)
+            {
+                var sp = ToScene(PointToClient(Cursor.Position));
+                float tx = Gfx.Clamp(sp.X, 40, W - 40), ty = Gfx.Clamp(sp.Y, 36, rest);
+                float k = Math.Min(1f, dt * 30f);
+                float nx = holdX + (tx - holdX) * k;
+                holdVX = (nx - holdX) / Math.Max(dt, 0.001f);
+                holdX = nx; holdY += (ty - holdY) * k;
+                holdTilt += (0.16f - holdTilt) * Math.Min(1f, dt * 6f);
+            }
+            else
+            {
+                fallV += 1100 * dt;
+                holdY += fallV * dt;
+                holdX += (landX - catFacing * ScruffX - holdX) * Math.Min(1f, dt * 12f);
+                holdVX = 0;
+                holdTilt *= (float)Math.Exp(-dt * 9);
+                swingA *= (float)Math.Exp(-dt * 9);
+                if (holdY >= rest) { Land(); return; }
+            }
+            // con lắc: tay kéo sang phải thì thân lệch về bên trái rồi đung đưa qua lại, tắt dần
+            float vs = holdVXs + (holdVX - holdVXs) * Math.Min(1f, dt * 18f);
+            float ax = (vs - holdVXs) / Math.Max(dt, 0.001f);
+            holdVXs = vs;
+            const float L = 24f, G = 700f;
+            swingV += (-(G / L) * (float)Math.Sin(swingA) + (ax / L) * (float)Math.Cos(swingA) - 1.6f * swingV) * dt;
+            swingA += swingV * dt;
+            if (Math.Abs(swingA) > 1.25f) { swingA = Math.Sign(swingA) * 1.25f; swingV *= -0.3f; }
+        }
+
+        void Land()
+        {
+            holdMode = 0;
+            holdY = CatY + ScruffY;
+            swingA = swingV = holdTilt = 0;
+            catX = catTargetX = landX;
+            stayPut = landX != PawSeatX; // thả ngay cạnh chuột thì vẫn thò chân như thường
+            landedAt = t;
+            landT = 0.3f;
+            SetMood(MiniCat.FaceHappy, 0.7f);
+            // "phịch": mấy phím dưới bụng sáng lên, bụi bay hai bên
+            foreach (var c in keys) if (Math.Abs(c.CX - catX) < 26 && c.CY < KY + KH * 0.6f) c.Glow = Math.Max(c.Glow, 0.7f);
+            if (!lowPower)
+                for (int i = 0; i < 6; i++)
+                {
+                    int sd = i % 2 == 0 ? -1 : 1;
+                    fxs.Add(new Fx { Kind = 0, X = catX + sd * (24 + (float)rng.NextDouble() * 8), Y = CatY + 2, Life = 0.4f,
+                        VX = sd * (20 + (float)rng.NextDouble() * 25), VY = -8 - (float)rng.NextDouble() * 12, Size = 2.5f + (float)rng.NextDouble() * 2, Col = Gfx.C("D9DCE4") });
+                }
         }
 
         // Vuốt mèo: vui, thả tim. Bấm dồn dập (5 lần trong 2,5 giây) thì mèo giận.
@@ -1969,8 +2171,12 @@ namespace MeoGoPhim
                 int msg = wParam.ToInt32();
                 if (msg == 0x201) OnClick(true);
                 else if (msg == 0x204) OnClick(false);
-                else if (msg == 0x207) { clickM = 1f; mouseT = t; } // nút giữa
-                else if (msg == 0x20A && WheelZoom((short)(Marshal.ReadInt32(lParam, 8) >> 16))) return (IntPtr)1;
+                else if (msg == 0x207) { clickM = 1f; mouseT = t; PawReact(2); } // nút giữa
+                else if (msg == 0x20A)
+                {
+                    if (WheelZoom((short)(Marshal.ReadInt32(lParam, 8) >> 16))) return (IntPtr)1;
+                    mouseT = t; PawReact(3);
+                }
             }
             return Native.CallNextHookEx(msHook, nCode, wParam, lParam);
         }
@@ -2009,10 +2215,15 @@ namespace MeoGoPhim
             cap.Glow = 1f;
 
             // mèo quay đầu về phía phím rồi chạy tới, đặt chân trước lên đúng phím
-            float dxKey = cap.CX - catX;
-            if (Math.Abs(dxKey) > 18) catFacing = dxKey < 0 ? -1 : 1;
-            catTargetX = ClampCat(cap.CX + catFacing * MiniCat.FrontPawX);
-            tapT = 0.22f;
+            if (holdMode == 0) // đang bị nhấc lên thì chỉ ngọ nguậy, không chạy đi được
+            {
+                float dxKey = cap.CX - catX;
+                if (Math.Abs(dxKey) > 18) catFacing = dxKey < 0 ? -1 : 1;
+                catTargetX = ClampCat(cap.CX + catFacing * MiniCat.FrontPawX);
+                tapT = 0.22f;
+                stayPut = false;
+                relaxT = 0; // gõ phím là làm việc: thôi nằm ườn
+            }
             if (cfg.FxSpark) SpawnTypeFx(cap.CX, cap.CY);
             if (cfg.KbFx == "gon" || cfg.KbFx == "nay")
             {
@@ -2240,6 +2451,7 @@ namespace MeoGoPhim
             lastInput = t;
             if (isLeft) clickL = 1f; else clickR = 1f;
             mouseT = t; // bấm chuột: tay trái đặt lên chuột (xem Step)
+            PawReact(isLeft ? 0 : 1);
         }
 
         static string KeyName(int vk)
@@ -2325,9 +2537,13 @@ namespace MeoGoPhim
                 // lắc chuột thật mạnh: mèo chóng mặt
                 float mv = (float)Math.Sqrt((cur.X - lastCursor.X) * (double)(cur.X - lastCursor.X) + (cur.Y - lastCursor.Y) * (double)(cur.Y - lastCursor.Y));
                 if (mv < 600) shake += mv;
+                if (mv < 600) pawMove += mv;
                 lastCursor = cur; mouseT = t; busy = true;
             }
             shake *= (float)Math.Exp(-dt * 3);
+            // khều chuột đi nhanh: mắt sáng rỡ đuổi theo
+            pawMove *= (float)Math.Exp(-dt * 6);
+            if (pawMove > 700 * dpi && PawActive && moodT <= 0) PawMood(MiniCat.FaceExcited, 0.5f);
             if (shake > 2200 * dpi && !Sleeping && pngIdle == null) { shake = 0; SetMood(MiniCat.FaceDizzy, 2.2f); }
             if (moodT > 0) { moodT -= dt; busy = true; }
             if (comboT > 0) { comboT -= dt; busy = true; if (comboT <= 0) combo = 0; }
@@ -2337,7 +2553,7 @@ namespace MeoGoPhim
             if (Dozy && moodT <= 0 && t > nextYawn) { nextYawn = t + 9 + rng.NextDouble() * 8; SetMood(MiniCat.FaceYawn, 2f); }
 
             // chuột đậu trên đầu mèo: tò mò rồi mắt trái tim, thả tim
-            if (pngIdle == null && Visible && !Sleeping)
+            if (pngIdle == null && Visible && !Sleeping && holdMode == 0)
             {
                 var hd = MiniCat.Head(catX, CatY, catFacing);
                 if (cfg.KbTilt != 0) using (var sm = SceneMatrix()) { var hp = new[] { hd }; sm.TransformPoints(hp); hd = hp[0]; }
@@ -2357,16 +2573,41 @@ namespace MeoGoPhim
             float mty = ((cur.Y - vs.Y) / (float)Math.Max(1, vs.Height) - 0.5f) * 10f;
             float mk = Math.Min(1f, dt * 14f);
             mouseDX += (mtx - mouseDX) * mk; mouseDY += (mty - mouseDY) * mk;
+            float nearGoal = cfg.MouseStyle == "paw" ? 1f : 0f;
+            if (Math.Abs(mouseNear - nearGoal) > 0.001f) { mouseNear += Math.Sign(nearGoal - mouseNear) * Math.Min(Math.Abs(nearGoal - mouseNear), dt * 3f); busy = true; }
+            // Vuốt chuột qua lại trên mèo: mỗi lần con trỏ lướt vào người mèo là một lần vuốt; 3 lần trong 4 giây thì mèo thoải mái
+            bool was = overCat;
+            overCat = Visible && HitCat(PointToClient(cur));
+            if (overCat && !was && t - mouseT < 0.05) // chỉ tính khi con trỏ đang lướt, không tính lúc mèo tự chạy vào dưới con trỏ
+            {
+                strokes.Enqueue(t);
+                while (strokes.Count > 0 && t - strokes.Peek() > 4) strokes.Dequeue();
+                if (strokes.Count >= 3 && angryT <= 0)
+                {
+                    if (relaxT <= 0) { SpawnHeart(); purrT = 0.8f; }
+                    relaxT = 3.5f; lastInput = t;
+                }
+            }
+            if (relaxT > 0)
+            {
+                relaxT -= dt; busy = true;
+                purrT -= dt;
+                if (purrT <= 0 && moodT <= 0) { SpawnHeart(); purrT = 1.3f; }
+            }
             bool usingMouse = t - mouseT < 0.9 && !Sleeping; // đang di/bấm chuột: tay trái cầm chuột, ngừng thì rút tay về
 
             // Mèo trắng: chạy tới phím vừa bấm; dùng chuột thì quay lưng về phía chuột và vươn đuôi ra
             if (pngIdle == null)
             {
-                float d = catTargetX - catX;
+                if (holdMode != 0) { StepHold(dt); busy = true; }
+                if (landT > 0) { landT = Math.Max(0, landT - dt); busy = true; }
+                float d = holdMode != 0 ? 0 : catTargetX - catX;
                 catWalking = Math.Abs(d) > 0.6f;
                 if (catWalking)
                 {
                     catX += Math.Sign(d) * Math.Min(Math.Abs(d), dt * (90 + Math.Abs(d) * 6));
+                    bool toMouse = catTargetX == PawSeatX || catTargetX == KX + KW - 20; // chỉ khi chạy ra chỗ chuột; chạy tới phím thì đã tự quay đúng hướng
+                    if (toMouse && Math.Abs(d) > 8 && tailK < 0.05f && pawK < 0.05f) catFacing = d < 0 ? -1 : 1; // chạy thì nhìn về phía trước, không đi giật lùi
                     catWalk += dt * 4.5f;
                     busy = true;
                     // bụi bay sau chân sau
@@ -2379,10 +2620,26 @@ namespace MeoGoPhim
                             VY = -6 - (float)rng.NextDouble() * 10, Size = 3 + (float)rng.NextDouble() * 2, Col = Gfx.C("D9DCE4") });
                     }
                 }
-                float mx = Desk.MouseX + mouseDX;
-                if (usingMouse && !catWalking && tapT <= 0) catFacing = mx < catX ? 1 : -1;
-                float tailGoal = usingMouse ? 1f : 0f;
+                float mx = Desk.MouseX + MDX;
+                string ms = cfg.MouseStyle;
+                // Vừa được đặt xuống chỗ khác thì nằm yên một lúc; sau đó cứ dùng chuột (không phải đang vờn mèo) là mèo chạy lại.
+                // Thao tác thật luôn được ưu tiên hơn trêu mèo.
+                if (stayPut && usingMouse && !overCat && t - landedAt > 2.0) stayPut = false;
+                // Thò chân: chạy ra mép bàn phím gần chuột nhất, quay mặt về phía chuột (đang vờn mèo thì mèo nằm yên cho vuốt)
+                if (ms == "paw" && usingMouse && tapT <= 0 && holdMode == 0 && !stayPut && !overCat && tailK < 0.05f) // vừa đổi từ vươn đuôi: rút đuôi xong mới chạy
+                {
+                    catTargetX = mx < KX + KW / 2 ? PawSeatX : KX + KW - 20;
+                    if (!catWalking && tailK < 0.05f) catFacing = mx < catX ? -1 : 1; // đuôi rút hẳn rồi mới quay
+                }
+                // Không thò chân: về lại trong bàn phím (góc thò chân nằm lấn ra mép), nhưng chỉ khi chân đã rút hẳn
+                if (ms != "paw" && holdMode == 0 && pawK < 0.05f) catTargetX = ClampCat(catTargetX);
+                // Vươn đuôi: quay lưng về phía chuột (chân rút hẳn rồi mới quay, kẻo chân bị kéo dài sang phía bên kia)
+                if (ms == "tail" && usingMouse && !catWalking && tapT <= 0 && holdMode == 0 && pawK < 0.05f) catFacing = mx < catX ? 1 : -1;
+                float tailGoal = ms == "tail" && usingMouse && holdMode == 0 && pawK < 0.05f ? 1f : 0f;
                 if (Math.Abs(tailK - tailGoal) > 0.001f) { tailK = tailGoal > tailK ? Math.Min(1, tailK + dt * 5f) : Math.Max(0, tailK - dt * 3f); busy = true; }
+                bool atSeat = Math.Abs(catX - PawSeatX) < 1.5f || Math.Abs(catX - (KX + KW - 20)) < 1.5f; // chỉ thò chân khi đã nằm sát chuột, không vươn dài qua bàn phím
+                float pawGoal = ms == "paw" && usingMouse && !catWalking && tapT <= 0 && holdMode == 0 && !stayPut && atSeat && tailK < 0.05f ? 1f : 0f;
+                if (Math.Abs(pawK - pawGoal) > 0.001f) { pawK = pawGoal > pawK ? Math.Min(1, pawK + dt * 6f) : Math.Max(0, pawK - dt * 5f); busy = true; }
                 if (tapT > 0) { tapT -= dt; busy = true; }
             }
 
@@ -2390,7 +2647,7 @@ namespace MeoGoPhim
             {
                 float gx, gy;
                 if (p.Press > 0) { p.Press -= dt; gx = p.TX; gy = p.TY; busy = true; }
-                else if (p == left && usingMouse) { gx = Desk.MouseX + mouseDX; gy = Desk.MouseY - 5 + mouseDY; busy = true; }
+                else if (p == left && usingMouse) { gx = Desk.MouseX + MDX; gy = Desk.MouseY - 5 + MDY; busy = true; }
                 else { gx = p.RestX; gy = p.RestY; }
                 float k = Math.Min(1f, dt * 32f);
                 p.X += (gx - p.X) * k; p.Y += (gy - p.Y) * k;
@@ -2441,6 +2698,13 @@ namespace MeoGoPhim
             float len = (float)Math.Sqrt(dx * dx + dy * dy) + 0.001f;
             float reach = Math.Min(len / (220f * S), 1f);
             float tx = dx / len * reach * 5f, ty = dy / len * reach * 4.5f;
+            // đang thò chân lên chuột: mắt nhìn xuống chân mình
+            if (pawK > 0.01f && pngIdle == null)
+            {
+                var hd = MiniCat.Head(catX, CatY, catFacing);
+                float px = Desk.MouseX + MDX - hd.X, py = Desk.MouseY + MDY - hd.Y, pl = (float)Math.Sqrt(px * px + py * py) + 0.001f;
+                tx += (px / pl * 5f - tx) * pawK; ty += (py / pl * 4.5f - ty) * pawK;
+            }
             float kk = Math.Min(1f, dt * 10f);
             lookX += (tx - lookX) * kk; lookY += (ty - lookY) * kk;
             return busy;
@@ -2460,7 +2724,11 @@ namespace MeoGoPhim
                 g.PixelOffsetMode = PixelOffsetMode.HighQuality;
                 g.TextRenderingHint = TextRenderingHint.AntiAlias;
                 g.ScaleTransform(S, S);
-                DrawScene(g);
+                // một khung hình vẽ lỗi (GDI+ đôi khi ném OutOfMemory với hình suy biến) thì bỏ khung đó, không làm sập app
+                try { DrawScene(g); }
+                catch (OutOfMemoryException) { return; }
+                catch (System.Runtime.InteropServices.ExternalException) { return; }
+                catch (ArgumentException) { return; }
             }
             Present();
         }
@@ -2483,7 +2751,7 @@ namespace MeoGoPhim
 
             if (pngIdle != null) DrawPngCharacter(g, tt);
 
-            Desk.Paint(g, kb, layout, tt, clickL, clickR, clickM, mouseDX, mouseDY);
+            Desk.Paint(g, kb, layout, tt, clickL, clickR, clickM, MDX, MDY);
             if (pngIdle == null) DrawMiniCat(g, tt);
             DrawArms(g);
             DrawFx(g);
@@ -2509,7 +2777,7 @@ namespace MeoGoPhim
                 dg.SmoothingMode = SmoothingMode.None;
                 dg.PixelOffsetMode = PixelOffsetMode.Half;
                 dg.ScaleTransform(1f / DeskPixel, 1f / DeskPixel);
-                Desk.Paint(dg, kb, layout, tt, clickL, clickR, clickM, mouseDX, mouseDY);
+                Desk.Paint(dg, kb, layout, tt, clickL, clickR, clickM, MDX, MDY);
             }
             var st = g.Save();
             g.InterpolationMode = InterpolationMode.NearestNeighbor;
@@ -2523,11 +2791,46 @@ namespace MeoGoPhim
         {
             int eyes = CurrentFace();
             float hop = catWalking ? -Math.Abs((float)Math.Sin(catWalk * Math.PI * 2)) * 2.5f : 0;
-            float breath = (float)(0.5 + 0.5 * Math.Sin(tt * (Sleeping ? 1.6 : 2.4))) * 1.2f;
+            float breath = (float)(0.5 + 0.5 * Math.Sin(tt * (Sleeping || relaxT > 0 ? 1.6 : 2.4))) * 1.2f;
             float y = CatY + hop;
-            if (!passwordFocus) MiniCat.DrawTail(g, catLook, catX, y, catFacing, tailK, Desk.MouseX + mouseDX, Desk.MouseY - 4 + mouseDY, tt); // nhập mật khẩu: đuôi đang che mắt
+            if (holdMode != 0)
+            {
+                // bóng mèo trên bàn phím: càng nhấc cao càng mờ và nhỏ, để biết thả xuống sẽ nằm đâu
+                float bx = holdX + catFacing * ScruffX, h = Math.Max(0, CatY + ScruffY - holdY);
+                float sk = Math.Max(0.35f, 1 - h / 220f);
+                using (var sh = new SolidBrush(Color.FromArgb((int)(70 * sk), 0x2A, 0x26, 0x26)))
+                    g.FillEllipse(sh, bx - 30 * sk, CatY + 1 - 4 * sk, 60 * sk, 8 * sk);
+                // xách gáy: xoay quanh gáy theo góc đung đưa, mông hơi chúc xuống
+                var hs = g.Save();
+                g.TranslateTransform(holdX, holdY);
+                float rot = swingA + holdTilt * -catFacing;
+                g.RotateTransform(rot * 180f / (float)Math.PI);
+                float hcx = catFacing * ScruffX, hcy = -ScruffY;
+                MiniCat.DrawTail(g, catLook, hcx, hcy, catFacing, 0, 0, 0, tt);
+                // chân sau: một bàn chân tròn ló ra dưới đùi, khẽ đung đưa (chân trước đã có sẵn dưới ngực)
+                using (var fur = new SolidBrush(catLook.PawFur))
+                using (var ol = new Pen(MiniCat.Ink, MiniCat.Line))
+                {
+                    float sway = Math.Max(-2f, Math.Min(2f, -swingV * 0.5f));
+                    var hp = new RectangleF(hcx - catFacing * 27 - 6 + sway, hcy - 1, 12, 8);
+                    g.FillEllipse(fur, hp); g.DrawEllipse(ol, hp);
+                }
+                MiniCat.DrawBody(g, catLook, hcx, hcy, catFacing, eyes, false, 0, 0, false, breath, lookX, lookY, tt, catAcc);
+                g.Restore(hs);
+                return;
+            }
+            var ls = g.Save();
+            if (landT > 0)
+            {
+                // đáp xuống: bẹp ra một chút rồi nảy lại
+                float lk = (float)Math.Sin(landT / 0.3f * Math.PI) * 0.12f;
+                g.TranslateTransform(catX, CatY + 4); g.ScaleTransform(1 + lk, 1 - lk); g.TranslateTransform(-catX, -(CatY + 4));
+            }
+            if (!passwordFocus) MiniCat.DrawTail(g, catLook, catX, y, catFacing, tailK, Desk.MouseX + MDX, Desk.MouseY - 4 + MDY, tt); // nhập mật khẩu: đuôi đang che mắt
             MiniCat.DrawBody(g, catLook, catX, y, catFacing, eyes, catWalking, catWalk, Gfx.Clamp(tapT / 0.22f, 0, 1),
-                passwordFocus, breath, lookX, lookY, tt, catAcc);
+                passwordFocus, breath, lookX, lookY, tt, catAcc,
+                passwordFocus ? 0 : pawK, Desk.MouseX + MDX, Desk.MouseY - 5 + MDY, Math.Max(clickL, Math.Max(clickR, clickM))); // thò chân lên chuột
+            g.Restore(ls);
         }
 
         // Chọn biểu cảm theo tình huống, cái nào quan trọng hơn đứng trước
@@ -2537,6 +2840,9 @@ namespace MeoGoPhim
             if (angryT > 0) return MiniCat.FaceAngry;                 // bị vuốt dồn dập
             if (happyT > 0) return MiniCat.FaceHappy;                 // được vuốt, đủ mốc 100 phím
             if (moodT > 0) return mood;                               // phản ứng với phím tắt, gõ nhanh, lắc chuột…
+            if (holdMode == 1) return Math.Abs(swingV) > 2.2f ? MiniCat.FaceExcited : MiniCat.FaceHappy; // bị xách đung đưa: khoái chí
+            if (holdMode == 2) return MiniCat.FaceSurprised;          // đang rơi
+            if (relaxT > 0) return MiniCat.FaceRelax;                 // được vuốt qua vuốt lại: lim dim, rừ rừ
             if (comboT > 0 && combo >= 60) return MiniCat.FaceFocus;  // gõ một mạch thật dài: tập trung cao độ
             if (fgBlocked) return MiniCat.FaceSad;                    // không nghe được phím trong app quyền Admin
             if (Sleeping) return MiniCat.FaceSleep;
@@ -2977,7 +3283,7 @@ namespace MeoGoPhim
                 f.catFacing = -1; f.catX = 150; f.tapT = 0; f.tailK = 0; f.catWalking = false; f.t = 100; f.lastInput = 100;
                 string[] names = { "Bình thường", "Chớp mắt", "Vui", "Giận", "Khinh khỉnh", "Buồn ngủ", "Ngủ", "Gõ nhanh",
                     "Giật mình", "Lo lắng", "Yêu", "Chóng mặt", "Tự hào", "Nháy mắt", "Tò mò", "Buồn",
-                    "Cười lớn (haha)", "Khóc (huhu)", "Ngại (vuốt lâu)", "Ngầu (combo 50)", "Ngáp", "Tập trung (combo 60)" };
+                    "Cười lớn (haha)", "Khóc (huhu)", "Ngại (vuốt lâu)", "Ngầu (combo 50)", "Ngáp", "Tập trung (combo 60)", "Thoải mái (được vuốt)" };
                 const int cw = 210, ch = 190;
                 using (var sheet = new Bitmap(cw * 4, ch * ((MiniCat.FaceCount + 3) / 4)))
                 using (var g = Graphics.FromImage(sheet))
@@ -2999,6 +3305,75 @@ namespace MeoGoPhim
                         f.DrawMiniCat(g, 100.3f + i * 0.07f);
                         g.Restore(st);
                     }
+                    sheet.Save(path);
+                }
+                f.tray.Visible = false; f.tray.Dispose();
+                return;
+            }
+            if (mode == "mouse")
+            {
+                // Mèo dùng chuột: thò chân (đang vươn / đặt hẳn lên chuột), vươn đuôi; ở 3 màu lông
+                f.cfg.Png1 = ""; f.LoadPngs(); f.cfg.PetName = "";
+                f.cfg.KbStyleId = KbStyle.All[0].Id; f.layout = new KeyLayout("60"); f.SetupPaws(); f.ResolveLook();
+                using (var sheet = new Bitmap((int)W * 3, (int)H * 2))
+                using (var g = Graphics.FromImage(sheet))
+                {
+                    g.Clear(Gfx.C("EEF1F6"));
+                    for (int i = 0; i < 6; i++)
+                    {
+                        // 6 lúc khều chuột: đặt chân (nhìn xuống chân), bấm (vui), chuột phải (ngạc nhiên), bấm đúp (cười), cuộn (tò mò), cuộn mãi (chóng mặt)
+                        int[] faces = { MiniCat.FaceNormal,MiniCat.FaceHappy, MiniCat.FaceSurprised, MiniCat.FaceLaugh, MiniCat.FaceCurious, MiniCat.FaceDizzy };
+                        f.t = 100; f.lastInput = 100; f.mouseT = 100; f.tapT = 0; f.catWalking = false;
+                        f.clickL = i == 1 || i == 3 ? 1 : 0; f.clickR = i == 2 ? 1 : 0;
+                        f.popups.Clear(); f.hearts.Clear(); f.fxs.Clear(); foreach (var k in f.keys) k.Glow = 0;
+                        f.cfg.CatCol = CatColors.All[(i / 3) * 2 % CatColors.All.Length].Id; f.ResolveLook();
+                        f.catX = f.PawSeatX; f.catFacing = -1; f.pawK = 1f; f.tailK = 0f;
+                        f.forceFace = faces[i];
+                        f.mouseNear = 1; f.lookX = -3.6f; f.lookY = 3.2f; // nhìn xuống chân
+                        var st = g.Save();
+                        g.TranslateTransform((i % 3) * W, (i / 3) * H);
+                        g.SmoothingMode = SmoothingMode.AntiAlias;
+                        g.TextRenderingHint = TextRenderingHint.AntiAlias;
+                        f.DrawScene(g);
+                        g.Restore(st);
+                        f.clickL = f.clickR = 0;
+                    }
+                    f.forceFace = -1;
+                    sheet.Save(path);
+                }
+                f.tray.Visible = false; f.tray.Dispose();
+                return;
+            }
+            if (mode == "hold")
+            {
+                // Nhấc mèo: xách lên, đung đưa trái / phải, đang rơi, vừa đáp xuống chỗ mới
+                f.cfg.Png1 = ""; f.LoadPngs(); f.cfg.PetName = "";
+                f.cfg.KbStyleId = KbStyle.All[0].Id; f.layout = new KeyLayout("60"); f.SetupPaws(); f.ResolveLook();
+                using (var sheet = new Bitmap((int)W * 3, (int)H * 2))
+                using (var g = Graphics.FromImage(sheet))
+                {
+                    g.Clear(Gfx.C("EEF1F6"));
+                    float[] hx = { 150, 110, 200, 180, 230, 120 }, hy = { 120, 90, 110, 150, 0, 0 }, sa = { 0, 0.7f, -0.6f, 0.1f, 0, 0 };
+                    int[] modes = { 1, 1, 1, 2, 0, 0 };
+                    for (int i = 0; i < 6; i++)
+                    {
+                        f.t = 100; f.lastInput = 100; f.mouseT = 0; f.tapT = 0; f.catWalking = false; f.moodT = 0;
+                        f.popups.Clear(); f.hearts.Clear(); f.fxs.Clear(); foreach (var k in f.keys) k.Glow = 0;
+                        f.cfg.CatCol = CatColors.All[i % 3 * 2 % CatColors.All.Length].Id; f.ResolveLook();
+                        f.catFacing = i % 2 == 0 ? -1 : 1; f.pawK = 0; f.tailK = 0;
+                        f.holdMode = modes[i]; f.holdX = hx[i]; f.holdY = hy[i]; f.swingA = sa[i]; f.swingV = i == 1 ? 3 : 0;
+                        f.holdTilt = modes[i] == 1 ? 0.16f : 0.05f; f.landT = 0;
+                        f.catX = hx[i];
+                        if (i == 4) { f.landX = 210; f.Land(); f.landT = 0.22f; f.moodT = 0; }
+                        if (i == 5) { f.landX = 100; f.Land(); f.landT = 0; }
+                        var st = g.Save();
+                        g.TranslateTransform((i % 3) * W, (i / 3) * H);
+                        g.SmoothingMode = SmoothingMode.AntiAlias;
+                        g.TextRenderingHint = TextRenderingHint.AntiAlias;
+                        f.DrawScene(g);
+                        g.Restore(st);
+                    }
+                    f.holdMode = 0;
                     sheet.Save(path);
                 }
                 f.tray.Visible = false; f.tray.Dispose();

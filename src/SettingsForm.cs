@@ -2015,6 +2015,14 @@ namespace MeoGoPhim
 
             // ----- Mèo -----
             Section(p, ref y, L.T("Mèo", "Cat"), null);
+            var msNames = new string[CatForm.MouseStyleIds.Length];
+            for (int i = 0; i < msNames.Length; i++) msNames[i] = CatForm.MouseStyleName(CatForm.MouseStyleIds[i]);
+            var msPanel = ChipHolder(UI.Card, msNames, delegate(int i) { cat.SetMouseStyle(CatForm.MouseStyleIds[i]); },
+                delegate { return Array.IndexOf(CatForm.MouseStyleIds, cfg.MouseStyle); }, PageW - UI.D(40));
+            Row(p, ref y, L.T("Khi bạn dùng chuột", "When you use the mouse"),
+                L.T("Thò chân: mèo ra mép bàn phím, đặt một chân lên chuột và đổi nét mặt khi bạn bấm, bấm đúp, chuột phải hay cuộn. Vươn đuôi: quay lưng lại, quấn đuôi lên chuột. Không làm gì: mèo chỉ đưa mắt nhìn theo.",
+                    "Paw: the cat moves to the keyboard's edge, rests a paw on the mouse and reacts when you click, double-click, right-click or scroll. Tail: it turns around and curls its tail onto the mouse. Nothing: it just follows the pointer with its eyes."),
+                null, msPanel, msPanel.Height + UI.D(16));
             Row(p, ref y, L.T("Bụi khi mèo chạy", "Dust when the cat runs"),
                 L.T("Mấy cụm bụi nhỏ bay sau chân khi mèo chạy tới phím bạn bấm.", "Little dust puffs behind its feet as it runs to the key you pressed."),
                 MakeToggle(delegate { return cfg.FxDust; }, delegate(bool on) { cat.SetFx(true, on); }));
