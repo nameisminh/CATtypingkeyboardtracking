@@ -17,7 +17,9 @@ if (Test-Path $exe) {
 }
 # UI Automation (phát hiện ô mật khẩu) nằm trong thư mục WPF của .NET Framework
 $wpf = Join-Path (Split-Path $csc) "WPF"
-& $csc /nologo /target:winexe /codepage:65001 /optimize+ /out:build\MeoGoPhim.exe /lib:"$wpf" `
+# Sound packs in sounds\<id>\ are embedded as resources named snd/<id>/<file>
+$res = @(Get-ChildItem sounds -Recurse -File | ForEach-Object { "/resource:$($_.FullName),snd/$($_.Directory.Name)/$($_.Name)" })
+& $csc /nologo /target:winexe /codepage:65001 /optimize+ /out:build\MeoGoPhim.exe /lib:"$wpf" @res `
     /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:UIAutomationClient.dll /r:UIAutomationTypes.dll /r:WindowsBase.dll /r:System.Web.Extensions.dll `
     src\MeoGoPhim.cs src\SettingsForm.cs src\Looks.cs src\Audio.cs src\Vorbis.cs
 if ($LASTEXITCODE -ne 0) { throw "Build failed." }

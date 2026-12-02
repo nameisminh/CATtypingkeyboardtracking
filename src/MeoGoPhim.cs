@@ -466,7 +466,7 @@ namespace MeoGoPhim
                         case "m_light": s.MLight = Int(v, 0, 2, 0); break;
                         case "m_col": s.MCol = v.Length == 0 ? "" : Hex(v, ""); break;
                         case "m_wire": s.MWire = v != "0"; break;
-                        case "keysnd": s.KeySnd = v; break;
+                        case "keysnd": s.KeySnd = KeySound.Valid(v) ? v : KeySound.DefaultId; break;   // kiểu tiếng tự tổng hợp cũ → gói có sẵn
                         case "keypack": s.KeyPack = v; break;
                         case "combo": s.Combo = v != "0"; break;
                         case "combosnd": s.ComboSnd = v != "0"; break;
@@ -647,7 +647,6 @@ namespace MeoGoPhim
             layout = new KeyLayout(cfg.Layout);
             LoadPngs();
             ResolveLook();
-            if (cfg.KeyPack != "") KeySound.LoadPack(cfg.KeyPack);
             ApplySound();
             SetupPaws();
             ApplySize();
@@ -962,11 +961,12 @@ namespace MeoGoPhim
         void ApplySound()
         {
             KeySound.Volume = cfg.Volume;
-            KeySound.Profile = cfg.Sound ? cfg.KeySnd : "";
+            if (KeySound.Use(cfg.Sound ? cfg.KeySnd : "", cfg.KeyPack) != null && cfg.KeySnd == "pack")
+                KeySound.Use(KeySound.DefaultId, "");   // gói của bạn bị xoá/hỏng: dùng tạm gói có sẵn
         }
         public void SetKeySound(string id)
         {
-            if (id == "pack" && KeySound.PackName == "" && KeySound.LoadPack(cfg.KeyPack) != null) return;
+            if (KeySound.Use(id, cfg.KeyPack) != null) { ApplySound(); return; }
             cfg.KeySnd = id; if (id != "") cfg.Sound = true;
             cfg.Save(); ApplySound(); NotifySettings();
             KeySound.Demo();
@@ -975,7 +975,7 @@ namespace MeoGoPhim
         public string SetKeyPack(string path)
         {
             string err = KeySound.LoadPack(path);
-            if (err != null) { if (cfg.KeyPack != "") KeySound.LoadPack(cfg.KeyPack); return err; }
+            if (err != null) { ApplySound(); return err; }
             cfg.KeyPack = path; cfg.KeySnd = "pack"; cfg.Sound = true;
             cfg.Save(); ApplySound(); NotifySettings();
             KeySound.Demo();

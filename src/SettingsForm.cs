@@ -1908,8 +1908,8 @@ namespace MeoGoPhim
 
             // ----- Tiếng gõ phím -----
             Section(p, ref y, L.T("Tiếng gõ phím", "Key sounds"),
-                L.T("Tiếng phím cơ có cả tiếng nhấn và tiếng nhả phím, hoặc gói âm thanh của bạn: tải gói ở mechvibes.com (giải nén ra), bấm \"Chọn gói âm thanh…\" rồi chọn file config.json. Đọc được .wav, .ogg, .mp3.",
-                    "Mechanical key sounds with both press and release, or your own pack: download one from mechvibes.com (unzip it), click \"Choose a sound pack…\" and pick its config.json. Reads .wav, .ogg and .mp3."));
+                L.T("7 gói tiếng thu từ bàn phím thật, hoặc gói âm thanh của bạn: tải gói ở mechvibes.com (giải nén ra), bấm \"Chọn gói âm thanh…\" rồi chọn file config.json. Đọc được .wav, .ogg, .mp3.",
+                    "7 sound packs recorded from real keyboards, or your own pack: download one from mechvibes.com (unzip it), click \"Choose a sound pack…\" and pick its config.json. Reads .wav, .ogg and .mp3."));
             Row(p, ref y, L.T("Âm thanh", "Sound"),
                 L.T("Tiếng gõ phím và tiếng \"ting\" khi đạt mốc combo.", "Key sounds and the \"ding\" at combo milestones."),
                 MakeToggle(delegate { return cat.Cfg.Sound; }, delegate(bool on) { cat.SetSound(on); }));

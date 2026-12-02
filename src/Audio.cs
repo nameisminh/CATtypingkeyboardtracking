@@ -1,5 +1,5 @@
-// Tiếng gõ phím: tự tổng hợp theo cách một phím cơ thật phát ra tiếng (switch, keycap, vỏ phím, lò xo),
-// hoặc nạp gói âm thanh kiểu Mechvibes (WAV, OGG, MP3...). Có cả tiếng nhả phím như phím thật.
+// Tiếng gõ phím: các gói âm thanh kiểu Mechvibes thu từ bàn phím thật (có sẵn trong exe),
+// hoặc gói của bạn (WAV, OGG, MP3...). Có cả tiếng nhả phím nếu gói có.
 // Phát qua waveOut với vài "giọng" để các tiếng bấm nhanh chồng lên nhau, không cắt nhau.
 using System;
 using System.Collections.Generic;
@@ -14,22 +14,62 @@ namespace MeoGoPhim
         const int Rate = 44100;
 
         // ---------- Kiểu tiếng ----------
-        public static readonly string[] Ids = { "", "blue", "brown", "red", "cream", "rubber", "typewriter", "bubble", "laptop", "pack" };
+        // Các gói có sẵn là gói Mechvibes thu từ bàn phím thật, nhúng trong exe (thư mục sounds\ của mã nguồn).
+        public static readonly string[] Ids = { "", "f65", "x68", "knob", "velvet", "creamy", "c75", "sk75", "pack" };
         public static string Name(string id)
         {
             switch (id)
             {
-                case "blue": return L.T("Switch xanh (lạch cạch)", "Blue switch (clicky)");
-                case "brown": return L.T("Switch nâu (khấc nhẹ)", "Brown switch (tactile)");
-                case "red": return L.T("Switch đỏ (êm, trơn)", "Red switch (linear)");
-                case "cream": return L.T("Thock trầm", "Deep thock");
-                case "rubber": return L.T("Đệm cao su (êm đầm)", "Rubber dome (muted)");
-                case "typewriter": return L.T("Máy đánh chữ", "Typewriter");
-                case "bubble": return L.T("Bong bóng", "Bubble pop");
-                case "laptop": return L.T("Laptop", "Laptop");
+                case "f65": return "AULA F65";
+                case "x68": return "Attack Shark X68 HE";
+                case "knob": return "Knob Keyboard";
+                case "velvet": return "Velvet Moss";
+                case "creamy": return "Custom Creamy";
+                case "c75": return "YUNZII C75";
+                case "sk75": return "Womier SK75 TMR";
                 case "pack": return L.T("Gói của bạn", "Your pack");
                 default: return L.T("Tắt", "Off");
             }
+        }
+        public static bool Valid(string id) { return Array.IndexOf(Ids, id) >= 0; }
+        public const string DefaultId = "f65";
+
+        // Chọn kiểu tiếng: gói có sẵn (giải nén từ exe ra %LOCALAPPDATA%) hoặc gói của bạn.
+        // Trả về lời báo lỗi, null nếu được. Gói đang nạp rồi thì không nạp lại.
+        static string loadedPath;
+        public static string Use(string id, string userPack)
+        {
+            if (string.IsNullOrEmpty(id)) { Profile = ""; return null; }
+            string path = id == "pack" ? userPack : BuiltinDir(id);
+            if (string.IsNullOrEmpty(path)) { Profile = ""; return L.T("Không thấy gói âm thanh.", "Sound pack not found."); }
+            if (path != loadedPath || packAll.Count == 0)
+            {
+                string err = LoadPack(path);
+                if (err != null) { Profile = ""; return err; }
+            }
+            Profile = id;
+            return null;
+        }
+
+        static string BuiltinDir(string id)
+        {
+            var asm = System.Reflection.Assembly.GetExecutingAssembly();
+            string pre = "snd/" + id + "/";
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MeoGoPhim", "sounds", id);
+            bool any = false;
+            foreach (var res in asm.GetManifestResourceNames())
+            {
+                if (!res.StartsWith(pre, StringComparison.Ordinal)) continue;
+                any = true;
+                string fp = Path.Combine(dir, res.Substring(pre.Length));
+                using (var s = asm.GetManifestResourceStream(res))
+                {
+                    if (File.Exists(fp) && new FileInfo(fp).Length == s.Length) continue;
+                    Directory.CreateDirectory(dir);
+                    using (var f = File.Create(fp)) s.CopyTo(f);
+                }
+            }
+            return any ? dir : null;
         }
 
         public static string Profile = "";
@@ -46,9 +86,7 @@ namespace MeoGoPhim
             if (Profile == "") return;
             try
             {
-                short[] pcm;
-                if (Profile == "pack") pcm = up ? PackUpSound(vk) : PackSound(vk);
-                else pcm = Synth(Profile, vk, up);
+                short[] pcm = up ? PackUpSound(vk) : PackSound(vk);
                 if (pcm != null) Mixer.Play(pcm, Gain * (up && Profile == "pack" ? 0.6f : 1f));
             }
             catch { }
@@ -100,221 +138,6 @@ namespace MeoGoPhim
 
         static float Gain { get { return (float)Math.Pow(Math.Max(0, Math.Min(100, Volume)) / 100.0, 2) * 1.3f; } }
 
-        // ================= Tổng hợp tiếng phím cơ =================
-        // Một lần bấm phím cơ gồm: thân switch trượt (sột nhẹ), click/khấc (nếu có), keycap đập xuống đáy
-        // làm keycap + plate + vỏ cộng hưởng (vài tần số riêng tắt dần), và tiếng "cộc" trầm của vỏ.
-        // Mỗi cộng hưởng = một xung nhiễu rất ngắn đi qua bộ lọc dải hẹp → nghe như nhựa thật, không "bíp" như sóng sin.
-        // Mỗi phím có độ lệch tần số riêng (như phím ở chỗ khác nhau trên bàn phím), mỗi lần bấm lại lệch thêm chút.
-
-        // Bộ lọc 2 cực (RBJ cookbook)
-        class Biquad
-        {
-            double b0, b1, b2, a1, a2, x1, x2, y1, y2;
-            Biquad(double b0, double b1, double b2, double a0, double a1, double a2)
-            { this.b0 = b0 / a0; this.b1 = b1 / a0; this.b2 = b2 / a0; this.a1 = a1 / a0; this.a2 = a2 / a0; }
-            public static Biquad Band(double f, double q)
-            {
-                double w = 2 * Math.PI * Math.Min(f, Rate * 0.45) / Rate, al = Math.Sin(w) / (2 * q);
-                return new Biquad(al, 0, -al, 1 + al, -2 * Math.Cos(w), 1 - al);
-            }
-            public static Biquad Low(double f, double q = 0.707)
-            {
-                double w = 2 * Math.PI * Math.Min(f, Rate * 0.45) / Rate, al = Math.Sin(w) / (2 * q), c = Math.Cos(w);
-                return new Biquad((1 - c) / 2, 1 - c, (1 - c) / 2, 1 + al, -2 * c, 1 - al);
-            }
-            public static Biquad High(double f, double q = 0.707)
-            {
-                double w = 2 * Math.PI * Math.Min(f, Rate * 0.45) / Rate, al = Math.Sin(w) / (2 * q), c = Math.Cos(w);
-                return new Biquad((1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + al, -2 * c, 1 - al);
-            }
-            public double Run(double x)
-            {
-                double y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
-                x2 = x1; x1 = x; y2 = y1; y1 = y;
-                return y;
-            }
-        }
-
-        // Cộng hưởng: xung nhiễu ngắn đập vào một "vật" có tần số f, tắt dần trong khoảng decay giây
-        static void Mode(float[] b, Random r, float at, double f, double decay, double amp)
-        {
-            double q = Math.Max(2, Math.PI * f * decay);
-            var bp = Biquad.Band(f, q);
-            int s = (int)(at * Rate), hit = (int)(Rate * 0.0007);
-            double norm = amp * Math.Sqrt(q) * 0.55;
-            int end = Math.Min(b.Length, s + (int)(Rate * decay * 7));
-            for (int i = s; i < end; i++)
-            {
-                double x = i - s < hit ? (r.NextDouble() * 2 - 1) * (1 - (i - s) / (double)hit) : 0;
-                b[i] += (float)(bp.Run(x) * norm);
-            }
-        }
-
-        // Tiếng tách / sột: nhiễu trong một dải tần, tắt rất nhanh
-        static void Noise(float[] b, Random r, float at, double dur, double lo, double hi, double amp)
-        {
-            var h = Biquad.High(lo); var l = Biquad.Low(hi);
-            int s = (int)(at * Rate), end = Math.Min(b.Length, s + (int)(Rate * dur * 6));
-            for (int i = s; i < end; i++)
-            {
-                double t = (i - s) / (double)Rate;
-                double env = Math.Min(1, t / 0.00015) * Math.Exp(-t / dur);
-                b[i] += (float)(l.Run(h.Run(r.NextDouble() * 2 - 1)) * env * amp);
-            }
-        }
-
-        // Tiếng "cộc" của vỏ phím: nhiễu trầm tắt nhanh
-        static void Thump(float[] b, Random r, float at, double f, double dur, double amp)
-        {
-            var l1 = Biquad.Low(f, 0.9); var l2 = Biquad.Low(f * 1.4);
-            int s = (int)(at * Rate), end = Math.Min(b.Length, s + (int)(Rate * dur * 6));
-            for (int i = s; i < end; i++)
-            {
-                double t = (i - s) / (double)Rate;
-                b[i] += (float)(l2.Run(l1.Run(r.NextDouble() * 2 - 1)) * Math.Exp(-t / dur) * amp * 3.2);
-            }
-        }
-
-        static float[] Buf(double sec) { return new float[(int)(Rate * sec)]; }
-
-        static short[] Synth(string p, int vk, bool up)
-        {
-            // phím lớn có thanh cân bằng: Space, Enter, Backspace, Shift
-            bool big = vk == 0x20 || vk == 0x0D || vk == 0x08 || vk == 0x10 || vk == 0xA0 || vk == 0xA1;
-            bool space = vk == 0x20;
-            // độ lệch riêng của từng phím (cố định) + chút ngẫu nhiên mỗi lần bấm
-            int hsh = (int)(((uint)vk * 2654435761u) >> 8);
-            double fk = (1 + ((hsh & 0xFF) / 255.0 - 0.5) * 0.12) * (1 + (rng.NextDouble() - 0.5) * 0.03);
-            if (big) fk *= space ? 0.68 : 0.8;
-            double ak = 0.9 + rng.NextDouble() * 0.2;
-            var r = new Random(rng.Next());
-            float[] b;
-
-            if (up)
-            {
-                // nhả phím: stem bật lên chạm đỉnh vỏ switch, tiếng cao và nhỏ hơn
-                if (p == "bubble") return null;
-                b = Buf(0.07);
-                double u = fk * 1.35;
-                switch (p)
-                {
-                    case "blue":
-                        Noise(b, r, 0, 0.0004, 3500, 11000, 0.35 * ak);
-                        Mode(b, r, 0.0005f, 2600 * u, 0.006, 0.28 * ak);
-                        Mode(b, r, 0.0005f, 4300 * u, 0.004, 0.16 * ak);
-                        break;
-                    case "cream":
-                    case "rubber":
-                        Mode(b, r, 0, 900 * u, 0.008, 0.16 * ak);
-                        Thump(b, r, 0, 260, 0.004, 0.08 * ak);
-                        break;
-                    case "typewriter":
-                        Mode(b, r, 0, 1400 * u, 0.02, 0.15 * ak);
-                        break;
-                    default:
-                        Noise(b, r, 0, 0.0003, 2500, 9000, 0.18 * ak);
-                        Mode(b, r, 0.0003f, 2000 * u, 0.006, 0.22 * ak);
-                        Mode(b, r, 0.0003f, 3300 * u, 0.004, 0.12 * ak);
-                        break;
-                }
-                if (big) { Noise(b, r, 0.004f, 0.0006, 2500, 8000, 0.12 * ak); }
-                return ToPcm(b, 0.32f);
-            }
-
-            float bot; // lúc keycap chạm đáy
-            switch (p)
-            {
-                case "blue": // click jacket: hai tiếng tách sắc, rồi keycap đập đáy
-                    b = Buf(0.16);
-                    Noise(b, r, 0, 0.002, 1500, 7000, 0.08 * ak);
-                    Noise(b, r, 0.004f, 0.00035, 3000, 12000, 1.0 * ak);
-                    Mode(b, r, 0.004f, 4800 * fk, 0.005, 0.32 * ak);
-                    Mode(b, r, 0.004f, 6900 * fk, 0.003, 0.2 * ak);
-                    Noise(b, r, 0.0115f, 0.0003, 3000, 12000, 0.55 * ak);
-                    bot = 0.019f;
-                    Mode(b, r, bot, 1850 * fk, 0.011, 0.75 * ak);
-                    Mode(b, r, bot, 2750 * fk, 0.008, 0.45 * ak);
-                    Mode(b, r, bot, 1250 * fk, 0.014, 0.35 * ak);
-                    Thump(b, r, bot, 230, 0.007, 0.45 * ak);
-                    break;
-                case "brown": // khấc nhẹ (gần như không nghe), đáy hơi sáng
-                    b = Buf(0.15);
-                    Noise(b, r, 0, 0.0012, 1200, 6000, 0.14 * ak);
-                    bot = 0.013f;
-                    Noise(b, r, bot, 0.0003, 2500, 10000, 0.35 * ak);
-                    Mode(b, r, bot, 1600 * fk, 0.013, 0.8 * ak);
-                    Mode(b, r, bot, 2450 * fk, 0.009, 0.5 * ak);
-                    Mode(b, r, bot, 1080 * fk, 0.017, 0.38 * ak);
-                    Thump(b, r, bot, 210, 0.008, 0.55 * ak);
-                    break;
-                case "red": // trơn, đáy "clack" vừa
-                    b = Buf(0.15);
-                    Noise(b, r, 0, 0.003, 800, 4000, 0.05 * ak);
-                    bot = 0.008f;
-                    Noise(b, r, bot, 0.00028, 2500, 10000, 0.3 * ak);
-                    Mode(b, r, bot, 1500 * fk, 0.014, 0.85 * ak);
-                    Mode(b, r, bot, 2300 * fk, 0.01, 0.5 * ak);
-                    Mode(b, r, bot, 950 * fk, 0.02, 0.4 * ak);
-                    Thump(b, r, bot, 200, 0.009, 0.55 * ak);
-                    break;
-                case "cream": // keycap dày, vỏ đặc: tiếng "thock" trầm, ít cao tần
-                    b = Buf(0.18);
-                    bot = 0.006f;
-                    Noise(b, r, bot, 0.0003, 1200, 5000, 0.18 * ak);
-                    Mode(b, r, bot, 640 * fk, 0.02, 0.9 * ak);
-                    Mode(b, r, bot, 1000 * fk, 0.014, 0.6 * ak);
-                    Mode(b, r, bot, 1480 * fk, 0.009, 0.35 * ak);
-                    Mode(b, r, bot, 360 * fk, 0.026, 0.45 * ak);
-                    Thump(b, r, bot, 170, 0.012, 0.85 * ak);
-                    break;
-                case "rubber": // đệm cao su: êm, đục, nảy mềm
-                    b = Buf(0.16);
-                    Noise(b, r, 0, 0.004, 400, 1800, 0.08 * ak);
-                    bot = 0.011f;
-                    Mode(b, r, bot, 560 * fk, 0.022, 0.75 * ak);
-                    Mode(b, r, bot, 880 * fk, 0.015, 0.45 * ak);
-                    Thump(b, r, bot, 150, 0.014, 0.95 * ak);
-                    Noise(b, r, bot, 0.0006, 900, 3000, 0.1 * ak);
-                    break;
-                case "typewriter": // cần chữ đập vào trục: tiếng tách kim loại to, vang dài
-                    b = Buf(vk == 0x0D ? 0.8 : 0.22);
-                    Noise(b, r, 0, 0.002, 600, 4000, 0.12 * ak);
-                    bot = 0.012f;
-                    Noise(b, r, bot, 0.0006, 2000, 12000, 1.0 * ak);
-                    Mode(b, r, bot, 1750 * fk, 0.045, 0.45 * ak);
-                    Mode(b, r, bot, 2650 * fk, 0.032, 0.35 * ak);
-                    Mode(b, r, bot, 3900 * fk, 0.022, 0.25 * ak);
-                    Mode(b, r, bot, 820 * fk, 0.05, 0.3 * ak);
-                    Thump(b, r, bot, 180, 0.012, 0.6 * ak);
-                    if (vk == 0x0D) { Mode(b, r, 0.08f, 2093, 0.35, 0.6); Mode(b, r, 0.08f, 4186, 0.2, 0.18); } // chuông xuống dòng
-                    break;
-                case "bubble":
-                    b = Buf(0.12);
-                    for (int i = 0; i < b.Length; i++)
-                    {
-                        double t = i / (double)Rate;
-                        double f = (900 - 450 * Math.Min(1, t / 0.04)) * fk;
-                        b[i] += (float)(Math.Sin(2 * Math.PI * f * t) * Math.Exp(-t * 55) * Math.Min(1, t / 0.001) * 0.6 * ak);
-                    }
-                    return ToPcm(b, 0.8f);
-                default: // laptop: phím cắt kéo, hành trình ngắn, tiếng nhỏ khô
-                    b = Buf(0.09);
-                    bot = 0.003f;
-                    Noise(b, r, bot, 0.0003, 2500, 9000, 0.3 * ak);
-                    Mode(b, r, bot, 2500 * fk, 0.005, 0.5 * ak);
-                    Mode(b, r, bot, 3700 * fk, 0.0035, 0.3 * ak);
-                    Thump(b, r, bot, 300, 0.004, 0.25 * ak);
-                    return ToPcm(b, 0.5f);
-            }
-            if (big)
-            {
-                // thanh cân bằng: thêm tiếng dây kim loại lạch xạch và tiếng vang dài hơn
-                Noise(b, r, bot + 0.0035f, 0.0007, 2500, 9000, 0.3 * ak);
-                Mode(b, r, bot + 0.0035f, 4100 * fk, 0.006, 0.18 * ak);
-                Mode(b, r, bot, 520 * fk, 0.02, 0.35 * ak);
-            }
-            return ToPcm(b, big ? 0.95f : 0.8f);
-        }
 
         // float → PCM 16-bit, chuẩn hoá đỉnh về mức peak (0..1)
         static short[] ToPcm(float[] b, float peak)
@@ -469,6 +292,13 @@ namespace MeoGoPhim
 
         // Trả về null nếu nạp được, ngược lại là lời báo lỗi
         public static string LoadPack(string path)
+        {
+            string err = LoadCore(path);
+            loadedPath = err == null ? path : null;
+            return err;
+        }
+
+        static string LoadCore(string path)
         {
             packKeys.Clear(); packUp.Clear(); packAll.Clear(); packAllUp.Clear(); packNames.Clear(); packNamesUp.Clear(); PackName = "";
             if (string.IsNullOrEmpty(path)) return L.T("Chưa chọn gói.", "No pack chosen.");
