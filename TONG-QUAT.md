@@ -1,7 +1,16 @@
 # Mèo Gõ Phím (Typing Cat): Tổng quát dự án
 
 > Bản tóm tắt toàn bộ dự án để chuyển sang phiên làm việc, máy hoặc công cụ khác.
-> Cập nhật: 02/12/2026 · Phiên bản hiện tại: **v1.5.0**
+> Cập nhật: 02/12/2026 · Phiên bản hiện tại: **v2.4.0**
+>
+> Các mục 4, 5 (lịch sử và tính năng) mới ghi tới v1.5. Từ v2.0 xem thêm `docs/TONG-QUAN.md`, commit và các ghi chú Release trên GitHub.
+>
+> **v2.4.0:**
+> - Tự cập nhật (kiểm tra SHA-256, hiện ghi chú thay đổi).
+> - Cài/gỡ cài đặt ngay trong exe, kèm manifest winget và kịch bản ký số.
+> - Sửa rò icon khay.
+> - Mục tiêu số phím mỗi ngày, xuất thống kê ra CSV.
+> - Tiết kiệm pin, đồ theo dịp lễ.
 
 ---
 
@@ -141,7 +150,33 @@ Lấy ảnh để kiểm tra mà không cần mở app thật. Các lệnh này 
 .\build\MeoGoPhim.exe --settings-shot caidat.png en 5         # chụp cửa sổ Cài đặt, trang 0–5, dữ liệu mẫu
 ```
 
-Số phiên bản nằm ở `[assembly: AssemblyVersion("1.5.0.0")]` đầu file `src/MeoGoPhim.cs`. `package.ps1` tự đọc số này để đặt tên file zip.
+Số phiên bản nằm ở `[assembly: AssemblyVersion("…")]` đầu file `src/MeoGoPhim.cs`. `package.ps1` tự đọc số này để đặt tên file zip.
+
+### Tự cập nhật (từ v2.4.0, `src/Update.cs`)
+
+Các bản đã cài hỏi `api.github.com/repos/nameisminh/typingkeyboardtracking/releases/latest` 20 giây sau khi mở và mỗi 6 tiếng. Để **mọi bản cũ (từ v2.4.0 trở lên) đều thấy bản mới**, mỗi lần ra bản phải giữ đúng:
+
+1. Release đăng ở chế độ **Latest** (không Draft, không Pre-release), trên đúng repo này.
+2. Tag dạng `vX.Y.Z`, lớn hơn bản trước.
+3. Đính kèm file zip do `package.ps1` tạo (`MeoGoPhim-vX.Y.Z-windows.zip`, có `MeoGoPhim.exe` bên trong).
+4. Đính kèm **cả** file `MeoGoPhim-vX.Y.Z-windows.zip.sha256`. Thiếu file này, hoặc mã không khớp, thì app không cài.
+5. Phần mô tả Release: viết vài dòng đầu thật gọn (gạch đầu dòng). Chúng hiện trong hộp hỏi cập nhật.
+
+### Ra bản mới (tóm tắt)
+
+1. Tăng `AssemblyVersion` trong `src/MeoGoPhim.cs`.
+2. Chạy `package.ps1`. Kết quả nằm trong `dist\`: file zip, file `.sha256` và các file manifest winget (`dist\winget\…`).
+   - Muốn ký số: đặt `$env:MEO_SIGN_PFX` (đường dẫn file .pfx) và `$env:MEO_SIGN_PASS` trước khi chạy. Cần cài Windows SDK để có `signtool`.
+3. Commit, Push, tạo Release `vX.Y.Z` kèm **2 file** (zip + sha256).
+4. (Tuỳ chọn) Gửi manifest winget: fork `microsoft/winget-pkgs`, chép thư mục `dist\winget\manifests\…` vào, mở pull request. Lần đầu Microsoft duyệt mất vài ngày.
+
+### Cài vào máy (từ v2.4.0, `src/Install.cs`)
+
+- Trong zip có `Cai-dat.cmd`, chạy `MeoGoPhim.exe --install`: chép exe vào `%LOCALAPPDATA%\Programs\MeoGoPhim`, tạo lối tắt Start Menu, đăng ký trong Settings › Apps. Không cần quyền Admin.
+- `MeoGoPhim.exe --uninstall` (hoặc gỡ trong Settings › Apps): gỡ lối tắt, khởi động cùng Windows, tác vụ Admin; hỏi có xoá dữ liệu không.
+- Chạy thẳng exe vẫn được, như bản portable.
+
+Bản v2.3.0 trở về trước **không có** phần kiểm tra này, nên người dùng các bản đó phải tải v2.4.0 bằng tay một lần.
 
 ---
 
@@ -172,12 +207,14 @@ Số phiên bản nằm ở `[assembly: AssemblyVersion("1.5.0.0")]` đầu file
 
 ---
 
-## 9. Lỗi đã biết (chưa sửa)
+## 9. Lỗi đã biết
 
-| Lỗi | Nguyên nhân | Hướng sửa |
-|---|---|---|
-| Gõ tiếng Việt (Unikey/EVKey) thì nhãn hiện **"Packet"** | Bộ gõ xoá chữ cũ bằng Backspace rồi gửi chữ có dấu kèm mã phím ảo `VK_PACKET` (0xE7). App đang hiện tên của mã này. | Trong `KeyboardHook`, khi `vk == 0xE7` thì đọc ký tự thật ở trường `scanCode` của `KBDLLHOOKSTRUCT` (offset 4) để hiện "á", "ư"… Bỏ qua các phím Backspace do bộ gõ giả lập: cờ `LLKHF_INJECTED` (0x10) ở trường `flags` (offset 8). |
-| Nhãn Backspace hiện "Back" | Tên đặt quá ngắn | Đổi thành "⌫" |
+Đã sửa:
+- **"Packet" khi gõ tiếng Việt:** `KeyboardHook` đọc chữ thật khi gặp `VK_PACKET`.
+- **Backspace:** nhãn đã hiện "⌫".
+- **Rò icon khay:** sửa ở v2.4.0.
+
+Hiện chưa ghi nhận lỗi mới.
 
 ---
 

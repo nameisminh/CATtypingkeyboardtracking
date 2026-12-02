@@ -2071,6 +2071,15 @@ namespace MeoGoPhim
                 L.T("Cần khi chơi game chạy quyền Admin, nếu không app không nghe được phím trong game. ", "Needed for games that run as Admin, otherwise the app can't hear keys in them. ") + state,
                 MakeToggle(delegate { return cat.AdminOn; }, delegate(bool on) { cat.SetAdmin(on); }));
 
+            Row(p, ref y, L.T("Tiết kiệm pin", "Battery saver"),
+                L.T("Khi laptop chạy pin: vẽ 30 khung hình/giây thay vì 60, bớt hạt lấp lánh và bụi. Cắm sạc là chạy mượt lại.",
+                    "On battery: draws 30 frames per second instead of 60, with fewer sparkles and no dust. Plug in and it's smooth again."),
+                MakeToggle(delegate { return cat.Cfg.BatterySaver; }, delegate(bool on) { cat.SetBatterySaver(on); }));
+            Row(p, ref y, L.T("Đồ theo dịp lễ", "Holiday outfits"),
+                L.T("Dịp Tết, Giáng sinh, năm mới, Valentine, Halloween: mèo tự diện đồ (chỉ vào ô phụ kiện đang trống) và chúc mừng bạn.",
+                    "For Lunar New Year, Christmas, New Year, Valentine's and Halloween the cat dresses up (only in empty accessory slots) and greets you."),
+                MakeToggle(delegate { return cat.Cfg.Seasonal; }, delegate(bool on) { cat.SetSeasonal(on); }));
+
             var again = new Chip(L.T("Mở lại", "Open"), fBody);
             again.Click += delegate { cat.OpenWelcome(); };
             Row(p, ref y, L.T("Màn hình chào mừng", "Welcome screen"),
@@ -2086,6 +2095,27 @@ namespace MeoGoPhim
                 L.T("App không ghi lại, không lưu và không gửi đi phím nào bạn gõ. App chỉ lưu tổng số lần bấm mỗi ngày, trên máy bạn.",
                     "The app never records, stores or sends the keys you type. It only keeps a daily total of key presses, on your PC."),
                 openDir);
+            var checkNow = new Chip(L.T("Kiểm tra ngay", "Check now"), fBody);
+            checkNow.Click += delegate { if (cat.PendingUpdate != null) cat.AskInstall(); else cat.CheckUpdate(true); };
+            Row(p, ref y, L.T("Tự kiểm tra bản mới", "Check for updates"),
+                L.T("Thỉnh thoảng hỏi GitHub xem có bản mới không, có thì báo để bạn cập nhật bằng một cú bấm. Chỉ hỏi số phiên bản, không gửi gì của bạn.",
+                    "Asks GitHub now and then whether a new version is out, and lets you update in one click. Only the version number is fetched; nothing of yours is sent."),
+                MakeToggle(delegate { return cat.UpdateCheckOn; }, delegate(bool on) { cat.SetUpdateCheck(on); }));
+            Row(p, ref y, L.T("Cập nhật", "Update"),
+                L.T("Đang dùng v", "You have v") + Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + ".", checkNow);
+
+            bool inst = Installer.IsInstalled;
+            var instChip = new Chip(inst ? L.T("Gỡ cài đặt…", "Uninstall…") : L.T("Cài vào máy", "Install"), fBody);
+            instChip.Click += delegate
+            {
+                try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, inst ? "--uninstall" : "--install") { UseShellExecute = true }); } catch { }
+            };
+            Row(p, ref y, inst ? L.T("Đã cài vào máy", "Installed") : L.T("Cài vào máy", "Install on this PC"),
+                inst ? L.T("Có trong Start Menu và Settings › Apps. Bấm để gỡ khỏi máy.", "Listed in the Start Menu and Settings › Apps. Click to remove it.")
+                     : L.T("Đang chạy bản portable. Cài vào máy để có lối tắt trong Start Menu và gỡ được trong Settings › Apps.",
+                           "You're running the portable copy. Install it to get a Start Menu shortcut and uninstall from Settings › Apps."),
+                instChip);
+
             var gh = new Chip("GitHub", fBody);
             gh.Click += delegate { try { Process.Start(CatForm.RepoUrl); } catch { } };
             Row(p, ref y, L.T("Giới thiệu", "About"),
@@ -2119,6 +2149,19 @@ namespace MeoGoPhim
             chart = new DayChart { Bounds = new Rectangle(X0, y, PageW, UI.D(170)), AxisFont = fSmall, TipFont = fBodyBold };
             p.Controls.Add(chart);
             y += chart.Height + UI.D(20);
+
+            var goalNames = new string[CatForm.GoalPresets.Length];
+            for (int i = 0; i < goalNames.Length; i++) goalNames[i] = CatForm.GoalPresets[i] == 0 ? L.T("Tắt", "Off") : L.N(CatForm.GoalPresets[i]);
+            var goalPanel = ChipHolder(UI.Card, goalNames, delegate(int i) { cat.SetGoal(CatForm.GoalPresets[i]); },
+                delegate { return Array.IndexOf(CatForm.GoalPresets, cat.Cfg.Goal); }, PageW - UI.D(40));
+            Row(p, ref y, L.T("Mục tiêu mỗi ngày", "Daily goal"),
+                L.T("Gõ đủ số phím này trong ngày thì mèo ăn mừng. Tiến độ hiện ở dòng đầu menu chuột phải.",
+                    "Type this many keys in a day and the cat celebrates. Progress shows at the top of the right-click menu."),
+                null, goalPanel, goalPanel.Height + UI.D(16));
+            var csv = new Chip(L.T("Xuất CSV…", "Export CSV…"), fBody);
+            csv.Click += delegate { cat.ExportCsv(this); };
+            Row(p, ref y, L.T("Xuất thống kê", "Export statistics"),
+                L.T("Lưu số phím từng ngày ra file CSV, mở bằng Excel hoặc Google Sheets.", "Save your daily key counts to a CSV file for Excel or Google Sheets."), csv);
 
             Section(p, ref y, L.T("Chi tiết từng ngày", "Day by day"));
             list = new ListView

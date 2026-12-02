@@ -1,0 +1,147 @@
+// Cài vào máy / gỡ cài đặt mà không cần trình cài riêng: chính file exe làm việc đó.
+//   MeoGoPhim.exe --install     chép exe vào %LOCALAPPDATA%\Programs\MeoGoPhim, tạo lối tắt Start Menu,
+//                               đăng ký trong Settings › Apps (gỡ được như app bình thường)
+//   MeoGoPhim.exe --uninstall   ngược lại; hỏi có xoá luôn thiết lập + thống kê hay không
+// Cài vào thư mục của người dùng nên không cần quyền Admin, và phần tự cập nhật luôn ghi được exe.
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Threading;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+namespace MeoGoPhim
+{
+    static class Installer
+    {
+        const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\MeoGoPhim";
+        const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        public const string QuitEventName = "MeoGoPhim_Quit_7f3a"; // bản đang chạy nghe tín hiệu này để tự thoát
+
+        public static string Dir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "MeoGoPhim"); } }
+        public static string Exe { get { return Path.Combine(Dir, "MeoGoPhim.exe"); } }
+        static string Shortcut { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), L.T("Mèo Gõ Phím", "Typing Cat") + ".lnk"); } }
+        static string ShortcutOther { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), L.T("Typing Cat", "Mèo Gõ Phím") + ".lnk"); } }
+
+        public static bool IsInstalled
+        {
+            get { return string.Equals(Path.GetFullPath(Application.ExecutablePath), Path.GetFullPath(Exe), StringComparison.OrdinalIgnoreCase); }
+        }
+
+        // Báo bản đang chạy thoát (lưu số phím trước), rồi chờ nó nhả mutex
+        static void StopRunning()
+        {
+            try { EventWaitHandle ev; if (EventWaitHandle.TryOpenExisting(QuitEventName, out ev)) using (ev) ev.Set(); } catch { }
+            try
+            {
+                using (var m = new Mutex(false, "MeoGoPhim_SingleInstance_7f3a"))
+                {
+                    bool got;
+                    try { got = m.WaitOne(8000); } catch (AbandonedMutexException) { got = true; }
+                    if (got) m.ReleaseMutex();
+                }
+            }
+            catch { }
+            Thread.Sleep(400); // để tiến trình cũ thoát hẳn, nhả file exe
+        }
+
+        public static void Install()
+        {
+            string self = Application.ExecutablePath;
+            try
+            {
+                StopRunning();
+                Directory.CreateDirectory(Dir);
+                if (!IsInstalled)
+                {
+                    if (File.Exists(Exe))
+                    {
+                        string old = Path.Combine(Dir, "MeoGoPhim.old.exe");
+                        try { if (File.Exists(old)) File.Delete(old); } catch { }
+                        try { File.Delete(Exe); } catch { File.Move(Exe, old); } // còn bị khoá thì dời sang bên
+                    }
+                    File.Copy(self, Exe, true);
+                }
+                MakeShortcut(Shortcut, Exe);
+                try { if (File.Exists(ShortcutOther)) File.Delete(ShortcutOther); } catch { }
+                Register();
+                // đang bật khởi động cùng Windows ở chỗ cũ → trỏ sang chỗ mới
+                using (var k = Registry.CurrentUser.OpenSubKey(RunKey, true))
+                    if (k != null && k.GetValue("MeoGoPhim") != null) k.SetValue("MeoGoPhim", "\"" + Exe + "\"");
+
+                MessageBox.Show(L.T("Đã cài Mèo Gõ Phím vào máy.\n\nTìm \"Mèo Gõ Phím\" trong Start Menu để mở. Muốn gỡ thì vào Settings › Apps hoặc Cài đặt › Hệ thống.",
+                                    "Typing Cat is installed.\n\nFind \"Typing Cat\" in the Start Menu. To remove it, use Settings › Apps or the app's Settings › System."),
+                    L.T("Mèo Gõ Phím", "Typing Cat"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Process.Start(new ProcessStartInfo(Exe, "--relaunch") { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(L.T("Chưa cài được: ", "Couldn't install: ") + ex.Message, L.T("Mèo Gõ Phím", "Typing Cat"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        public static void Uninstall()
+        {
+            string title = L.T("Gỡ Mèo Gõ Phím", "Uninstall Typing Cat");
+            if (MessageBox.Show(L.T("Gỡ Mèo Gõ Phím khỏi máy?", "Remove Typing Cat from this PC?"), title, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            bool wipe = MessageBox.Show(L.T("Xoá luôn thiết lập và thống kê số phím?\n\nChọn No để giữ lại, lần sau cài lại vẫn còn.",
+                                            "Also delete your settings and typing statistics?\n\nChoose No to keep them for a later reinstall."),
+                                        title, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+            StopRunning();
+            try { using (var k = Registry.CurrentUser.OpenSubKey(RunKey, true)) if (k != null) k.DeleteValue("MeoGoPhim", false); } catch { }
+            try { if (Elevation.TaskExists()) Elevation.DeleteTask(); } catch { }
+            try { if (File.Exists(Shortcut)) File.Delete(Shortcut); } catch { }
+            try { if (File.Exists(ShortcutOther)) File.Delete(ShortcutOther); } catch { }
+            try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false); } catch { }
+            if (wipe) try { if (Directory.Exists(Settings.Dir)) Directory.Delete(Settings.Dir, true); } catch { }
+            MessageBox.Show(L.T("Đã gỡ Mèo Gõ Phím. Tạm biệt nhé!", "Typing Cat has been removed. Bye!"), title, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            // exe đang chạy không tự xoá được: nhờ cmd xoá thư mục sau khi tiến trình này thoát
+            if (Directory.Exists(Dir) && IsInstalled)
+                try
+                {
+                    Process.Start(new ProcessStartInfo("cmd.exe", "/c ping 127.0.0.1 -n 3 > nul & rmdir /s /q \"" + Dir + "\"")
+                        { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
+                }
+                catch { }
+        }
+
+        static void Register()
+        {
+            using (var k = Registry.CurrentUser.CreateSubKey(UninstallKey))
+            {
+                var ver = Assembly.GetExecutingAssembly().GetName().Version;
+                k.SetValue("DisplayName", L.T("Mèo Gõ Phím", "Typing Cat"));
+                k.SetValue("DisplayVersion", ver.ToString(3));
+                k.SetValue("Publisher", CatForm.Author);
+                k.SetValue("DisplayIcon", Exe);
+                k.SetValue("InstallLocation", Dir);
+                k.SetValue("UninstallString", "\"" + Exe + "\" --uninstall");
+                k.SetValue("URLInfoAbout", CatForm.RepoUrl);
+                k.SetValue("NoModify", 1, RegistryValueKind.DWord);
+                k.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+                try { k.SetValue("EstimatedSize", (int)(new FileInfo(Exe).Length / 1024), RegistryValueKind.DWord); } catch { }
+            }
+        }
+
+        // Sau khi tự cập nhật: sửa số phiên bản hiện trong Settings › Apps
+        public static void RefreshVersion() { if (IsInstalled) try { Register(); } catch { } }
+
+        static void MakeShortcut(string lnk, string target)
+        {
+            Type t = Type.GetTypeFromProgID("WScript.Shell");
+            object sh = Activator.CreateInstance(t);
+            try
+            {
+                object sc = t.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, sh, new object[] { lnk });
+                Type st = sc.GetType();
+                st.InvokeMember("TargetPath", BindingFlags.SetProperty, null, sc, new object[] { target });
+                st.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, sc, new object[] { Path.GetDirectoryName(target) });
+                st.InvokeMember("Description", BindingFlags.SetProperty, null, sc, new object[] { L.T("Chú mèo gõ phím cùng bạn", "A little cat that types with you") });
+                st.InvokeMember("Save", BindingFlags.InvokeMethod, null, sc, null);
+                System.Runtime.InteropServices.Marshal.FinalReleaseComObject(sc);
+            }
+            finally { System.Runtime.InteropServices.Marshal.FinalReleaseComObject(sh); }
+        }
+    }
+}

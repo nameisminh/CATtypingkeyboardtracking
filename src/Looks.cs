@@ -199,6 +199,60 @@ namespace MeoGoPhim
         }
     }
 
+    // Đồ theo dịp lễ: chỉ đeo vào ô phụ kiện người dùng để trống, không lưu vào thiết lập
+    static class Season
+    {
+        // Mùng 1 Tết Nguyên đán (âm lịch) các năm tới
+        static readonly DateTime[] Tet = {
+            new DateTime(2027, 2, 6), new DateTime(2028, 1, 26), new DateTime(2029, 2, 13), new DateTime(2030, 2, 3), new DateTime(2031, 1, 23),
+            new DateTime(2032, 2, 11), new DateTime(2033, 1, 31), new DateTime(2034, 2, 19), new DateTime(2035, 2, 8), new DateTime(2036, 1, 28) };
+
+        // "" = không có dịp nào
+        public static string Id(DateTime d)
+        {
+            d = d.Date;
+            foreach (var t in Tet) if (d >= t.AddDays(-3) && d <= t.AddDays(5)) return "tet";
+            if (d.Month == 12 && d.Day >= 20 && d.Day <= 26) return "noel";
+            if ((d.Month == 12 && d.Day == 31) || (d.Month == 1 && d.Day == 1)) return "namomoi";
+            if (d.Month == 2 && d.Day == 14) return "valentine";
+            if (d.Month == 10 && d.Day >= 29) return "halloween";
+            return "";
+        }
+
+        public static string Greeting(string id)
+        {
+            switch (id)
+            {
+                case "tet": return L.T("Chúc mừng năm mới! Mèo diện đồ Tết rồi nè 🧧", "Happy Lunar New Year! The cat dressed up for Tết 🧧");
+                case "noel": return L.T("Giáng sinh vui vẻ! 🎄", "Merry Christmas! 🎄");
+                case "namomoi": return L.T("Chúc mừng năm mới! 🎉", "Happy New Year! 🎉");
+                case "valentine": return L.T("Valentine vui vẻ! 💕", "Happy Valentine's Day! 💕");
+                case "halloween": return L.T("Halloween vui vẻ! 🎃", "Happy Halloween! 🎃");
+                default: return "";
+            }
+        }
+
+        public static void Dress(CatAcc a, string id)
+        {
+            switch (id)
+            {
+                case "tet": Put(a, 0, "vonghoa", "FFD24A"); Put(a, 1, "nobuom", "E5484D"); break;      // vòng hoa mai + nơ đỏ
+                case "noel": Put(a, 0, "mulen", "E5484D"); Put(a, 1, "khan", "2E8B57"); break;        // mũ len đỏ + khăn xanh
+                case "namomoi": Put(a, 0, "mutiec", ""); break;
+                case "valentine": Put(a, 2, "kinhtim", ""); break;
+                case "halloween": Put(a, 0, "phuthuy", ""); Put(a, 1, "bandana", "F28C28"); break;
+            }
+        }
+
+        static void Put(CatAcc a, int slot, string item, string hex)
+        {
+            Color c = hex.Length == 6 ? Gfx.C(hex) : Color.Empty;
+            if (slot == 0 && a.Head == "") { a.Head = item; a.HeadCol = c; }
+            else if (slot == 1 && a.Neck == "") { a.Neck = item; a.NeckCol = c; }
+            else if (slot == 2 && a.Face == "") { a.Face = item; a.FaceCol = c; }
+        }
+    }
+
     static class MiniCat
     {
         // Biểu cảm khuôn mặt

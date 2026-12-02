@@ -21,7 +21,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("Meo Go Phim")]
 [assembly: System.Reflection.AssemblyCompany("nameisminh")]
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 nameisminh · github.com/nameisminh/typingkeyboardtracking")]
-[assembly: System.Reflection.AssemblyVersion("2.3.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.4.0.0")]
 
 namespace MeoGoPhim
 {
@@ -65,6 +65,14 @@ namespace MeoGoPhim
                 CatForm.ExportSettingsShot(args[1], args.Length >= 3 ? args[2] : null, pg, scroll, args.Length >= 6 && args[5] == "light");
                 return;
             }
+            if (args.Length >= 1 && (args[0] == "--install" || args[0] == "--uninstall"))
+            {
+                L.Set(Settings.Load().Lang);
+                try { Native.SetProcessDPIAware(); } catch { }
+                Application.EnableVisualStyles();
+                if (args[0] == "--install") Installer.Install(); else Installer.Uninstall();
+                return;
+            }
             bool relaunched = Array.IndexOf(args, "--relaunch") >= 0;
             using (var mutex = new Mutex(false, "MeoGoPhim_SingleInstance_7f3a"))
             {
@@ -79,9 +87,15 @@ namespace MeoGoPhim
                     try { Native.SetProcessDPIAware(); } catch { }
                     Application.EnableVisualStyles();
                     Application.SetCompatibleTextRenderingDefault(false);
+                    Installer.RefreshVersion(); // sau khi tự cập nhật: sửa số phiên bản trong Settings › Apps
                     var cf = new CatForm();
-                    cf.Shown += delegate { if (!cf.Cfg.Welcomed) cf.BeginInvoke((Action)cf.OpenWelcome); };
-                    Application.Run(cf);
+                    cf.Shown += delegate { if (!cf.Cfg.Welcomed) cf.BeginInvoke((Action)cf.OpenWelcome); cf.StartUpdateChecks(); };
+                    // trình cài / gỡ cài đặt báo bản đang chạy thoát
+                    using (var quit = new EventWaitHandle(false, EventResetMode.AutoReset, Installer.QuitEventName))
+                    {
+                        ThreadPool.RegisterWaitForSingleObject(quit, delegate { try { cf.BeginInvoke((Action)cf.Close); } catch { } }, null, -1, true);
+                        Application.Run(cf);
+                    }
                 }
                 finally { try { mutex.ReleaseMutex(); } catch { } }
             }
@@ -177,6 +191,7 @@ namespace MeoGoPhim
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr GetModuleHandle(string name);
         [DllImport("user32.dll")] public static extern uint MapVirtualKey(uint code, uint mapType);
         [DllImport("user32.dll")] public static extern bool ReleaseCapture();
+        [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h);
         [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
         [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)]
         public static extern bool UpdateLayeredWindow(IntPtr hwnd, IntPtr hdcDst, ref POINT pptDst, ref SIZE psize,
@@ -380,6 +395,10 @@ namespace MeoGoPhim
         public int MShape = -1, MLight = 0; public string MCol = ""; public bool MWire = true;
         // Tiếng gõ phím (KeySound.Ids, "" = tắt), gói âm thanh của bạn, combo gõ liên tục
         public string KeySnd = "", KeyPack = ""; public bool Combo = true, ComboSnd = true; public string ComboPos = "kb"; public bool Welcomed;
+        public bool UpdCheck = true; // tự kiểm tra bản mới trên GitHub
+        public int Goal = 0; public string GoalDone = "";   // mục tiêu số phím/ngày (0 = tắt), ngày đã ăn mừng
+        public bool BatterySaver = true, Seasonal = true;   // tiết kiệm pin, đồ theo dịp lễ
+        public string SeasonGreet = "";                     // ngày đã chúc mừng dịp lễ
 
         static string Hex(string v, string def)
         {
@@ -471,6 +490,12 @@ namespace MeoGoPhim
                         case "combo": s.Combo = v != "0"; break;
                         case "combosnd": s.ComboSnd = v != "0"; break;
                         case "welcomed": s.Welcomed = v == "1"; break;
+                        case "updcheck": s.UpdCheck = v != "0"; break;
+                        case "goal": s.Goal = Int(v, 0, 1000000, 0); break;
+                        case "goaldone": s.GoalDone = v; break;
+                        case "battery": s.BatterySaver = v != "0"; break;
+                        case "seasonal": s.Seasonal = v != "0"; break;
+                        case "seasongreet": s.SeasonGreet = v; break;
                         case "combo_pos": s.ComboPos = Array.IndexOf(CatForm.ComboPosIds, v) >= 0 ? v : "kb"; break;
                     }
                 }
@@ -503,7 +528,8 @@ namespace MeoGoPhim
                     "k_glow=" + KGlow, "k_texture=" + KTexture, "k_mouseshape=" + KMouseShape,
                     "fx_type=" + TypeFx, "fx_typecol=" + TypeFxCol, "fx_typeamt=" + TypeFxAmt, "fx_typesize=" + TypeFxSize,
                     "kb_fx=" + KbFx, "kb_fxcol=" + KbFxCol, "kb_tilt=" + KbTilt, "m_shape=" + MShape, "m_light=" + MLight, "m_col=" + MCol, "m_wire=" + (MWire ? "1" : "0"),
-                    "keysnd=" + KeySnd, "keypack=" + KeyPack, "combo=" + (Combo ? "1" : "0"), "combosnd=" + (ComboSnd ? "1" : "0"), "combo_pos=" + ComboPos, "welcomed=" + (Welcomed ? "1" : "0") });
+                    "keysnd=" + KeySnd, "keypack=" + KeyPack, "combo=" + (Combo ? "1" : "0"), "combosnd=" + (ComboSnd ? "1" : "0"), "combo_pos=" + ComboPos, "welcomed=" + (Welcomed ? "1" : "0"), "updcheck=" + (UpdCheck ? "1" : "0"),
+                    "goal=" + Goal, "goaldone=" + GoalDone, "battery=" + (BatterySaver ? "1" : "0"), "seasonal=" + (Seasonal ? "1" : "0"), "seasongreet=" + SeasonGreet });
             }
             catch { }
         }
@@ -624,6 +650,7 @@ namespace MeoGoPhim
         ContextMenuStrip menu;
         ToolStripMenuItem miCombo; ToolStripMenuItem miLabels, miTop, miStartup, miShow, miAdmin;
         ToolStripMenuItem miLang, miLangVi, miLangEn, miExit, miReload, miSettings, miStats, miChar, miLock, miSound, miAutoLock, miMore;
+        ToolStripMenuItem miUpdate; ToolStripSeparator miUpdateSep;
         readonly bool elevated = Elevation.IsElevated();
         readonly HashSet<int> warnedPids = new HashSet<int>();
         double nextFgCheck, nextFsCheck; int lastFgPid; bool fgBlocked; string fgName = "";
@@ -715,6 +742,8 @@ namespace MeoGoPhim
                 Head = cfg.AccHead, Neck = cfg.AccNeck, Face = cfg.AccFace, Fx = cfg.AccFx,
                 HeadCol = AccCol(cfg.AccHeadCol), NeckCol = AccCol(cfg.AccNeckCol), FaceCol = AccCol(cfg.AccFaceCol),
             };
+            seasonDay = DateTime.Today;
+            if (cfg.Seasonal) Season.Dress(catAcc, Season.Id(seasonDay));
             if (tray != null)
             {
                 var oldIcon = tray.Icon;
@@ -1450,6 +1479,9 @@ namespace MeoGoPhim
             miStats = new ToolStripMenuItem("", null, delegate { OpenSettings(SettingsForm.PageStats); });
             miReload = new ToolStripMenuItem("", null, delegate { Reload(); });
             miExit = new ToolStripMenuItem("", null, delegate { Close(); });
+            miUpdate = new ToolStripMenuItem("", null, delegate { AskInstall(); }) { Visible = false };
+            miUpdate.Font = new Font(menu.Font, FontStyle.Bold);
+            miUpdateSep = new ToolStripSeparator { Visible = false };
 
             // biểu tượng (Segoe Fluent Icons / MDL2) cho từng mục
             miTheme = new ToolStripMenuItem("");
@@ -1467,6 +1499,7 @@ namespace MeoGoPhim
             menuGlyphs.Add(miAutoLock, ""); // tay cầm game
             menuGlyphs.Add(miCombo, ""); // tia sét
             menuGlyphs.Add(miMore, "");     // dấu ba chấm
+            menuGlyphs.Add(miUpdate, ""); // mũi tên tải xuống
             MenuPalette.Apply(LightTheme);
             appliedLight = LightTheme;
             UI.Apply(appliedLight);
@@ -1492,7 +1525,7 @@ namespace MeoGoPhim
             // Menu chính: chỉ những thứ hay dùng. Phần còn lại nằm trong "Thêm" và cửa sổ Cài đặt.
             miMore.DropDownItems.AddRange(new ToolStripItem[] { miStats, miChar, miTheme, miLang, new ToolStripSeparator(),
                 miLabels, miTop, miStartup, miAdmin, new ToolStripSeparator(), miReload });
-            menu.Items.AddRange(new ToolStripItem[] { miCount, miSettings, new ToolStripSeparator(), sizeHost, volHost, new ToolStripSeparator(),
+            menu.Items.AddRange(new ToolStripItem[] { miUpdate, miUpdateSep, miCount, miSettings, new ToolStripSeparator(), sizeHost, volHost, new ToolStripSeparator(),
                 miShow, miLock, miAutoLock, miSound, miCombo, new ToolStripSeparator(), miMore, miExit });
             menu.BackColor = MenuPalette.Bg;
             menu.Opened += delegate { RoundCorners(menu.Handle); };
@@ -1507,7 +1540,9 @@ namespace MeoGoPhim
                 miThemeDark.Checked = cfg.UiTheme == "dark";
                 miThemeLight.Checked = cfg.UiTheme == "light";
                 miThemeAuto.Checked = cfg.UiTheme == "auto";
-                miCount.Text = L.T("Hôm nay đã gõ: " + L.N(cfg.Today) + " phím", "Keys typed today: " + L.N(cfg.Today));
+                miCount.Text = cfg.Goal > 0
+                    ? L.T("Hôm nay: " + L.N(cfg.Today) + " / " + L.N(cfg.Goal) + " phím", "Today: " + L.N(cfg.Today) + " / " + L.N(cfg.Goal) + " keys") + (cfg.Today >= cfg.Goal ? " ✓" : "")
+                    : L.T("Hôm nay đã gõ: " + L.N(cfg.Today) + " phím", "Keys typed today: " + L.N(cfg.Today));
                 miStartup.Checked = GetStartup();
                 miLabels.Checked = cfg.Labels;
                 miCombo.Checked = cfg.Combo;
@@ -1527,6 +1562,8 @@ namespace MeoGoPhim
             tray.ContextMenuStrip = menu;
             tray.Visible = true;
             tray.MouseDoubleClick += delegate { OpenSettings(0); };
+            tray.BalloonTipClicked += delegate { if (updBalloon) { updBalloon = false; AskInstall(); } };
+            tray.BalloonTipClosed += delegate { updBalloon = false; };
             ApplyTexts();
         }
 
@@ -1557,6 +1594,7 @@ namespace MeoGoPhim
             miReload.Text = L.T("Tải lại (nạp bản mới)", "Reload (load new build)");
             miSettings.Text = L.T("Cài đặt…", "Settings…");
             miStats.Text = L.T("Thống kê số phím…", "Typing statistics…");
+            if (update != null) miUpdate.Text = L.T("Có bản mới v" + update.Ver + " · bấm để cập nhật", "New version v" + update.Ver + " · click to update");
         }
 
         public void SetLanguage(string lang)
@@ -1595,6 +1633,102 @@ namespace MeoGoPhim
             SavePos();
             SaveAll();  // lưu trước để bản mới đọc đúng số phím
             if (Elevation.Relaunch(false)) Close();
+        }
+
+        // ---------- Cập nhật (xem src/Update.cs) ----------
+        Updater.Info update;            // bản mới hơn đã tìm thấy, null = chưa có
+        string updNotified = "";        // đã báo bản này rồi thì không báo lại trong phiên
+        bool updBalloon, updBusy;
+        readonly System.Windows.Forms.Timer updTimer = new System.Windows.Forms.Timer();
+
+        public bool UpdateCheckOn { get { return cfg.UpdCheck; } }
+        public Updater.Info PendingUpdate { get { return update; } }
+        public void SetUpdateCheck(bool on) { cfg.UpdCheck = on; cfg.Save(); NotifySettings(); if (on) CheckUpdate(false); }
+
+        // Kiểm tra 20 giây sau khi mở, rồi cứ 6 tiếng một lần
+        public void StartUpdateChecks()
+        {
+            updTimer.Interval = 20000;
+            updTimer.Tick += delegate
+            {
+                updTimer.Interval = 6 * 3600 * 1000;
+                Updater.Cleanup();
+                if (cfg.UpdCheck) CheckUpdate(false);
+            };
+            updTimer.Start();
+        }
+
+        // manual = người dùng bấm "Kiểm tra ngay": luôn báo kết quả, kể cả khi đang là bản mới nhất
+        public void CheckUpdate(bool manual)
+        {
+            if (updBusy) return;
+            updBusy = true;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                var info = Updater.Fetch();
+                try { BeginInvoke((Action)delegate { updBusy = false; OnUpdateInfo(info, manual); }); } catch { }
+            });
+        }
+
+        void OnUpdateInfo(Updater.Info info, bool manual)
+        {
+            if (info == null)
+            {
+                if (manual) MessageBox.Show(L.T("Không kết nối được GitHub. Thử lại sau nhé.", "Couldn't reach GitHub. Please try again later."),
+                    Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (!Updater.IsNewer(info))
+            {
+                if (manual) MessageBox.Show(L.T("Bạn đang dùng bản mới nhất (v" + Updater.Current + ").", "You're on the latest version (v" + Updater.Current + ")."),
+                    Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            update = info;
+            miUpdate.Visible = miUpdateSep.Visible = true;
+            ApplyTexts();
+            NotifySettings();
+            if (manual) { AskInstall(); return; }
+            if (updNotified == info.Tag) return;
+            updNotified = info.Tag;
+            try
+            {
+                updBalloon = true;
+                tray.ShowBalloonTip(10000, L.T("Có bản mới v" + info.Ver, "New version v" + info.Ver),
+                    L.T("Bấm vào đây (hoặc chuột phải vào mèo) để cập nhật. Thiết lập và số phím được giữ nguyên.",
+                        "Click here (or right-click the cat) to update. Your settings and key counts are kept."), ToolTipIcon.Info);
+            }
+            catch { }
+        }
+
+        public void AskInstall()
+        {
+            if (update == null || updBusy) return;
+            string notes = Updater.ShortNotes(update, 10, 700);
+            if (notes.Length > 0) notes = "\n\n" + L.T("Có gì mới:", "What's new:") + "\n" + notes;
+            var r = MessageBox.Show(
+                L.T("Cập nhật từ v" + Updater.Current + " lên v" + update.Ver + "?", "Update from v" + Updater.Current + " to v" + update.Ver + "?") + notes + "\n\n" +
+                L.T("App sẽ tải bản mới, rồi tự mở lại. Thiết lập và số phím được giữ nguyên.", "The app will download it and reopen itself. Your settings and key counts are kept."),
+                Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (r != DialogResult.Yes) return;
+            updBusy = true;
+            var info = update;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                string err = Updater.Install(info);
+                try
+                {
+                    BeginInvoke((Action)delegate
+                    {
+                        updBusy = false;
+                        if (err == null) { Reload(); return; }
+                        var a = MessageBox.Show(L.T("Chưa cập nhật được: " + err + "\n\nMở trang tải về để cài bằng tay?", "Couldn't update: " + err + "\n\nOpen the download page to install it manually?"),
+                            Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                        if (a == DialogResult.Yes) try { Process.Start(info.Page ?? (RepoUrl + "/releases/latest")); } catch { }
+                    });
+                }
+                catch { }
+            });
         }
 
         void Unhook()
@@ -1685,10 +1819,16 @@ namespace MeoGoPhim
                     ToolTipIcon.Info);
         }
 
+        // Icon.FromHandle không giữ quyền sở hữu HICON nên Dispose() không giải phóng nó:
+        // chép ra Icon tự quản lý rồi huỷ HICON ngay, để đổi giao diện nhiều lần không rò bộ nhớ.
         Icon MakeTrayIcon()
         {
             using (var bmp = AppImage(32))
-                return Icon.FromHandle(bmp.GetHicon());
+            {
+                IntPtr h = bmp.GetHicon();
+                try { using (var tmp = Icon.FromHandle(h)) return (Icon)tmp.Clone(); }
+                finally { Native.DestroyIcon(h); }
+            }
         }
 
         // ---------- Vòng đời ----------
@@ -1858,6 +1998,7 @@ namespace MeoGoPhim
                 RollDay();
                 cfg.Today++;
                 countDirty = true;
+                CheckGoal();
                 return;
             }
             excite = 1f;
@@ -1896,6 +2037,60 @@ namespace MeoGoPhim
             cfg.Today++;
             countDirty = true;
             if (cfg.Today % 100 == 0) { SpawnHeart(); SaveAll(); }
+            CheckGoal();
+        }
+
+        // ---------- Mục tiêu số phím mỗi ngày ----------
+        public static readonly int[] GoalPresets = { 0, 1000, 3000, 5000, 10000, 20000 };
+        public void SetGoal(int goal)
+        {
+            cfg.Goal = Math.Max(0, goal);
+            if (cfg.Goal > 0 && cfg.Today >= cfg.Goal) cfg.GoalDone = cfg.Date; // đã vượt rồi thì không ăn mừng muộn
+            cfg.Save(); NotifySettings();
+        }
+
+        void CheckGoal()
+        {
+            if (cfg.Goal <= 0 || cfg.Today < cfg.Goal || cfg.GoalDone == cfg.Date) return;
+            cfg.GoalDone = cfg.Date;
+            SaveAll();
+            SetMood(MiniCat.FaceLove, 3f);
+            for (int i = 0; i < 6; i++) SpawnHeart();
+            if (cfg.Sound) KeySound.Ding(2);
+            try
+            {
+                tray.ShowBalloonTip(6000, L.T("Đạt mục tiêu hôm nay! 🎉", "Daily goal reached! 🎉"),
+                    L.T("Bạn đã gõ " + L.N(cfg.Today) + " phím hôm nay. Mèo tự hào về bạn!", "You've typed " + L.N(cfg.Today) + " keys today. The cat is proud of you!"), ToolTipIcon.Info);
+            }
+            catch { }
+        }
+
+        // Xuất số phím từng ngày ra CSV (mở được bằng Excel / Google Sheets)
+        public void ExportCsv(IWin32Window owner)
+        {
+            using (var dlg = new SaveFileDialog
+            {
+                Filter = "CSV (*.csv)|*.csv", FileName = "MeoGoPhim-" + DateTime.Today.ToString("yyyy-MM-dd") + ".csv",
+                Title = L.T("Xuất thống kê", "Export statistics")
+            })
+            {
+                if (dlg.ShowDialog(owner) != DialogResult.OK) return;
+                try
+                {
+                    var days = new List<string>(DailyCounts().Keys);
+                    days.Sort(StringComparer.Ordinal);
+                    var d = DailyCounts();
+                    var sb = new StringBuilder();
+                    sb.AppendLine("date,keys");
+                    foreach (var k in days) sb.Append(k).Append(',').Append(d[k]).AppendLine();
+                    File.WriteAllText(dlg.FileName, sb.ToString(), new UTF8Encoding(true)); // có BOM để Excel đọc đúng
+                    Process.Start("explorer.exe", "/select,\"" + dlg.FileName + "\"");
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(owner, L.T("Chưa xuất được: ", "Couldn't export: ") + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
         }
 
         // Biểu cảm theo phím vừa bấm
@@ -2084,11 +2279,41 @@ namespace MeoGoPhim
             bool busy = Step(dt);
             if (t > nextFgCheck) { nextFgCheck = t + 1; bool was = fgBlocked; CheckForeground(); if (was != fgBlocked) busy = true; }
             if (t > nextFsCheck) { nextFsCheck = t + 0.4; CheckFullscreen(); }
+            if (t > nextPowerCheck) { nextPowerCheck = t + 20; ApplyPowerMode(); CheckSeason(); }
             if (countDirty && t > nextSave) { nextSave = t + 60; SaveAll(); } // lưu số phím mỗi phút, phòng khi tắt máy đột ngột
             frameNo++;
             if (!Visible) return;
             if (busy || frameNo % 3 == 0) Render();
         }
+
+        // ---------- Tiết kiệm pin ----------
+        // Laptop đang chạy pin: vẽ 30 khung/giây thay vì 60 và tắt bụi/tia lấp lánh, giảm hẳn CPU/GPU.
+        double nextPowerCheck; bool lowPower;
+        public bool OnBattery { get { try { return SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline; } catch { return false; } } }
+        public bool LowPower { get { return lowPower; } }
+        void ApplyPowerMode()
+        {
+            bool lp = cfg.BatterySaver && OnBattery;
+            if (lp == lowPower) return;
+            lowPower = lp;
+            timer.Interval = lp ? 33 : 16;
+        }
+        // ---------- Dịp lễ ----------
+        DateTime seasonDay;
+        void CheckSeason()
+        {
+            if (DateTime.Today != seasonDay) { ResolveLook(); Render(); }
+            string id = cfg.Seasonal ? Season.Id(DateTime.Today) : "";
+            string key = DateTime.Today.ToString("yyyy-MM-dd");
+            if (id.Length == 0 || cfg.SeasonGreet == key || t < 15 || tray == null) return;
+            cfg.SeasonGreet = key; cfg.Save();
+            SetMood(MiniCat.FaceHappy, 2.5f);
+            SpawnHeart();
+            try { tray.ShowBalloonTip(6000, L.T("Mèo Gõ Phím", "Typing Cat"), Season.Greeting(id), ToolTipIcon.Info); } catch { }
+        }
+        public void SetSeasonal(bool on) { cfg.Seasonal = on; cfg.Save(); ResolveLook(); Render(); NotifySettings(); }
+
+        public void SetBatterySaver(bool on) { cfg.BatterySaver = on; cfg.Save(); ApplyPowerMode(); NotifySettings(); }
 
         bool Step(float dt)
         {
@@ -2146,7 +2371,7 @@ namespace MeoGoPhim
                     busy = true;
                     // bụi bay sau chân sau
                     dustT -= dt;
-                    if (cfg.FxDust && dustT <= 0)
+                    if (cfg.FxDust && dustT <= 0 && !lowPower)
                     {
                         dustT = 0.06f;
                         var foot = MiniCat.World(catX, CatY, catFacing, 26, -1);
@@ -2350,6 +2575,7 @@ namespace MeoGoPhim
         {
             float hue = (float)rng.NextDouble();
             int n = new[] { 3, 6, 10 }[Math.Max(0, Math.Min(2, cfg.TypeFxAmt))];
+            if (lowPower) n = Math.Min(n, 2); // chạy pin: ít hạt hơn
             float sz = new[] { 0.75f, 1f, 1.4f }[Math.Max(0, Math.Min(2, cfg.TypeFxSize))];
             string kind = cfg.TypeFx;
             fxs.Add(new Fx { Kind = 2, X = x, Y = y, Life = 0.35f, Size = sz, Col = FxColor(hue, 0.5f) }); // vòng sáng lan ra từ phím
