@@ -44,13 +44,17 @@ New-Item -ItemType Directory -Force $wg | Out-Null
 $url = "https://github.com/nameisminh/typingkeyboardtracking/releases/download/v$version/$name.zip"
 $utf8 = New-Object Text.UTF8Encoding($false)
 [IO.File]::WriteAllText((Join-Path $wg "$id.yaml"), @"
+# yaml-language-server: `$schema=https://aka.ms/winget-manifest.version.1.28.0.schema.json
+
 PackageIdentifier: $id
 PackageVersion: $version
 DefaultLocale: en-US
 ManifestType: version
-ManifestVersion: 1.6.0
+ManifestVersion: 1.28.0
 "@, $utf8)
 [IO.File]::WriteAllText((Join-Path $wg "$id.installer.yaml"), @"
+# yaml-language-server: `$schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
+
 PackageIdentifier: $id
 PackageVersion: $version
 InstallerType: zip
@@ -66,9 +70,11 @@ Installers:
   InstallerUrl: $url
   InstallerSha256: $($hash.ToUpperInvariant())
 ManifestType: installer
-ManifestVersion: 1.6.0
+ManifestVersion: 1.28.0
 "@, $utf8)
 [IO.File]::WriteAllText((Join-Path $wg "$id.locale.en-US.yaml"), @"
+# yaml-language-server: `$schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
+
 PackageIdentifier: $id
 PackageVersion: $version
 PackageLocale: en-US
@@ -86,7 +92,7 @@ Tags:
 - cat
 ReleaseNotesUrl: https://github.com/nameisminh/typingkeyboardtracking/releases/tag/v$version
 ManifestType: defaultLocale
-ManifestVersion: 1.6.0
+ManifestVersion: 1.28.0
 "@, $utf8)
 
 Write-Host "OK -> $zip"
