@@ -747,7 +747,7 @@ namespace MeoGoPhim
         string LookKey()
         {
             var c = cat.Cfg;
-            return string.Join("|", new object[] { c.KbStyleId, c.Layout, c.CatId, c.CFur, c.CCream, c.CEye, c.CEar, c.CPatCol, c.CPattern,
+            return string.Join("|", new object[] { c.KbStyleId, c.Layout, c.CatCol, c.CFur, c.CStripe,
                 c.KBody, c.KCap, c.KAccent, c.KPress, c.KMouse, c.KGlow, c.KTexture, c.KMouseShape, c.Png1 });
         }
 
@@ -996,37 +996,33 @@ namespace MeoGoPhim
         {
             int y;
             var p = NewPage(L.T("Nhân vật", "Character"),
-                L.T("Chọn và tô màu chú mèo, hoặc dùng ảnh nhân vật của riêng bạn (PNG nền trong suốt).",
-                    "Pick and color your cat, or use your own character image (a PNG with a transparent background)."), out y);
+                L.T("Đổi màu chú mèo, bật hiệu ứng, hoặc dùng ảnh nhân vật của riêng bạn (PNG nền trong suốt).",
+                    "Recolor the cat, turn on effects, or use your own character image (a PNG with a transparent background)."), out y);
 
-            Section(p, ref y, L.T("Mèo", "Cat"),
-                L.T("Dùng khi chưa chọn ảnh nhân vật. Đổi màu bên dưới sẽ tự chuyển sang mèo Tùy chỉnh.",
-                    "Used when no character image is chosen. Changing a color below switches to the Custom cat."));
-            var catIds = new List<string>();
-            foreach (var c in CatLook.All) catIds.Add(c.Id);
-            catIds.Add("custom");
-            TileGrid(p, ref y, catIds.ToArray(),
-                delegate(string k)
-                {
-                    if (k == "custom") return new[] { L.T("Tùy chỉnh", "Custom"), L.T("Màu của bạn", "Your colors") };
-                    return new[] { CatLook.Find(k).DisplayName, "" };
-                },
-                delegate(string k) { return Cat.MakeHead(k == "custom" ? CatLook.Custom(cat.Cfg) : CatLook.Find(k), UI.D(54)); },
-                UI.D(56), delegate { return cat.Cfg.CatId; }, delegate(string k) { cat.SetCat(k); });
-
-            var ccfg = cat.Cfg;
-            Func<CatLook> cur = delegate { return cat.CurrentCat; };
+            Section(p, ref y, L.T("Màu mèo", "Cat color"),
+                L.T("Dùng khi chưa chọn ảnh nhân vật. Đổi màu lông hoặc sọc bên dưới sẽ tự chuyển sang Tùy chỉnh.",
+                    "Used when no character image is chosen. Changing the fur or stripe color below switches to Custom."));
+            var colIds = new List<string>();
+            foreach (var c in CatColors.All) colIds.Add(c.Id);
+            colIds.Add("custom");
+            TileGrid(p, ref y, colIds.ToArray(),
+                delegate(string k) { return k == "custom" ? new[] { L.T("Tùy chỉnh", "Custom"), L.T("Màu của bạn", "Your colors") } : new[] { CatColors.Find(k).DisplayName, "" }; },
+                delegate(string k) { return MiniCat.Icon(k == "custom" ? CatColors.Custom(cat.Cfg.CFur, cat.Cfg.CStripe) : CatColors.Find(k), UI.D(54)); },
+                UI.D(56), delegate { return cat.Cfg.CatCol; }, delegate(string k) { cat.SetCatColor(k); });
             FieldCard(p, ref y,
-                new[] { L.T("Lông", "Fur"), L.T("Yếm & mõm", "Chest & muzzle"), L.T("Mắt", "Eyes"), L.T("Tai trong & mũi", "Inner ears & nose"), L.T("Màu hoạ tiết", "Pattern color") },
+                new[] { L.T("Lông", "Fur"), L.T("Sọc & chóp đuôi", "Stripes & tail tip") },
                 new Control[] {
-                    MakeColor(UI.Card, delegate { return Hex(cur().Fur); }, delegate(Color c) { cat.SetCatColor("c_fur", c); }),
-                    MakeColor(UI.Card, delegate { return Hex(cur().Cream); }, delegate(Color c) { cat.SetCatColor("c_cream", c); }),
-                    MakeColor(UI.Card, delegate { return Hex(cur().Eye); }, delegate(Color c) { cat.SetCatColor("c_eye", c); }),
-                    MakeColor(UI.Card, delegate { return Hex(cur().EarIn); }, delegate(Color c) { cat.SetCatColor("c_ear", c); }),
-                    MakeColor(UI.Card, delegate { return cur().Pattern != 0 ? Hex(cur().PatCol) : ccfg.CPatCol; }, delegate(Color c) { cat.SetCatColor("c_patcol", c); }) },
-                new[] { L.T("Hoạ tiết", "Pattern") },
-                new Control[] { ChipHolder(UI.Card, new[] { L.T("Trơn", "Plain"), L.T("Sọc mướp", "Tabby"), L.T("Tam thể", "Calico") },
-                    delegate(int i) { cat.SetCatPattern(i); }, delegate { return cur().Pattern; }) });
+                    MakeColor(UI.Card, delegate { return Hex(cat.CurrentCat.Fur); }, delegate(Color c) { cat.SetCatCustom(false, c); }),
+                    MakeColor(UI.Card, delegate { return Hex(cat.CurrentCat.Stripe); }, delegate(Color c) { cat.SetCatCustom(true, c); }) },
+                new string[0], new Control[0]);
+
+            Section(p, ref y, L.T("Hiệu ứng", "Effects"), null);
+            Row(p, ref y, L.T("Bụi khi mèo chạy", "Dust when the cat runs"),
+                L.T("Mấy cụm bụi nhỏ bay sau chân khi mèo chạy tới phím bạn bấm.", "Little dust puffs behind its feet as it runs to the key you pressed."),
+                MakeToggle(delegate { return cat.Cfg.FxDust; }, delegate(bool on) { cat.SetFx(true, on); }));
+            Row(p, ref y, L.T("Lấp lánh khi gõ phím", "Sparkles when you type"),
+                L.T("Ngôi sao nhiều màu bắn lên từ phím vừa bấm (có cả khi dùng ảnh nhân vật).", "Colorful stars pop out of each key you press (also with a character image)."),
+                MakeToggle(delegate { return cat.Cfg.FxSpark; }, delegate(bool on) { cat.SetFx(false, on); }));
 
             var name = new TextBox { Font = fBody, BackColor = UI.Field, ForeColor = UI.Text, BorderStyle = BorderStyle.FixedSingle, Width = UI.D(220), MaxLength = 24 };
             name.TextChanged += delegate { cat.SetPetName(name.Text); };
@@ -1038,32 +1034,12 @@ namespace MeoGoPhim
                 L.T("Nên dùng ảnh PNG nền trong suốt; phần dưới ảnh sẽ nằm sau bàn phím. Bạn tự chịu trách nhiệm về bản quyền của ảnh.",
                     "A PNG with a transparent background works best; the bottom of the image sits behind the keyboard. You are responsible for the image's copyright."));
 
-            Section(p, ref y, L.T("Mèo nằm", "Lying down"),
-                L.T("Mèo hạ người nằm xuống, đầu gối lên bàn phím. Gõ phím hoặc bấm chuột ở chỗ khác thì mèo dậy.",
-                    "The cat lies down with its head on the keyboard. Type, or click somewhere else, to wake it."));
-            int[] idles = { 0, 30, 60, 180, 300 };
-            Row(p, ref y, L.T("Nằm ngủ khi bạn không dùng máy", "Lie down to sleep when you're away"),
-                L.T("Sau bao lâu không gõ phím, không bấm chuột.", "After how long without typing or clicking."),
-                ChipHolder(UI.Card, new[] { L.T("Tắt", "Off"), L.T("30 giây", "30 s"), L.T("1 phút", "1 min"), L.T("3 phút", "3 min"), L.T("5 phút", "5 min") },
-                    delegate(int i) { cat.SetLieIdle(idles[i]); },
-                    delegate { return Array.IndexOf(idles, cat.Cfg.LieIdle); }));
-            Row(p, ref y, L.T("Nằm ngủ khi khoá màn hình / máy ngủ", "Sleep when you lock the screen or the PC sleeps"),
-                L.T("Mở máy lại sẽ thấy mèo đang ngủ chờ bạn.", "When you come back, the cat is asleep waiting for you."),
-                MakeToggle(delegate { return cat.Cfg.LieOnLock; }, delegate(bool on) { cat.SetLieOnLock(on); }));
-            Row(p, ref y, L.T("Vuốt lông thì nằm ra rừ rừ", "Lie down and purr when stroked"),
-                L.T("Rê chuột qua lại trên mèo vài lần (không cần bấm): mèo nằm ra, mắt cười, thả tim.",
-                    "Move the mouse back and forth over the cat a few times (no click): it lies down, smiles and sends hearts."),
-                MakeToggle(delegate { return cat.Cfg.LieStroke; }, delegate(bool on) { cat.SetLieStroke(on); }));
-            Row(p, ref y, L.T("Nháy đúp để mèo nằm / dậy", "Double-click to lie down / get up"),
-                L.T("Cũng có trong menu chuột phải: \"Cho mèo nằm ngủ\".", "Also in the right-click menu: \"Let the cat lie down\"."),
-                MakeToggle(delegate { return cat.Cfg.LieDouble; }, delegate(bool on) { cat.SetLieDouble(on); }));
-
             var mainBtns = new Panel { BackColor = UI.Card };
             var mb = ChipRow(mainBtns, 0, 0, new[] { L.T("Chọn ảnh…", "Choose image…"), L.T("Bỏ ảnh", "Remove") },
                 delegate(int i) { if (i == 0) PickPng(0); else cat.SetPng(0, null); }, null);
             mainBtns.Size = new Size(mb[1].Right + 1, mb[1].Height + 1);
             Row(p, ref y, L.T("Ảnh nhân vật", "Character image"),
-                L.T("Có ảnh thì dùng ảnh thay cho mèo. Bỏ ảnh để quay lại mèo.", "When set, the image replaces the cat. Remove it to bring the cat back."), mainBtns);
+                L.T("Có ảnh thì dùng ảnh thay cho mèo trắng. Bỏ ảnh để quay lại mèo.", "When set, the image replaces the white cat. Remove it to bring the cat back."), mainBtns);
 
             var typingBtns = new Panel { BackColor = UI.Card };
             var tb = ChipRow(typingBtns, 0, 0, new[] { L.T("Chọn ảnh…", "Choose image…"), L.T("Bỏ ảnh", "Remove") },

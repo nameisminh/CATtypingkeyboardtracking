@@ -23,17 +23,19 @@ Requires Windows 10 or 11 (.NET Framework 4.x, already built into Windows).
 
 ### Features
 
-- **The cat:** 7 color presets (orange, tabby, black, white, grey, calico, tuxedo) or your own colors for fur, chest, eyes, inner ears and pattern (plain / tabby / calico). Or use **your own PNG image** instead (for example an anime character), with an optional "typing" pose and two little tapping hands.
+- **The cat:** a small kawaii cat lying on the keyboard. It **runs to every key you press** and taps it, and when you use the mouse it turns around and **stretches its tail to the mouse**. 6 color presets (white, grey, orange, cream, black, pink) or your own fur and stripe colors. Effects: dust when it runs and sparkles on each key (each can be turned off). Or use **your own PNG image** instead (for example an anime character), with an optional "typing" pose and two little tapping hands.
 - **Keyboards:** 6 layouts (60%, 65%, 98, 108, 108 with a clock screen and knob, Mac) and 22 styles, or mix your own body, keycap, accent, press-light and mouse colors with underglow, material and mouse shape.
 - **Typing:** the paw presses the key you hit, the key lights up and its name pops up in a little keycap (0.3–10 s). Vietnamese input methods (Unikey, EVKey) show the real accented letter.
 - **Mouse:** the left paw grabs the mouse while you move it and lets go when you stop; left / middle / right clicks light up in their own colors.
-- **Moods:** eyes follow the cursor; happy when petted (with a purr), angry when clicked too much, dozy when idle, and it **lies down to sleep** when you're away, lock the screen or the PC sleeps. Stroke it with the mouse and it lies down purring. Double-click to lie down / get up.
+- **16 expressions:** eyes follow the cursor; happy when petted (with a purr), angry when clicked too much, star eyes and a little ♪ when you type fast, sweating when you keep deleting or press Ctrl+Z, proud on Ctrl+S, a wink on Ctrl+C / Ctrl+V, startled when woken up or on Esc, dizzy when you shake the mouse, curious and then heart eyes when the cursor rests on its head, sad when it can't hear keys, and sleepy / asleep when idle (sooner late at night).
 - **Privacy:** when you type in a password field the cat covers its eyes and no key names are shown.
 - **Window:** size 30–300% (Ctrl + scroll over the cat), opacity, click-through lock, pin to a display, always on top, start with Windows.
 - **Settings window** with a live preview of the cat, **dark / light / follow Windows** theme, sliders with number boxes, and a quick right-click menu with sliders for size and volume.
 - **Typing statistics:** keys typed per day, with a 7/30/90-day chart and a day-by-day table.
 - **English / Vietnamese** interface.
 - **Games:** "Run as Admin" option so the pet can hear keys in games that run as administrator (Windows blocks this otherwise). Use Borderless/Windowed mode so the pet stays visible.
+
+![Expressions](docs/images/faces.png)
 
 ![Settings](docs/images/settings.png)
 
@@ -89,11 +91,11 @@ Cần Windows 10 hoặc 11 (.NET Framework 4.x, có sẵn trong Windows).
 
 ### Tính năng
 
-- **Mèo:** 7 mẫu màu (cam, mướp, mun, trắng, xám, tam thể, tuxedo) hoặc tự chọn màu lông, yếm, mắt, tai trong và hoạ tiết (trơn / sọc mướp / tam thể). Hoặc dùng **ảnh PNG của bạn** thay cho mèo (ví dụ nhân vật anime), có thể kèm tư thế "đang gõ" và hai bàn tay nhỏ.
+- **Mèo:** chú mèo nhỏ dễ thương nằm trên bàn phím, **chạy tới đúng phím bạn bấm** để gõ, còn khi bạn dùng chuột thì quay lưng lại và **vươn đuôi dài ra cầm chuột**. 6 mẫu màu (trắng, xám, cam, kem, đen, hồng) hoặc tự chọn màu lông và màu sọc. Hiệu ứng: bụi khi mèo chạy, lấp lánh khi gõ phím (tắt được). Hoặc dùng **ảnh PNG của bạn** thay cho mèo (ví dụ nhân vật anime), có thể kèm tư thế "đang gõ" và hai bàn tay nhỏ.
 - **Bàn phím:** 6 bố cục (60%, 65%, 98, 108, 108 có màn hình đồng hồ và núm xoay, Mac) và 22 mẫu, hoặc tự phối màu thân, phím, phím điểm nhấn, đèn khi bấm, chuột cùng đèn nền, chất liệu, kiểu chuột.
 - **Gõ phím:** tay bấm đúng phím bạn gõ, phím sáng lên, tên phím hiện trong một ô keycap nhỏ (0,3–10 giây). Gõ tiếng Việt bằng Unikey, EVKey hiện đúng chữ có dấu.
 - **Chuột:** tay trái cầm chuột khi bạn di chuột và buông ra khi ngừng; nút trái / giữa / phải sáng mỗi nút một màu.
-- **Cảm xúc:** mắt nhìn theo con trỏ; vuốt thì vui và kêu rừ rừ, bấm dồn dập thì giận, để lâu thì lim dim, và **nằm ra ngủ** khi bạn không dùng máy, khoá màn hình hay máy ngủ. Rê chuột vuốt lông thì mèo nằm ra rừ rừ. Nháy đúp để nằm / dậy.
+- **16 biểu cảm:** mắt nhìn theo con trỏ; vuốt thì vui và kêu rừ rừ, bấm dồn dập thì giận, gõ nhanh thì mắt sao và hát ♪, xoá liên tục hay Ctrl+Z thì toát mồ hôi, Ctrl+S thì tự hào, Ctrl+C / Ctrl+V thì nháy mắt, bị đánh thức hay bấm Esc thì giật mình, lắc chuột mạnh thì chóng mặt, để chuột trên đầu thì tò mò rồi mắt trái tim, không nghe được phím thì buồn, để lâu thì lim dim rồi ngủ (khuya thì buồn ngủ sớm hơn).
 - **Riêng tư:** gõ vào ô mật khẩu thì mèo che mắt, không hiện tên phím.
 - **Cửa sổ:** kích thước 30–300% (giữ Ctrl + lăn chuột trên mèo), độ đậm, khoá click xuyên qua, ghim theo màn hình, luôn trên cùng, khởi động cùng Windows.
 - **Cửa sổ Cài đặt** có khung xem trước mèo trực tiếp, giao diện **tối / sáng / theo Windows**, thanh trượt kèm ô nhập số; menu chuột phải có sẵn thanh trượt kích thước và âm lượng.
