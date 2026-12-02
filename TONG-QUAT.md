@@ -47,7 +47,7 @@ package.ps1             Build + đóng gói → dist\MeoGoPhim-v<phiên bản>-w
 README.md               Hướng dẫn song ngữ EN/VI
 LICENSE                 MIT, Copyright (c) 2026 nameisminh
 .gitignore              Bỏ qua build/, dist/, *.exe, *.zip
-docs/images/            themes.png, characters.png, keyboards.png (ảnh xem trước)
+docs/images/            themes.png, characters.png, faces.png, settings.png (ảnh xem trước)
 docs/TONG-QUAN.md       Nhật ký phát triển chi tiết (tiếng Việt)
 TONG-QUAT.md            File này (chưa commit)
 ```

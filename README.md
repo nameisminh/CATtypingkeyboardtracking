@@ -45,8 +45,6 @@ Requires Windows 10 or 11 (.NET Framework 4.x, already built into Windows).
 
 ![Settings](docs/images/settings.png)
 
-![Keyboard styles](docs/images/keyboards.png)
-
 ### Privacy
 
 The app **never records, stores or sends the keys you type**. Key events are only used to animate the pet and to count how many keys you press per day. Everything stays on your PC in `%APPDATA%\MeoGoPhim\`:
