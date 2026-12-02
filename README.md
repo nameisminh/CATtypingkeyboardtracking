@@ -3,6 +3,8 @@
 A tiny desktop pet for Windows that sits on your screen with its own keyboard and mouse, and types along with you.
 Một chú thú cưng nhỏ trên desktop Windows, có bàn phím và chuột riêng, gõ phím theo bạn.
 
+Made by **[nameisminh](https://github.com/nameisminh)** · Làm bởi **nameisminh**. If you reuse the code or artwork, please credit the author and link back to this repo.
+
 [English](#english) · [Tiếng Việt](#tiếng-việt)
 
 ![Characters](docs/images/characters.png)
@@ -27,10 +29,14 @@ Requires Windows 10 or 11 (.NET Framework 4.x, already built into Windows).
 - **Keyboards:** 6 layouts (60%, 65%, 98, 108, 108 with a clock screen and knob, Mac) and 22 styles, or mix your own body, keycap, accent, press-light and mouse colors with underglow, material and mouse shape.
 - **Typing:** the paw presses the key you hit, the key lights up and its name pops up in a little keycap (0.3–10 s). Vietnamese input methods (Unikey, EVKey) show the real accented letter.
 - **Mouse:** the left paw grabs the mouse while you move it and lets go when you stop; left / middle / right clicks light up in their own colors.
-- **16 expressions:** eyes follow the cursor; happy when petted (with a purr), angry when clicked too much, star eyes and a little ♪ when you type fast, sweating when you keep deleting or press Ctrl+Z, proud on Ctrl+S, a wink on Ctrl+C / Ctrl+V, startled when woken up or on Esc, dizzy when you shake the mouse, curious and then heart eyes when the cursor rests on its head, sad when it can't hear keys, and sleepy / asleep when idle (sooner late at night).
-- **Privacy:** when you type in a password field the cat covers its eyes and no key names are shown.
+- **22 expressions:** eyes follow the cursor; happy when petted, shy when petted for a long time, angry when clicked too much, star eyes and a little ♪ when you type fast, sweating when you keep deleting or press Ctrl+Z, proud on Ctrl+S, a wink on Ctrl+C / Ctrl+V, startled when woken up or on Esc, dizzy when you shake the mouse, curious and then heart eyes when the cursor rests on its head, sad when it can't hear keys, and sleepy / asleep when idle (sooner late at night), yawning when drowsy. Laughs when you type "haha", "hihi", "lol"…, cries on "huhu" or a long run of deletes, looks cool and then focused during long combos.
+- **Privacy:** when you type in a password field the cat **covers its eyes with its tail** and no key names are shown.
+- **Key sounds:** 7 built-in switch sounds (clicky, tactile, linear, thock, typewriter, bubble, laptop) or load your own **Mechvibes-style pack** (`config.json` + `.wav`).
+- **Combo:** counts keys typed in a row; at 10, 25, 50, 100… the keyboard flashes, a "ding" plays and the cat cheers. Pick where the counter shows, or turn it off from the right-click menu.
+- **Effects:** typing effects (stars, hearts, bubbles, confetti, snow, notes) with color, amount and size; keyboard light effects (afterglow, ripple, bounce, wave, breathing, rain) with their own color or rainbow; accessories (hats, scarves, glasses…) with colors and effects; keyboard tilt; mouse shape, color, light and cable; "Random outfit".
+- **Welcome screen:** on first launch, a 5-step setup to pick the cat, keyboard, sounds and effects before you start.
 - **Window:** size 30–300% (Ctrl + scroll over the cat), opacity, click-through lock, pin to a display, always on top, start with Windows.
-- **Settings window** with a live preview of the cat, **dark / light / follow Windows** theme, sliders with number boxes, and a quick right-click menu with sliders for size and volume.
+- **Settings window** in a Windows 11 style, with **search (Ctrl+F)**, a live preview you can zoom, pan and rotate, **dark / light / follow Windows** theme, sliders with number boxes, and a quick right-click menu with sliders for size and volume.
 - **Typing statistics:** keys typed per day, with a 7/30/90-day chart and a day-by-day table.
 - **English / Vietnamese** interface.
 - **Games:** "Run as Admin" option so the pet can hear keys in games that run as administrator (Windows blocks this otherwise). Use Borderless/Windowed mode so the pet stays visible.
@@ -65,13 +71,14 @@ Uses the `csc.exe` that ships with Windows; no Visual Studio or SDK needed.
 | File | Purpose |
 |---|---|
 | `src/MeoGoPhim.cs` | Main window, animation, hooks, menu, settings and history |
-| `src/SettingsForm.cs` | Settings window and statistics page |
+| `src/SettingsForm.cs` | Settings window, welcome screen, search and statistics page |
+| `src/Audio.cs` | Key sounds (synthesized + Mechvibes-style packs) |
 | `src/Looks.cs` | Cat drawing and colors, keyboard layouts, the 22 keyboard/mouse styles, PNG loading |
 | `docs/TONG-QUAN.md` | Development notes (Vietnamese) |
 
 ### License and content
 
-- Code: [MIT License](LICENSE).
+- Code: [MIT License](LICENSE), © 2026 nameisminh. Keep the copyright notice and credit the author when you reuse it.
 - All artwork (pets, keyboards, mice) is drawn in code by this project. Keyboard and mouse styles are described by look and color only; they use no brand names or logos.
 - If you load your own image (for example an anime character), you are responsible for having the right to use it. Images you load are only used on your PC and are not part of this project.
 
@@ -95,10 +102,14 @@ Cần Windows 10 hoặc 11 (.NET Framework 4.x, có sẵn trong Windows).
 - **Bàn phím:** 6 bố cục (60%, 65%, 98, 108, 108 có màn hình đồng hồ và núm xoay, Mac) và 22 mẫu, hoặc tự phối màu thân, phím, phím điểm nhấn, đèn khi bấm, chuột cùng đèn nền, chất liệu, kiểu chuột.
 - **Gõ phím:** tay bấm đúng phím bạn gõ, phím sáng lên, tên phím hiện trong một ô keycap nhỏ (0,3–10 giây). Gõ tiếng Việt bằng Unikey, EVKey hiện đúng chữ có dấu.
 - **Chuột:** tay trái cầm chuột khi bạn di chuột và buông ra khi ngừng; nút trái / giữa / phải sáng mỗi nút một màu.
-- **16 biểu cảm:** mắt nhìn theo con trỏ; vuốt thì vui và kêu rừ rừ, bấm dồn dập thì giận, gõ nhanh thì mắt sao và hát ♪, xoá liên tục hay Ctrl+Z thì toát mồ hôi, Ctrl+S thì tự hào, Ctrl+C / Ctrl+V thì nháy mắt, bị đánh thức hay bấm Esc thì giật mình, lắc chuột mạnh thì chóng mặt, để chuột trên đầu thì tò mò rồi mắt trái tim, không nghe được phím thì buồn, để lâu thì lim dim rồi ngủ (khuya thì buồn ngủ sớm hơn).
-- **Riêng tư:** gõ vào ô mật khẩu thì mèo che mắt, không hiện tên phím.
+- **22 biểu cảm:** mắt nhìn theo con trỏ; vuốt thì vui, vuốt lâu thì ngại, bấm dồn dập thì giận, gõ nhanh thì mắt sao và hát ♪, xoá liên tục hay Ctrl+Z thì toát mồ hôi, Ctrl+S thì tự hào, Ctrl+C / Ctrl+V thì nháy mắt, bị đánh thức hay bấm Esc thì giật mình, lắc chuột mạnh thì chóng mặt, để chuột trên đầu thì tò mò rồi mắt trái tim, không nghe được phím thì buồn, để lâu thì lim dim, ngáp rồi ngủ (khuya thì buồn ngủ sớm hơn). Gõ "haha", "hihi", "lol"… thì cười lớn, gõ "huhu" hay xoá liên tục thì khóc, combo dài thì ngầu rồi tập trung.
+- **Riêng tư:** gõ vào ô mật khẩu thì mèo **lấy đuôi che mắt**, không hiện tên phím.
+- **Tiếng gõ phím:** 7 kiểu tiếng có sẵn (switch xanh, nâu, đỏ, thock, máy đánh chữ, bong bóng, laptop) hoặc nạp **gói âm thanh kiểu Mechvibes** (`config.json` + `.wav`).
+- **Combo:** đếm số phím gõ liên tục; mốc 10, 25, 50, 100… thì bàn phím loé sáng, kêu "ting" và mèo phấn khích. Chọn được vị trí hiện combo, bật tắt nhanh trong menu chuột phải.
+- **Hiệu ứng:** hiệu ứng khi gõ (sao, tim, bong bóng, pháo giấy, tuyết, nốt nhạc) chỉnh màu, số lượng, cỡ; đèn bàn phím (đèn lưu, gợn sóng, phím nảy, sóng màu, nhịp thở, mưa đèn) theo màu riêng hoặc cầu vồng; phụ kiện (mũ, khăn, kính…) đổi màu và có hiệu ứng; nghiêng bàn phím; tuỳ chỉnh chuột; "Random phối đồ".
+- **Màn hình chào mừng:** lần đầu mở app có 5 bước chỉnh trước mèo, bàn phím, âm thanh và hiệu ứng.
 - **Cửa sổ:** kích thước 30–300% (giữ Ctrl + lăn chuột trên mèo), độ đậm, khoá click xuyên qua, ghim theo màn hình, luôn trên cùng, khởi động cùng Windows.
-- **Cửa sổ Cài đặt** có khung xem trước mèo trực tiếp, giao diện **tối / sáng / theo Windows**, thanh trượt kèm ô nhập số; menu chuột phải có sẵn thanh trượt kích thước và âm lượng.
+- **Cửa sổ Cài đặt** kiểu Windows 11, có **ô tìm kiếm (Ctrl+F)**, khung xem trước mèo trực tiếp (phóng to, kéo, xoay được), giao diện **tối / sáng / theo Windows**, thanh trượt kèm ô nhập số; menu chuột phải có sẵn thanh trượt kích thước và âm lượng.
 - **Thống kê:** số phím gõ mỗi ngày, có biểu đồ 7/30/90 ngày và bảng chi tiết từng ngày.
 - **Giao diện tiếng Việt / tiếng Anh.**
 - **Chơi game:** tuỳ chọn "Chạy với quyền Admin" để nhân vật nghe được phím trong game chạy quyền Admin (nếu không Windows sẽ chặn). Để game ở chế độ Borderless/Windowed thì nhân vật mới hiện trên game.
@@ -126,6 +137,6 @@ Dùng `csc.exe` có sẵn trong Windows, không cần Visual Studio hay SDK.
 
 ### Giấy phép và nội dung
 
-- Mã nguồn: [Giấy phép MIT](LICENSE).
+- Mã nguồn: [Giấy phép MIT](LICENSE), © 2026 nameisminh. Dùng lại thì giữ nguyên dòng bản quyền và ghi nguồn tác giả.
 - Toàn bộ hình ảnh (thú cưng, bàn phím, chuột) do dự án tự vẽ bằng code. Các mẫu bàn phím và chuột chỉ mô tả theo phong cách và màu sắc, không dùng tên hay logo thương hiệu nào.
 - Nếu bạn dùng ảnh của riêng mình (ví dụ nhân vật anime), bạn tự chịu trách nhiệm về quyền sử dụng ảnh đó. Ảnh chỉ được dùng trên máy bạn và không thuộc dự án này.

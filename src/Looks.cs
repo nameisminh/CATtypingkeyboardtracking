@@ -112,12 +112,100 @@ namespace MeoGoPhim
         public static CatColors Custom(string fur, string stripe) { return P("custom", "Tùy chỉnh", "Custom", fur, stripe); }
     }
 
+    // Phụ kiện đeo cho mèo: đồ đội đầu, đồ đeo cổ, kính
+    class CatAcc
+    {
+        public string Head = "", Neck = "", Face = "";
+        public Color HeadCol = Color.Empty, NeckCol = Color.Empty, FaceCol = Color.Empty; // Empty = màu gốc
+        public string Fx = "";   // hiệu ứng phụ kiện: laplanh, cauvong, phatsang, nhun
+        public static readonly string[] FxIds = { "", "laplanh", "cauvong", "phatsang", "nhun" };
+        public static string FxName(string id)
+        {
+            switch (id)
+            {
+                case "laplanh": return L.T("Lấp lánh", "Sparkle");
+                case "cauvong": return L.T("Cầu vồng", "Rainbow");
+                case "phatsang": return L.T("Phát sáng", "Glow");
+                case "nhun": return L.T("Nhún", "Bounce");
+                default: return L.T("Không", "None");
+            }
+        }
+        public string Id(int slot) { return slot == 0 ? Head : slot == 1 ? Neck : Face; }
+        public Color Col(int slot) { return slot == 0 ? HeadCol : slot == 1 ? NeckCol : FaceCol; }
+
+        // Màu chính gốc của từng món (để hiện trong ô chọn màu khi chưa đổi)
+        public static Color DefaultColor(string id)
+        {
+            switch (id)
+            {
+                case "no": return Gfx.C("FF7FA8");
+                case "hoa": return Gfx.C("FFD1DC");
+                case "vuongmien": case "ngoisao": return Gfx.C("FFC83D");
+                case "mulen": return Gfx.C("6C8EF5");
+                case "mutiec": return Gfx.C("FF8FB1");
+                case "tainghe": return Gfx.C("8C9BFF");
+                case "phuthuy": return Gfx.C("6A4BAE");
+                case "daubep": return Gfx.C("FFFFFF");
+                case "vonghoa": return Gfx.C("FFD1DC");
+                case "luoitrai": case "chuong": case "nobuom": case "huychuong": return Gfx.C("E5484D");
+                case "kylan": return Gfx.C("FFE89A");
+                case "haoquang": return Gfx.C("FFD84A");
+                case "bandana": return Gfx.C("4A90E2");
+                case "cavat": return Gfx.C("3F5BD6");
+                case "khan": return Gfx.C("5BB3A9");
+                case "ngoctrai": return Gfx.C("FBF7F0");
+                case "kinhtron": return Gfx.C("4A3426");
+                case "kinhram": return Gfx.C("1E1A1E");
+                case "kinhtim": return Gfx.C("F0476A");
+                case "kinh3d": return Gfx.C("FAFAFA");
+                case "kinhmot": return Gfx.C("D9A520");
+                default: return Gfx.C("FFFFFF");
+            }
+        }
+        public static readonly string[] HeadIds = { "", "no", "hoa", "ngoisao", "vonghoa", "vuongmien", "haoquang", "kylan", "mulen", "luoitrai", "mutiec", "phuthuy", "daubep", "tainghe" };
+        public static readonly string[] NeckIds = { "", "chuong", "bandana", "nobuom", "cavat", "khan", "ngoctrai", "huychuong" };
+        public static readonly string[] FaceIds = { "", "kinhtron", "kinhram", "kinhtim", "kinh3d", "kinhmot" };
+        public static string Name(string id)
+        {
+            switch (id)
+            {
+                case "no": return L.T("Nơ hồng", "Pink bow");
+                case "hoa": return L.T("Hoa", "Flower");
+                case "vuongmien": return L.T("Vương miện", "Crown");
+                case "mulen": return L.T("Mũ len", "Beanie");
+                case "mutiec": return L.T("Mũ tiệc", "Party hat");
+                case "tainghe": return L.T("Tai nghe", "Headphones");
+                case "chuong": return L.T("Vòng chuông", "Bell collar");
+                case "bandana": return L.T("Khăn bandana", "Bandana");
+                case "nobuom": return L.T("Nơ bướm", "Bow tie");
+                case "khan": return L.T("Khăn quàng", "Scarf");
+                case "kinhtron": return L.T("Kính tròn", "Round glasses");
+                case "kinhram": return L.T("Kính râm", "Sunglasses");
+                case "kinhtim": return L.T("Kính trái tim", "Heart glasses");
+                case "kinh3d": return L.T("Kính 3D", "3D glasses");
+                case "kinhmot": return L.T("Kính một mắt", "Monocle");
+                case "ngoctrai": return L.T("Vòng ngọc trai", "Pearl necklace");
+                case "cavat": return L.T("Cà vạt", "Necktie");
+                case "huychuong": return L.T("Huy chương", "Medal");
+                case "phuthuy": return L.T("Mũ phù thuỷ", "Witch hat");
+                case "ngoisao": return L.T("Kẹp ngôi sao", "Star clips");
+                case "daubep": return L.T("Mũ đầu bếp", "Chef hat");
+                case "vonghoa": return L.T("Vòng hoa", "Flower crown");
+                case "luoitrai": return L.T("Mũ lưỡi trai", "Cap");
+                case "kylan": return L.T("Sừng kỳ lân", "Unicorn horn");
+                case "haoquang": return L.T("Hào quang", "Halo");
+                default: return L.T("Không", "None");
+            }
+        }
+    }
+
     static class MiniCat
     {
         // Biểu cảm khuôn mặt
         public const int FaceNormal = 0, FaceBlink = 1, FaceHappy = 2, FaceAngry = 3, FaceJudge = 4, FaceSleepy = 5, FaceSleep = 6, FaceExcited = 7,
-            FaceSurprised = 8, FaceNervous = 9, FaceLove = 10, FaceDizzy = 11, FaceSmug = 12, FaceWink = 13, FaceCurious = 14, FaceSad = 15;
-        public const int FaceCount = 16;
+            FaceSurprised = 8, FaceNervous = 9, FaceLove = 10, FaceDizzy = 11, FaceSmug = 12, FaceWink = 13, FaceCurious = 14, FaceSad = 15,
+            FaceLaugh = 16, FaceCry = 17, FaceShy = 18, FaceCool = 19, FaceYawn = 20, FaceFocus = 21;
+        public const int FaceCount = 22;
         static readonly Color Ink = Gfx.C("2A2626"), Blush = Gfx.C("FFB0C0");
         const float Line = 3f; // độ dày viền
 
@@ -155,14 +243,14 @@ namespace MeoGoPhim
 
         // walk: pha bước chân (đang chạy), tap: chân trước vừa gõ phím (0 → 1), cover: hai chân che mắt (ô mật khẩu)
         public static void DrawBody(Graphics g, CatColors lk, float cx, float cy, int facing, int face, bool walking, float walk, float tap,
-            bool cover, float breath, float lookX, float lookY, float tt = 0)
+            bool cover, float breath, float lookX, float lookY, float tt = 0, CatAcc acc = null)
         {
             var st = g.Save();
             g.TranslateTransform(cx, cy);
             g.ScaleTransform(-facing, 1);
 
             // tai: cụp xuống khi buồn / sợ / giận, dựng lên khi tò mò, ngạc nhiên
-            float earDrop = face == FaceSad || face == FaceNervous ? 4f : face == FaceAngry ? 3f
+            float earDrop = face == FaceSad || face == FaceNervous || face == FaceCry ? 4f : face == FaceAngry ? 3f : face == FaceShy ? 2f
                           : face == FaceSurprised || face == FaceCurious ? -2f : 0f;
             var body = new RectangleF(-12, -25 - breath, 46, 27 + breath);
             var head = new RectangleF(-36, -34, 40, 32);
@@ -182,36 +270,33 @@ namespace MeoGoPhim
                 earR = new[] { Gfx.P(-10, -31), Gfx.P(1.5f + earDrop * 0.6f, -36.5f + earDrop * 0.6f), Gfx.P(2, -21) };
             }
             var parts = new List<PointF[]> { earL, earR };
-            // lông dài: má bông xù thành từng múi tròn hai bên mặt
-            var puffs = new List<RectangleF>();
-            if (lk.Fluffy)
-                foreach (var c in new[] { Gfx.P(-39f, -18.5f), Gfx.P(-41.5f, -12f), Gfx.P(-38.5f, -5.5f) })
-                {
-                    float r = 5f;
-                    puffs.Add(new RectangleF(c.X - r, c.Y - r, 2 * r, 2 * r));
-                    puffs.Add(new RectangleF(-32 - c.X - r, c.Y - r, 2 * r, 2 * r)); // đối xứng qua giữa mặt (x = -16)
-                }
+            // lông dài: viền đầu (hai bên má, cằm) và lưng gợn thành từng múi bông như đám mây
+            var headPath = lk.Fluffy ? Fluff(head, 18, 2.6f, 0.15f) : EllipsePath(head);
+            var bodyPath = lk.Fluffy ? Fluff(body, 20, 2.4f, -1f) : EllipsePath(body);
+            using (headPath)
+            using (bodyPath)
             using (var ol = new Pen(Ink, 2 * Line) { LineJoin = LineJoin.Round })
             using (var ink = new SolidBrush(Ink))
             using (var fur = new SolidBrush(lk.Fur))
             {
                 // viền chung: tô bóng đen rộng hơn cho mọi phần, rồi tô trắng đè lên
-                foreach (var e in new[] { body, head, hind }) { g.DrawEllipse(ol, e); g.FillEllipse(ink, e); }
-                foreach (var e in puffs) { g.DrawEllipse(ol, e); g.FillEllipse(ink, e); }
+                g.DrawPath(ol, bodyPath); g.FillPath(ink, bodyPath);
+                g.DrawPath(ol, headPath); g.FillPath(ink, headPath);
+                g.DrawEllipse(ol, hind); g.FillEllipse(ink, hind);
                 foreach (var pt in parts) { g.DrawPolygon(ol, pt); g.FillPolygon(ink, pt); }
-                if (lk.Lynx)
+                if (lk.Lynx && !(acc != null && (acc.Head == "mulen" || acc.Head == "daubep"))) // mũ len trùm kín tai thì giấu chùm lông
                     foreach (var ear in parts.GetRange(0, 2))
                     {
                         // chùm lông nhọn trên chóp tai (lông xù)
                         var tip = ear[1];
-                        g.FillPolygon(ink, new[] { Gfx.P(tip.X - 2.8f, tip.Y + 3), Gfx.P(tip.X + (tip.X < -16 ? -2f : 2f), tip.Y - 9), Gfx.P(tip.X + 2.8f, tip.Y + 3) });
+                        g.FillPolygon(ink, new[] { Gfx.P(tip.X - 2.4f, tip.Y + 3), Gfx.P(tip.X + (tip.X < -16 ? -1.5f : 1.5f), tip.Y - 6), Gfx.P(tip.X + 2.4f, tip.Y + 3) });
                     }
-                foreach (var e in new[] { body, hind }) g.FillEllipse(fur, e);
+                g.FillPath(fur, bodyPath); g.FillEllipse(fur, hind);
                 BodyPattern(g, lk, body, hind);
-                // đầu nằm trước thân: viền đầu vẽ đè lên thân, rồi tai, má bông liền vào đầu
-                g.DrawEllipse(ol, head);
-                foreach (var e in puffs) g.FillEllipse(fur, e);
-                g.FillEllipse(fur, head);
+                if (acc != null) { AccGlow(g, acc, 1, tt); Use(acc, 1, tt); DrawNeckAcc(g, acc.Neck, false); } // vòng cổ nằm sau đầu, chỉ lộ ra ở chỗ cổ
+                // đầu nằm trước thân: viền đầu vẽ đè lên thân, rồi tai liền vào đầu
+                g.DrawPath(ol, headPath);
+                g.FillPath(fur, headPath);
                 using (var round = new Pen(lk.Fur, 1f) { LineJoin = LineJoin.Round })
                     foreach (var pt in parts) { g.FillPolygon(fur, pt); g.DrawPolygon(round, pt); }
                 HeadPattern(g, lk, head, earL, earR);
@@ -224,15 +309,6 @@ namespace MeoGoPhim
                             var tri = new PointF[3];
                             for (int i = 0; i < 3; i++) tri[i] = Gfx.P(mx + (ear[i].X - mx) * 0.5f, my + (ear[i].Y - my) * 0.5f);
                             g.FillPolygon(inner, tri);
-                        }
-                // vài sợi lông nhạt trên má bông
-                if (lk.Fluffy)
-                    using (var fl = new Pen(Gfx.A(Gfx.Shade(lk.Fur, 0.8f), 170), 1.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                        foreach (float s in new[] { 1f, -1f })
-                        {
-                            float bx = s > 0 ? -38.5f : 6.5f;
-                            g.DrawLine(fl, bx, -14.5f, bx + 3 * s, -13f);
-                            g.DrawLine(fl, bx - 0.5f * s, -8.5f, bx + 2.5f * s, -7.5f);
                         }
                 if (lk.Fold)
                     using (var fl = new Pen(Gfx.A(Ink, 150), 1.4f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
@@ -254,12 +330,24 @@ namespace MeoGoPhim
                     g.DrawLine(sp, -12, -32, -11.5f, -27);
                 }
             DrawFace(g, lk, face, facing, lookX, lookY, tt);
+            if (acc != null)
+            {
+                AccGlow(g, acc, 2, tt); AccGlow(g, acc, 0, tt);
+                Use(acc, 2, tt); DrawFaceAcc(g, acc.Face, tt);
+                Use(acc, 0, tt);
+                var hs = g.Save();
+                if (acc.Fx == "nhun") g.TranslateTransform(0, -(float)Math.Abs(Math.Sin(tt * 4)) * 2f); // mũ nhún nhảy
+                DrawHeadAcc(g, acc.Head, tt, lk, earL, earR);
+                g.Restore(hs);
+            }
+
+            // ô mật khẩu: vòng đuôi lên che kín hai mắt
+            if (cover) CoverTail(g, lk, tt);
 
             // hai chân trước: buông trên mép phím, chạy thì nhấp nhô so le, gõ thì nhấn xuống
             float sw = walking ? (float)Math.Sin(walk * Math.PI * 2) * 2.5f : 0;
             var pawA = new RectangleF(-33 + sw, -6 + tap * 3, 13, 9);
             var pawB = new RectangleF(-18 - sw, -5, 13, 9);
-            if (cover) { pawA = new RectangleF(-32, -24, 13, 9); pawB = new RectangleF(-15, -24, 13, 9); }
             using (var ol = new Pen(Ink, Line))
             using (var fur = new SolidBrush(lk.PawFur))
                 foreach (var p in new[] { pawB, pawA })
@@ -267,9 +355,562 @@ namespace MeoGoPhim
                     g.FillEllipse(fur, p);
                     g.DrawEllipse(ol, p);
                 }
+            if (acc != null)
+            {
+                Use(acc, 1, tt);
+                var ns = g.Save();
+                if (acc.Fx == "nhun")
+                {
+                    // mặt dây đung đưa quanh chỗ treo
+                    var h = NeckAt(38);
+                    g.TranslateTransform(h.X, h.Y); g.RotateTransform((float)Math.Sin(tt * 4) * 9f); g.TranslateTransform(-h.X, -h.Y);
+                }
+                DrawNeckAcc(g, acc.Neck, true); // mặt dây (chuông, nơ…) ở chỗ cổ, giữa đầu và thân
+                g.Restore(ns);
+                tone = Color.Empty;
+                for (int s = 0; s < 3; s++) AccSparkle(g, acc, s, tt);
+            }
             g.Restore(st);
 
             if (!cover) DrawMark(g, face, cx, cy, facing, tt);
+        }
+
+        static GraphicsPath EllipsePath(RectangleF r) { var p = new GraphicsPath(); p.AddEllipse(r); return p; }
+
+        // Đuôi vòng từ lưng qua đỉnh đầu rồi vắt ngang che hai mắt (toạ độ cục bộ)
+        static void CoverTail(Graphics g, CatColors lk, float tt)
+        {
+            float sway = (float)Math.Sin(tt * 2) * 0.6f;
+            float tw = lk.Fluffy ? 8.5f : 6.5f;
+            using (var path = new GraphicsPath())
+            {
+                path.AddBezier(Gfx.P(30, -14), Gfx.P(38, -46), Gfx.P(6, -40), Gfx.P(-6, -22.5f + sway));
+                path.AddBezier(Gfx.P(-6, -22.5f + sway), Gfx.P(-14, -17.5f), Gfx.P(-30, -17 + sway), Gfx.P(-41, -20 + sway));
+                using (var outer = new Pen(Ink, tw + 2 * Line) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                using (var inner = new Pen(lk.TailFur, tw) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                {
+                    g.DrawPath(outer, path);
+                    g.DrawPath(inner, path);
+                    if (lk.Pattern == CatColors.PatTabby)
+                        using (var ring = new Pen(lk.Stripe, tw) { DashPattern = new[] { 0.55f, 0.75f } }) g.DrawPath(ring, path);
+                }
+            }
+            using (var tip = new SolidBrush(lk.Stripe)) g.FillEllipse(tip, -41 - tw / 2, -20 + sway - tw / 2, tw, tw);
+        }
+
+        // Hình elip có mép gợn múi tròn (lông xù). side > 0: gợn ở nửa dưới (má, cằm), side < 0: gợn ở nửa trên (lưng)
+        static GraphicsPath Fluff(RectangleF r, int bumps, float depth, float side)
+        {
+            float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2, rx = r.Width / 2, ry = r.Height / 2;
+            const int N = 180;
+            var pts = new PointF[N];
+            for (int i = 0; i < N; i++)
+            {
+                double a = i * Math.PI * 2 / N;
+                double s = Math.Sin(a);
+                // trọng số: chỉ gợn ở phía cần xù, mép trên đầu (chỗ tai) và đáy thân (chạm bàn phím) giữ trơn
+                double w = side > 0 ? Gfx.Clamp((float)(s + side) / 0.6f, 0, 1) : Gfx.Clamp((float)(-s - 0.05) / 0.5f, 0, 1);
+                double bump = depth * w * Math.Sqrt(Math.Abs(Math.Sin(bumps * a / 2)));
+                pts[i] = new PointF(cx + (float)((rx + bump) * Math.Cos(a)), cy + (float)((ry + bump) * s));
+            }
+            var p = new GraphicsPath();
+            p.AddPolygon(pts);
+            return p;
+        }
+        // ---------- Phụ kiện (toạ độ cục bộ: mặt quay sang trái, đầu tâm (-16, -18)) ----------
+        // Màu đang dùng cho món đang vẽ (Empty = màu gốc). M: màu chính, M2: màu phụ (đậm hơn màu chính).
+        static Color tone = Color.Empty;
+        static Color M(string hex) { return tone.IsEmpty ? Gfx.C(hex) : tone; }
+        static Color M2(string baseHex, string hex, float f) { return tone.IsEmpty ? Gfx.C(hex) : Gfx.Shade(tone, f); }
+        static void Use(CatAcc acc, int slot, float tt)
+        {
+            if (acc.Fx == "cauvong")
+            {
+                float h = (tt * 0.12f + slot * 0.33f) % 1f; if (h < 0) h += 1;
+                tone = Gfx.Hsv(h, 0.55f, 1f);
+            }
+            else tone = acc.Col(slot);
+        }
+
+        // Chỗ đặt hiệu ứng cho từng món: 0 mũ (đỉnh đầu), 1 cổ (chỗ treo), 2 kính (hai mắt)
+        static PointF AccAnchor(int slot) { return slot == 0 ? Gfx.P(-16, -40) : slot == 1 ? NeckAt(38) : Gfx.P(-17, -19); }
+        static readonly float[] AccRadius = { 17, 10, 14 };
+        static readonly PointF[][] SparkAt = {
+            new[] { Gfx.P(-13, -5), Gfx.P(12, -7), Gfx.P(0, -13), Gfx.P(-6, 3) },
+            new[] { Gfx.P(7, -3), Gfx.P(-5, 6), Gfx.P(9, 9), Gfx.P(1, -7) },
+            new[] { Gfx.P(-12, -4), Gfx.P(12, -4), Gfx.P(0, 6), Gfx.P(-4, -7) },
+        };
+
+        static Color AccMain(CatAcc acc, int slot)
+        {
+            var c = acc.Col(slot);
+            return c.IsEmpty ? CatAcc.DefaultColor(acc.Id(slot)) : c;
+        }
+
+        // Phát sáng: quầng sáng mềm, nhịp thở chậm, vẽ sau lưng món đồ
+        static void AccGlow(Graphics g, CatAcc acc, int slot, float tt)
+        {
+            if (acc.Fx != "phatsang" || acc.Id(slot) == "") return;
+            var c = Gfx.Lerp(AccMain(acc, slot), Gfx.C("FFF3B0"), 0.35f);
+            float pulse = 0.7f + 0.3f * (float)Math.Sin(tt * 3 + slot * 2);
+            var a = AccAnchor(slot); float r = AccRadius[slot] * (1.25f + 0.15f * pulse);
+            using (var path = new GraphicsPath())
+            {
+                path.AddEllipse(a.X - r, a.Y - r * 0.85f, 2 * r, 1.7f * r);
+                using (var b = new PathGradientBrush(path)
+                {
+                    CenterColor = Gfx.A(c, (int)((slot == 2 ? 140 : 220) * pulse)),
+                    SurroundColors = new[] { Gfx.A(c, 0) },
+                })
+                    g.FillPath(b, path);
+            }
+        }
+
+        // Lấp lánh: vài ngôi sao 4 cánh lần lượt loé lên quanh món đồ
+        static void AccSparkle(Graphics g, CatAcc acc, int slot, float tt)
+        {
+            if (acc.Fx != "laplanh" || acc.Id(slot) == "") return;
+            var a = AccAnchor(slot);
+            var pts = SparkAt[slot];
+            for (int i = 0; i < pts.Length; i++)
+            {
+                float k = (float)Math.Sin(tt * 2.6f + i * 1.7f + slot * 1.1f);
+                if (tt == 0) k = i % 2 == 0 ? 0.9f : 0.5f; // ảnh tĩnh (ô chọn): vẫn thấy sao
+                if (k <= 0.05f) continue;
+                float x = a.X + pts[i].X, y = a.Y + pts[i].Y, r = 2f + 2.6f * k;
+                Star(g, Gfx.A(Gfx.C("FFB800"), (int)(120 + 135 * k)), x, y, r, r * 0.3f, 0, 4);
+                Star(g, Gfx.A(Color.White, (int)(255 * k)), x, y, r * 0.55f, r * 0.18f, 0, 4);
+            }
+        }
+        static void Outline(Graphics g, GraphicsPath path, Color fill, float w = 1.6f)
+        {
+            using (var b = new SolidBrush(fill)) g.FillPath(b, path);
+            using (var p = new Pen(Ink, w) { LineJoin = LineJoin.Round }) g.DrawPath(p, path);
+        }
+        static void Poly(Graphics g, Color fill, params PointF[] pts)
+        {
+            using (var path = new GraphicsPath()) { path.AddPolygon(pts); Outline(g, path, fill); }
+        }
+        static void Dot(Graphics g, Color fill, float x, float y, float r, float w = 1.3f)
+        {
+            using (var path = new GraphicsPath()) { path.AddEllipse(x - r, y - r, 2 * r, 2 * r); Outline(g, path, fill, w); }
+        }
+
+        // Đồ đeo cổ. Mèo nằm nghiêng nên cổ là chỗ giữa đầu và thân (phía sau đầu, bên phải trong toạ độ cục bộ).
+        // front = false: vòng cổ vẽ TRƯỚC đầu, đầu che bớt, chỉ lộ một khúc ở chỗ cổ.
+        // front = true: mặt dây (chuông, nơ, khăn…) vẽ sau cùng, treo đúng chỗ vòng lộ ra.
+        static readonly RectangleF NeckArc = new RectangleF(-40, -39.5f, 49, 42); // to hơn đầu một chút để vòng thò ra ngoài viền đầu
+        static PointF NeckAt(float deg)
+        {
+            double r = deg * Math.PI / 180;
+            return Gfx.P(NeckArc.X + NeckArc.Width / 2 + (float)Math.Cos(r) * NeckArc.Width / 2,
+                         NeckArc.Y + NeckArc.Height / 2 + (float)Math.Sin(r) * NeckArc.Height / 2);
+        }
+
+        static void DrawNeckAcc(Graphics g, string id, bool front)
+        {
+            if (id == "") return;
+            var hang = NeckAt(38); // chỗ treo mặt dây
+            if (!front)
+            {
+                switch (id)
+                {
+                    case "chuong": Band(g, M("E5484D"), 3.4f); break;
+                    case "bandana": Band(g, M2("4A90E2", "3F7FD6", 0.85f), 3.4f); break;
+                    case "nobuom": Band(g, Gfx.C("FAFAFA"), 3f); break;
+                    case "cavat": Band(g, Gfx.C("FAFAFA"), 3f); break;
+                    case "khan": Band(g, M("5BB3A9"), 6.5f); break;
+                    case "huychuong": Band(g, M2("E5484D", "3F7FD6", 0.75f), 2.6f); break;
+                    case "ngoctrai":
+                        for (int a = -6; a <= 66; a += 7)
+                        {
+                            var q = NeckAt(a);
+                            Dot(g, M("FBF7F0"), q.X, q.Y, 2f, 1f);
+                        }
+                        break;
+                }
+                return;
+            }
+            float x = hang.X, y = hang.Y;
+            switch (id)
+            {
+                case "chuong":
+                    Dot(g, Gfx.C("FFC83D"), x + 0.6f, y + 2.6f, 3.8f, 1.5f);
+                    using (var p = new Pen(Ink, 1.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    {
+                        g.DrawLine(p, x - 3, y + 2.4f, x + 4.2f, y + 2.4f);
+                        g.DrawLine(p, x + 0.6f, y + 3.8f, x + 0.6f, y + 5.8f);
+                    }
+                    using (var hl = new SolidBrush(Color.FromArgb(230, 255, 255, 255))) g.FillEllipse(hl, x - 1.8f, y - 0.4f, 1.9f, 1.6f);
+                    break;
+                case "bandana":
+                {
+                    // khăn tam giác buông xuống từ vòng cổ
+                    var a = NeckAt(20); var b = NeckAt(56);
+                    using (var path = new GraphicsPath())
+                    {
+                        path.AddPolygon(new[] { a, b, Gfx.P(x + 5, y + 7.5f) });
+                        Outline(g, path, M("4A90E2"));
+                    }
+                    using (var w = new SolidBrush(Color.White))
+                        foreach (var d in new[] { Gfx.P(x + 1.5f, y - 1), Gfx.P(x + 4.2f, y + 3.2f), Gfx.P(x + 0.8f, y + 3.6f), Gfx.P(x + 4.8f, y - 2.6f) })
+                            g.FillEllipse(w, d.X - 0.9f, d.Y - 0.9f, 1.8f, 1.8f);
+                    break;
+                }
+                case "nobuom":
+                    Poly(g, M("E5484D"), hang, Gfx.P(x - 5.5f, y - 5), Gfx.P(x - 6, y + 3.5f));
+                    Poly(g, M("E5484D"), hang, Gfx.P(x + 5.5f, y - 3.5f), Gfx.P(x + 5, y + 5));
+                    Dot(g, M2("E5484D", "C23338", 0.8f), x, y, 2f, 1.2f);
+                    break;
+                case "cavat":
+                    Poly(g, M("3F5BD6"), Gfx.P(x - 2.2f, y - 1.6f), Gfx.P(x + 2.2f, y - 1.6f), Gfx.P(x + 1.6f, y + 1.4f), Gfx.P(x - 1.2f, y + 1.4f));
+                    Poly(g, M("3F5BD6"), Gfx.P(x - 1.2f, y + 1.4f), Gfx.P(x + 1.6f, y + 1.4f), Gfx.P(x + 4.4f, y + 8), Gfx.P(x + 1.8f, y + 11.2f), Gfx.P(x - 1.2f, y + 8.6f));
+                    using (var s = new Pen(Gfx.C("FFC83D"), 1.1f)) { g.DrawLine(s, x - 0.6f, y + 4.4f, x + 2.8f, y + 3.4f); g.DrawLine(s, x - 0.6f, y + 7.6f, x + 3.8f, y + 6.6f); }
+                    break;
+                case "khan":
+                    // đuôi khăn buông xuống, sọc trắng
+                    using (var path = new GraphicsPath())
+                    {
+                        path.AddPolygon(new[] { Gfx.P(x - 3, y - 2), Gfx.P(x + 3.5f, y - 3), Gfx.P(x + 6.5f, y + 9), Gfx.P(x, y + 10) });
+                        Outline(g, path, M("5BB3A9"));
+                    }
+                    using (var s = new Pen(Gfx.C("F5F0E6"), 1.6f))
+                    {
+                        g.DrawLine(s, x - 1.6f, y + 2.5f, x + 4.6f, y + 1.5f);
+                        g.DrawLine(s, x - 0.8f, y + 6.2f, x + 5.6f, y + 5.2f);
+                    }
+                    break;
+                case "huychuong":
+                    Poly(g, M("E5484D"), Gfx.P(x - 3, y - 1), Gfx.P(x, y - 1.5f), Gfx.P(x + 2.5f, y + 4), Gfx.P(x, y + 4.6f));
+                    Dot(g, Gfx.C("FFC83D"), x + 1.6f, y + 7.4f, 4.2f, 1.5f);
+                    Star(g, Gfx.C("FFE89A"), x + 1.6f, y + 7.5f, 2.6f, 1.1f, 0);
+                    break;
+            }
+        }
+
+        // Vòng cổ: cung bao quanh phía sau-dưới đầu, viền đen
+        static void Band(Graphics g, Color col, float w)
+        {
+            using (var o = new Pen(Ink, w + 2.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            using (var c = new Pen(col, w) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            {
+                g.DrawArc(o, NeckArc, -8, 74);
+                g.DrawArc(c, NeckArc, -8, 74);
+            }
+        }
+
+        static void DrawFaceAcc(Graphics g, string id, float tt)
+        {
+            float[] xs = { -25.5f, -8.5f };
+            switch (id)
+            {
+                case "kinhtron":
+                    using (var lens = new SolidBrush(Color.FromArgb(70, 190, 225, 255)))
+                    using (var p = new Pen(M("4A3426"), 1.7f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    using (var sh = new Pen(Color.FromArgb(210, 255, 255, 255), 1f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    {
+                        foreach (float x in xs)
+                        {
+                            g.FillEllipse(lens, x - 4.9f, -22.9f, 9.8f, 9.8f);
+                            g.DrawEllipse(p, x - 4.9f, -22.9f, 9.8f, 9.8f);
+                            g.DrawArc(sh, x - 3.4f, -21.4f, 6.8f, 6.8f, 200, 50); // ánh sáng trên mắt kính
+                        }
+                        g.DrawArc(p, -21, -20.6f, 10, 4, 200, 140);            // cầu kính
+                        g.DrawLine(p, -30.4f, -19.5f, -35.4f, -20.6f);         // gọng hai bên
+                        g.DrawLine(p, -3.6f, -19.5f, 3.4f, -20.6f);
+                    }
+                    break;
+                case "kinhram":
+                    using (var b = new SolidBrush(M("1E1A1E")))
+                    using (var p = new Pen(M("1E1A1E"), 1.6f))
+                    using (var hl = new Pen(Color.FromArgb(200, 255, 255, 255), 1.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    {
+                        foreach (float x in xs)
+                        {
+                            using (var path = Gfx.RR(x - 6.2f, -22.5f, 12.4f, 8.6f, 4f)) g.FillPath(b, path);
+                            g.DrawLine(hl, x - 3.8f, -20.4f, x - 1.6f, -20.4f);
+                        }
+                        g.DrawLine(p, -19.5f, -20.5f, -14.5f, -20.5f);
+                    }
+                    break;
+                case "kinhtim":
+                    foreach (float x in xs)
+                        using (var path = new GraphicsPath())
+                        {
+                            float r = 5.4f, y = -18.6f;
+                            path.AddBezier(x, y + r, x - r * 1.6f, y, x - r * 1.1f, y - r * 1.2f, x, y - r * 0.4f);
+                            path.AddBezier(x, y - r * 0.4f, x + r * 1.1f, y - r * 1.2f, x + r * 1.6f, y, x, y + r);
+                            using (var f = new SolidBrush(Gfx.A(Gfx.Tint(M("F0476A"), 0.35f), 130))) g.FillPath(f, path);
+                            using (var p = new Pen(M("F0476A"), 1.6f) { LineJoin = LineJoin.Round }) g.DrawPath(p, path);
+                        }
+                    using (var p = new Pen(M("F0476A"), 1.4f)) g.DrawLine(p, -19.8f, -21f, -14.2f, -21f);
+                    break;
+                case "kinh3d":
+                {
+                    Color[] tint = { Color.FromArgb(150, 255, 70, 80), Color.FromArgb(150, 60, 150, 255) };
+                    using (var frame = Gfx.RR(-32, -23.5f, 30, 10, 2.5f))
+                    {
+                        using (var w = new SolidBrush(M("FAFAFA"))) g.FillPath(w, frame);
+                        using (var p = new Pen(Ink, 1.4f)) g.DrawPath(p, frame);
+                    }
+                    for (int i = 0; i < 2; i++)
+                        using (var b = new SolidBrush(tint[i])) using (var lens = Gfx.RR(xs[i] - 4.8f, -22, 9.6f, 7, 1.8f)) g.FillPath(b, lens);
+                    break;
+                }
+                case "kinhmot":
+                {
+                    // kính một mắt kiểu quý ông, có dây xích
+                    float x = xs[1];
+                    using (var lens = new SolidBrush(Color.FromArgb(70, 190, 225, 255))) g.FillEllipse(lens, x - 5.2f, -23.2f, 10.4f, 10.4f);
+                    using (var p = new Pen(M("D9A520"), 1.8f)) g.DrawEllipse(p, x - 5.2f, -23.2f, 10.4f, 10.4f);
+                    using (var ch = new Pen(M("D9A520"), 0.9f) { DashPattern = new[] { 1.4f, 1f } })
+                        g.DrawBezier(ch, x + 4.4f, -15.5f, x + 6, -9, x + 4, -6, x + 8, -3);
+                    break;
+                }
+            }
+        }
+
+        static void DrawHeadAcc(Graphics g, string id, float tt, CatColors lk, PointF[] earL, PointF[] earR)
+        {
+            switch (id)
+            {
+                case "no":
+                {
+                    var k = Gfx.P(-5.5f, -33.5f);
+                    Poly(g, M("FF7FA8"), k, Gfx.P(k.X - 6.5f, k.Y - 5.5f), Gfx.P(k.X - 6.5f, k.Y + 4.5f));
+                    Poly(g, M("FF7FA8"), k, Gfx.P(k.X + 6.5f, k.Y - 5.5f), Gfx.P(k.X + 6.5f, k.Y + 4.5f));
+                    Dot(g, M2("FF7FA8", "F2558A", 0.85f), k.X, k.Y, 2.2f);
+                    break;
+                }
+                case "hoa":
+                    Flower(g, Gfx.P(-28.5f, -34), 3.2f, M("FFD1DC"));
+                    break;
+                case "vuongmien":
+                    Poly(g, M("FFC83D"), Gfx.P(-24, -32.5f), Gfx.P(-25, -40), Gfx.P(-20.5f, -36.5f), Gfx.P(-16, -43.5f),
+                        Gfx.P(-11.5f, -36.5f), Gfx.P(-7, -40), Gfx.P(-8, -32.5f));
+                    Dot(g, Gfx.C("E5484D"), -16, -35.8f, 1.5f, 1f);
+                    Dot(g, Gfx.C("6EC6FF"), -21.3f, -34.6f, 1.1f, 0.9f);
+                    Dot(g, Gfx.C("6EC6FF"), -10.7f, -34.6f, 1.1f, 0.9f);
+                    break;
+                case "mulen":
+                {
+                    // mũ len kéo sụp tới trán, trùm kín tai thật, có hai tai mèo đan nhô lên
+                    var knit = M("6C8EF5");
+                    var shapes = new List<GraphicsPath>();
+                    var dome = new GraphicsPath(); dome.AddArc(-37, -49, 42, 46, 180, 180); dome.CloseFigure(); shapes.Add(dome);
+                    foreach (var ear in new[] { earL, earR })
+                    {
+                        float mx = (ear[0].X + ear[1].X + ear[2].X) / 3, my = (ear[0].Y + ear[1].Y + ear[2].Y) / 3;
+                        var tri = new PointF[3];
+                        for (int i = 0; i < 3; i++) tri[i] = Gfx.P(mx + (ear[i].X - mx) * 1.15f, my + (ear[i].Y - my) * 1.15f - 4.5f);
+                        var ep = new GraphicsPath(); ep.AddPolygon(tri); shapes.Add(ep);
+                    }
+                    using (var ol = new Pen(Ink, 3.2f) { LineJoin = LineJoin.Round })
+                        foreach (var sp in shapes) g.DrawPath(ol, sp);
+                    using (var reg = new Region(shapes[0]))
+                    {
+                        for (int i = 1; i < shapes.Count; i++) reg.Union(shapes[i]);
+                        using (var b = new SolidBrush(knit)) g.FillRegion(b, reg);
+                        var st = g.Save();
+                        g.SetClip(reg, CombineMode.Intersect);
+                        using (var rib = new Pen(Gfx.A(M2("6C8EF5", "4E6FD8", 0.78f), 210), 1.1f))
+                            for (float x = -38; x <= 6; x += 3.6f) g.DrawLine(rib, x, -54, x + 0.6f, -27);
+                        g.Restore(st);
+                    }
+                    foreach (var sp in shapes) sp.Dispose();
+                    // vành gập: ôm ngang trán, ngay trên mắt
+                    using (var band = Gfx.RR(-38, -31, 44, 7.5f, 3.7f)) Outline(g, band, Gfx.C("F2F2F2"));
+                    using (var rib = new Pen(Gfx.C("C9CED8"), 1f))
+                        for (float x = -35; x <= 3; x += 3) g.DrawLine(rib, x, -29.6f, x, -25);
+                    Dot(g, Color.White, -16, -49, 3.8f);
+                    break;
+                }
+                case "mutiec":
+                {
+                    var a = Gfx.P(-23, -33); var b2 = Gfx.P(-9.5f, -33.5f); var tip = Gfx.P(-13, -51);
+                    using (var path = new GraphicsPath())
+                    {
+                        path.AddPolygon(new[] { a, tip, b2 });
+                        using (var f = new SolidBrush(M("FF8FB1"))) g.FillPath(f, path);
+                        var st = g.Save();
+                        g.SetClip(path, CombineMode.Intersect);
+                        using (var s = new Pen(Gfx.C("FFE066"), 2.2f))
+                            for (int i = 0; i < 4; i++) g.DrawLine(s, -26, -36 - i * 4.5f, -6, -40 - i * 4.5f);
+                        g.Restore(st);
+                        using (var p = new Pen(Ink, 1.6f) { LineJoin = LineJoin.Round }) g.DrawPath(p, path);
+                    }
+                    Dot(g, Gfx.C("6EC6FF"), tip.X, tip.Y, 2.6f);
+                    break;
+                }
+                case "tainghe":
+                {
+                    // vòng đeo vắt qua đỉnh đầu, nằm SAU hai tai; hai chụp tai nhỏ áp vào hai bên đầu
+                    var col = M("8C9BFF");
+                    // tâm (-16, -22); đỉnh thấp hơn chóp tai một chút, nhưng tai cụp / tai nhỏ thì vòng ôm sát đỉnh đầu
+                    float top = Math.Max(-41f, Math.Min(earL[1].Y, earR[1].Y) - 2f);
+                    var r = new RectangleF(-38, top, 44, 2 * (-22 - top));
+                    using (var o = new Pen(Ink, 5.6f))
+                    using (var c = new Pen(col, 2.8f))
+                    {
+                        g.DrawArc(o, r, 180, 180);
+                        g.DrawArc(c, r, 180, 180);
+                    }
+                    EarsOver(g, lk, earL, earR);
+                    foreach (float cx in new[] { -38f, 6f })
+                    {
+                        using (var cup = Gfx.RR(cx - 4.2f, -29.5f, 8.4f, 13, 4.2f)) Outline(g, cup, col);
+                        using (var pad = Gfx.RR(cx - 1.8f, -27, 3.6f, 8, 1.8f))
+                        using (var b = new SolidBrush(M2("8C9BFF", "6876E8", 0.78f))) g.FillPath(b, pad);
+                    }
+                    break;
+                }
+                case "phuthuy":
+                {
+                    using (var brim = new GraphicsPath()) { brim.AddEllipse(-38, -38.5f, 44, 8); Outline(g, brim, M2("6A4BAE", "5B3E96", 0.85f)); }
+                    using (var cone = new GraphicsPath())
+                    {
+                        cone.AddBezier(-28, -35, -24, -44, -19, -52, -8, -57);   // chóp hơi gập
+                        cone.AddBezier(-8, -57, -12, -50, -9, -42, -4, -35);
+                        cone.CloseFigure();
+                        Outline(g, cone, M("6A4BAE"));
+                    }
+                    using (var band = new SolidBrush(Gfx.C("FFC83D"))) g.FillRectangle(band, -26.5f, -38.5f, 21, 3.4f);
+                    using (var p = new Pen(Ink, 1.2f)) g.DrawRectangle(p, -26.5f, -38.5f, 21, 3.4f);
+                    Star(g, Gfx.C("FFE066"), -15, -46, 2.8f, 1.2f, 0.2f);
+                    break;
+                }
+                case "ngoisao":
+                    Star(g, M("FFC83D"), -5.5f, -33.5f, 5.6f, 2.4f, 0.25f);
+                    Star(g, Gfx.C("FF9EC0"), -11.5f, -36.5f, 2.6f, 1.1f, 0.6f);
+                    break;
+                case "daubep":
+                {
+                    // mũ đầu bếp: vành ôm quanh đầu, phần bông phồng trùm kín hai tai
+                    using (var path = new GraphicsPath())
+                    {
+                        path.AddEllipse(-37, -49, 17, 17);
+                        path.AddEllipse(-28, -55, 20, 20);
+                        path.AddEllipse(-14, -53, 17, 17);
+                        path.AddEllipse(-6, -47, 13, 13);
+                        path.AddRectangle(new RectangleF(-33, -41, 32, 11));
+                        path.FillMode = FillMode.Winding;
+                        using (var reg = new Region(path))
+                        {
+                            using (var p = new Pen(Ink, 3.2f) { LineJoin = LineJoin.Round }) g.DrawPath(p, path);
+                            using (var w = new SolidBrush(M("FFFFFF"))) g.FillRegion(w, reg);
+                        }
+                    }
+                    using (var p = new Pen(Gfx.A(Gfx.Shade(M("FFFFFF"), 0.8f), 200), 1f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                        foreach (float x in new[] { -25f, -16f, -7f }) g.DrawLine(p, x, -43, x + 0.5f, -34);
+                    using (var band = Gfx.RR(-35, -33, 37, 7.5f, 2.2f)) Outline(g, band, M("FFFFFF"));
+                    break;
+                }
+                case "vonghoa":
+                {
+                    // vòng hoa nhỏ quanh đỉnh đầu
+                    Color[] cols = { M("FFD1DC"), Gfx.C("FFF2A8"), Gfx.C("C9E4FF"), M("FFD1DC"), Gfx.C("E3D4FF") };
+                    for (int i = 0; i < 5; i++)
+                    {
+                        double a = (205 + i * 32.5) * Math.PI / 180;
+                        var c = Gfx.P(-16 + (float)Math.Cos(a) * 19.5f, -18 + (float)Math.Sin(a) * 16.5f);
+                        if (i < 4)
+                        {
+                            double a2 = (205 + (i + 0.5) * 32.5) * Math.PI / 180;
+                            var lf = Gfx.P(-16 + (float)Math.Cos(a2) * 20.5f, -18 + (float)Math.Sin(a2) * 17.5f);
+                            using (var path = new GraphicsPath()) { path.AddEllipse(lf.X - 2.2f, lf.Y - 1.4f, 4.4f, 2.8f); Outline(g, path, Gfx.C("7CC46A"), 1f); }
+                        }
+                        Flower(g, c, 2.4f, cols[i]);
+                    }
+                    break;
+                }
+                case "luoitrai":
+                {
+                    // mũ lưỡi trai đội sụp, lưỡi chìa về phía mặt, chóp tai nhô lên khỏi mũ
+                    var main = M("E5484D"); var dark = M2("E5484D", "C9353A", 0.85f);
+                    using (var brim = new GraphicsPath()) { brim.AddEllipse(-48, -29.5f, 26, 6.5f); Outline(g, brim, dark); }
+                    using (var dome = new GraphicsPath())
+                    {
+                        dome.AddArc(-35, -41, 38, 28, 180, 180);
+                        dome.CloseFigure();
+                        Outline(g, dome, main);
+                    }
+                    using (var p = new Pen(dark, 1.1f)) g.DrawLine(p, -16, -40.5f, -16, -27.5f);
+                    Dot(g, dark, -16, -41, 1.7f, 1f);
+                    break;
+                }
+                case "kylan":
+                {
+                    // sừng kỳ lân xoắn, ánh cầu vồng
+                    var pts = new[] { Gfx.P(-20, -33), Gfx.P(-16, -53), Gfx.P(-12, -33) };
+                    using (var path = new GraphicsPath())
+                    {
+                        path.AddPolygon(pts);
+                        using (var b = new LinearGradientBrush(new RectangleF(-20, -53, 8, 21), Gfx.Tint(M("FFE89A"), 0.6f), M("FFE89A"), 90f)) g.FillPath(b, path);
+                        using (var s = new Pen(Gfx.C("E7A6D8"), 1.1f))
+                            for (int i = 0; i < 4; i++) { float y = -36 - i * 4.4f, hw = 3.7f - i * 0.85f; g.DrawLine(s, -16 - hw, y, -16 + hw, y - 2); }
+                        using (var p = new Pen(Ink, 1.5f) { LineJoin = LineJoin.Round }) g.DrawPath(p, path);
+                    }
+                    break;
+                }
+                case "haoquang":
+                {
+                    float bob = (float)Math.Sin(tt * 2.5) * 1.2f;
+                    var r = new RectangleF(-27, -53 + bob, 22, 7);
+                    using (var o = new Pen(Ink, 4.6f)) g.DrawEllipse(o, r);
+                    using (var c = new Pen(M("FFD84A"), 2.4f)) g.DrawEllipse(c, r);
+                    using (var glow = new Pen(Gfx.A(M("FFD84A"), 70), 6f)) g.DrawEllipse(glow, r.X - 1, r.Y - 1, r.Width + 2, r.Height + 2);
+                    break;
+                }
+            }
+        }
+
+        static void Flower(Graphics g, PointF c, float r, Color petal)
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                double a = -Math.PI / 2 + i * Math.PI * 2 / 5;
+                Dot(g, petal, c.X + (float)Math.Cos(a) * r, c.Y + (float)Math.Sin(a) * r, r * 0.84f, 1.1f);
+            }
+            Dot(g, Gfx.C("FFC83D"), c.X, c.Y, r * 0.62f, 1f);
+        }
+
+        // Vẽ lại hai tai (phần nằm ngoài đầu) đè lên phụ kiện, để phụ kiện trông như nằm sau tai
+        static void EarsOver(Graphics g, CatColors lk, PointF[] earL, PointF[] earR)
+        {
+            var st = g.Save();
+            using (var headPath = new GraphicsPath())
+            {
+                headPath.AddEllipse(-36, -34, 40, 32);
+                g.SetClip(headPath, CombineMode.Exclude);
+            }
+            using (var ol = new Pen(Ink, 2 * Line) { LineJoin = LineJoin.Round })
+            using (var fur = new SolidBrush(lk.Pattern == CatColors.PatPoint ? lk.Patch : lk.Fur))
+                foreach (var ear in new[] { earL, earR }) { g.DrawPolygon(ol, ear); g.FillPolygon(fur, ear); }
+            g.Restore(st);
+        }
+
+        // Vẽ lại phần trên của tai đè lên mũ (tai thò qua lỗ mũ)
+        static void EarsThrough(Graphics g, CatColors lk, PointF[] earL, PointF[] earR, float cutY)
+        {
+            var st = g.Save();
+            g.SetClip(new RectangleF(-60, -80, 120, 80 + cutY), CombineMode.Intersect);
+            using (var ol = new Pen(Ink, 2 * Line) { LineJoin = LineJoin.Round })
+            using (var fur = new SolidBrush(lk.Fur))
+                foreach (var ear in new[] { earL, earR })
+                {
+                    g.DrawPolygon(ol, ear);
+                    g.FillPolygon(fur, ear);
+                    if (lk.Pattern == CatColors.PatPoint) using (var pb = new SolidBrush(lk.Patch)) g.FillPolygon(pb, ear);
+                }
+            g.Restore(st);
+            // mép lỗ mũ
+            using (var p = new Pen(Ink, 1.4f))
+                foreach (var ear in new[] { earL, earR })
+                {
+                    float x0 = Math.Min(ear[0].X, ear[2].X), x1 = Math.Max(ear[0].X, ear[2].X);
+                    float xa = Math.Max(x0, Math.Min(ear[1].X, x1) - 6), xb = Math.Min(x1, Math.Max(ear[1].X, x0) + 6);
+                    g.DrawLine(p, xa, cutY, xb, cutY);
+                }
         }
 
         // Hoạ tiết trên thân + chân sau (cắt gọn trong hình)
@@ -378,14 +1019,18 @@ namespace MeoGoPhim
         static void DrawFace(Graphics g, CatColors lk, int face, int facing, float lookX, float lookY, float tt)
         {
             // má hồng: thẹn / vui thì đỏ hơn, buồn / sợ thì nhạt
-            int blushA = face == FaceLove ? 255 : face == FaceHappy || face == FaceExcited || face == FaceWink ? 240
-                       : face == FaceSad || face == FaceNervous || face == FaceDizzy ? 120 : 210;
-            float bs = face == FaceLove ? 1.35f : 1f;
-            using (var b = new SolidBrush(Gfx.A(face == FaceLove ? Gfx.C("FF8DA8") : Blush, blushA)))
+            int blushA = face == FaceLove || face == FaceShy ? 255 : face == FaceHappy || face == FaceExcited || face == FaceWink || face == FaceLaugh ? 240
+                       : face == FaceSad || face == FaceNervous || face == FaceDizzy || face == FaceCry ? 120 : 210;
+            float bs = face == FaceLove ? 1.35f : face == FaceShy ? 1.5f : 1f;
+            using (var b = new SolidBrush(Gfx.A(face == FaceLove || face == FaceShy ? Gfx.C("FF8DA8") : Blush, blushA)))
             {
                 g.FillEllipse(b, -30.25f - 3.75f * bs, -12.9f - 2.1f * bs, 7.5f * bs, 4.2f * bs);
                 g.FillEllipse(b, -1.75f - 3.75f * bs, -12.9f - 2.1f * bs, 7.5f * bs, 4.2f * bs);
             }
+            if (face == FaceShy) // vạch đỏ mặt ///
+                using (var sp = new Pen(Gfx.C("F2557A"), 0.9f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    foreach (float bx in new[] { -30.25f, -1.75f })
+                        for (int k = -1; k <= 1; k++) g.DrawLine(sp, bx + k * 1.9f - 0.8f, -11.4f, bx + k * 1.9f + 0.8f, -14.2f);
 
             using (var pen = new Pen(lk.Face, 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
             using (var ink = new SolidBrush(lk.Face))
@@ -462,6 +1107,43 @@ namespace MeoGoPhim
                             g.DrawArc(epen, x - 1.4f, -19.4f, 2.8f, 2.8f, rot + 180, 260);
                             break;
                         }
+                        case FaceLaugh:
+                            // cười híp mắt, nước mắt vui ở khoé
+                            using (var tp = new Pen(lk.EyeInk, 2.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(tp, x - 3.2f, -19.6f, 6.4f, 4.2f, 200, 140);
+                            using (var tb = new SolidBrush(TearBlue)) g.FillEllipse(tb, x + (i == 0 ? -4.6f : 2.4f), -18.2f, 2.2f, 2.8f);
+                            break;
+                        case FaceCry:
+                            // nhắm tịt mắt khóc
+                            using (var tp = new Pen(lk.EyeInk, 2f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(tp, x - 3.2f, -21f, 6.4f, 4.4f, 20, 140);
+                            break;
+                        case FaceShy:
+                            // liếc xuống, ngượng
+                            Pupil(g, lk, eink, x - 2.2f + 0.6f, -19.4f, 4.4f, 4.4f);
+                            g.FillEllipse(white, x - 0.8f, -18.8f, 1.5f, 1.5f);
+                            break;
+                        case FaceCool:
+                        {
+                            // kính đen
+                            using (var path = new GraphicsPath())
+                            {
+                                path.AddPolygon(new[] { Gfx.P(x - 4.6f, -21.8f), Gfx.P(x + 4.6f, -21.8f), Gfx.P(x + 3.6f, -16.4f), Gfx.P(x - 3.4f, -16.2f) });
+                                using (var b = new SolidBrush(Gfx.C("1E1A1E"))) g.FillPath(b, path);
+                                using (var hl = new Pen(Color.FromArgb(200, 255, 255, 255), 0.9f)) g.DrawLine(hl, x - 2.6f, -20.6f, x - 0.8f, -18.2f);
+                            }
+                            if (i == 1) using (var br = new Pen(Gfx.C("1E1A1E"), 1.4f)) { g.DrawLine(br, -21f, -21f, -13f, -21f); g.DrawLine(br, -4f, -21.4f, 3f, -23f); }
+                            break;
+                        }
+                        case FaceYawn:
+                            // nhắm chặt mắt, một giọt nước mắt
+                            g.DrawLines(epen, new[] { Gfx.P(x - 3f, -18.2f), Gfx.P(x, -19f), Gfx.P(x + 3f, -18.2f) });
+                            if (i == 1) using (var tb = new SolidBrush(TearBlue)) g.FillEllipse(tb, x + 2.4f, -17.4f, 2f, 2.6f);
+                            break;
+                        case FaceFocus:
+                            // mí phẳng, nhìn chăm chăm, ánh mắt quyết tâm
+                            g.FillPie(eink, x - 2.8f, -21f, 5.6f, 5.6f, 0, 180);
+                            g.DrawLine(epen, x - 3.4f, -18.2f, x + 3.4f, -18.2f);
+                            g.FillEllipse(white, x + 0.4f, -17.6f, 1.4f, 1.4f);
+                            break;
                         case FaceSad:
                             Pupil(g, lk, eink, x - 2.7f, -20.4f, 5.4f, 5.6f);
                             g.FillEllipse(white, x - 1.5f, -19.6f, 2.2f, 2.2f);
@@ -478,8 +1160,22 @@ namespace MeoGoPhim
                 using (var brow = new Pen(lk.EyeInk, 1.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                 {
                     if (face == FaceAngry) { g.DrawLine(brow, -29.5f, -26f, -22.5f, -23.5f); g.DrawLine(brow, -11.5f, -23.5f, -4.5f, -26f); }
-                    else if (face == FaceSad || face == FaceNervous) { g.DrawLine(brow, -29f, -23.5f, -23f, -25.8f); g.DrawLine(brow, -11f, -25.8f, -5f, -23.5f); }
+                    else if (face == FaceSad || face == FaceNervous || face == FaceCry) { g.DrawLine(brow, -29f, -23.5f, -23f, -25.8f); g.DrawLine(brow, -11f, -25.8f, -5f, -23.5f); }
+                    else if (face == FaceFocus) { g.DrawLine(brow, -29.5f, -25.4f, -22.5f, -23.8f); g.DrawLine(brow, -11.5f, -23.8f, -4.5f, -25.4f); }
                     else if (face == FaceSmug) g.DrawArc(brow, -11.5f, -27f, 6f, 4f, 200, 140);
+                }
+
+                // khóc: hai dòng nước mắt chảy ròng
+                if (face == FaceCry)
+                {
+                    float fl = (float)(tt * 2.2 % 1.0);
+                    using (var st2 = new Pen(Gfx.A(TearBlue, 220), 2.4f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    using (var tb = new SolidBrush(TearBlue))
+                        foreach (float tx in new[] { -27.5f, -10.5f })
+                        {
+                            g.DrawLine(st2, tx, -17f, tx - 0.4f, -9.5f);
+                            g.FillEllipse(tb, tx - 1.8f, -10f + fl * 4, 3.2f, 3.8f);
+                        }
                 }
 
                 // nước mắt
@@ -505,6 +1201,32 @@ namespace MeoGoPhim
                         break;
                     case FaceSurprised:
                         g.FillEllipse(ink, -18.6f, -15.8f, 3.6f, 4.4f);
+                        break;
+                    case FaceLaugh:
+                        // há to cười sảng khoái
+                        g.FillPie(ink, -21.4f, -19.4f, 9.2f, 9.2f, 0, 180);
+                        using (var tg = new SolidBrush(Gfx.C("FF8FA3"))) g.FillEllipse(tg, -19.2f, -12.9f, 4.8f, 2.8f);
+                        break;
+                    case FaceCry:
+                        // mếu máo
+                        g.FillPie(ink, -20.4f, -14.8f, 7.2f, 6.6f, 180, 180);
+                        break;
+                    case FaceShy:
+                        g.DrawLines(pen, new[] { Gfx.P(-19.6f, -13.6f), Gfx.P(-18.2f, -14.6f), Gfx.P(-16.8f, -13.6f), Gfx.P(-15.4f, -14.6f) });
+                        break;
+                    case FaceCool:
+                        g.DrawArc(pen, -21, -16, 4.2f, 4f, 10, 160);
+                        g.DrawLine(pen, -16.8f, -14.3f, -12.4f, -16.2f);
+                        break;
+                    case FaceYawn:
+                    {
+                        float op = 0.8f + 0.2f * (float)Math.Sin(tt * 3);
+                        g.FillEllipse(ink, -20.6f, -17.6f, 6.8f, 7.6f * op);
+                        using (var tg = new SolidBrush(Gfx.C("FF8FA3"))) g.FillEllipse(tg, -19.2f, -12.6f + 7.6f * (op - 1), 4f, 2.4f);
+                        break;
+                    }
+                    case FaceFocus:
+                        g.DrawLine(pen, -19.4f, -13.8f, -14.6f, -13.8f);
                         break;
                     case FaceCurious:
                         g.DrawEllipse(pen, -18.1f, -15.2f, 2.6f, 2.8f);
@@ -599,6 +1321,32 @@ namespace MeoGoPhim
                     }
                     break;
                 }
+                case FaceLaugh: Glyph(g, "HA", World(cx, cy, facing, -42, -40), Gold, 11, -Math.Abs(bob) * 2); break;
+                case FaceYawn: Glyph(g, "~", World(cx, cy, facing, -38, -30), Color.White, 13, bob); break;
+                case FaceCool:
+                {
+                    var p = World(cx, cy, facing, -32, -24);
+                    float tw = 0.6f + 0.4f * (float)Math.Abs(Math.Sin(tt * 4));
+                    Star(g, Color.White, p.X, p.Y, 4f * tw, 0.9f * tw, 0.2f, 4);
+                    break;
+                }
+                case FaceFocus:
+                {
+                    // ngọn lửa nhỏ: đang cháy hết mình
+                    var p = World(cx, cy, facing, 0, -38);
+                    float fl = 1f + (float)Math.Sin(tt * 12) * 0.08f;
+                    using (var path = new GraphicsPath())
+                    {
+                        float x = p.X, y = p.Y, h = 11 * fl;
+                        path.AddBezier(x, y - h, x + 2, y - h * 0.6f, x + 5, y - h * 0.4f, x + 4.5f, y - 2);
+                        path.AddArc(x - 4.5f, y - 6.5f, 9, 9, 0, 180);
+                        path.AddBezier(x - 4.5f, y - 2, x - 5, y - h * 0.5f, x - 1, y - h * 0.55f, x, y - h);
+                        using (var b = new SolidBrush(Gfx.C("FF8A3D"))) g.FillPath(b, path);
+                        using (var pen = new Pen(Ink, 1.3f)) g.DrawPath(pen, path);
+                    }
+                    using (var b = new SolidBrush(Gfx.C("FFD84A"))) g.FillEllipse(b, p.X - 2, p.Y - 5, 4, 4.5f);
+                    break;
+                }
                 case FaceSmug:
                 {
                     var p = World(cx, cy, facing, -40, -40);
@@ -645,17 +1393,19 @@ namespace MeoGoPhim
         }
 
         // Icon: đầu mèo (icon khay, cửa sổ Cài đặt)
-        public static Bitmap Icon(CatColors lk, int size)
+        // roomy: khung rộng hơn để mũ cao (hào quang, mũ phù thuỷ, mũ đầu bếp…) không bị cắt
+        public static Bitmap Icon(CatColors lk, int size, CatAcc acc = null, bool roomy = false)
         {
             var bmp = new Bitmap(size, size);
             using (var g = Graphics.FromImage(bmp))
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
-                float s = size / 54f;
+                var v = roomy || (acc != null && acc.Head != "") ? new RectangleF(-50, -61, 66, 66) : new RectangleF(-46, -48, 54, 54);
+                float s = size / v.Width;
                 g.ScaleTransform(s, s);
-                g.TranslateTransform(27 + 19, 27 + 19 + 2); // đầu ở toạ độ cục bộ khoảng (-19, -19)
-                g.SetClip(new RectangleF(-46, -48, 54, 54));
-                DrawBody(g, lk, 0, 0, -1, FaceNormal, false, 0, 0, false, 0, 0, 0);
+                g.TranslateTransform(-v.X, -v.Y); // đầu ở toạ độ cục bộ khoảng (-19, -19)
+                g.SetClip(v);
+                DrawBody(g, lk, 0, 0, -1, FaceNormal, false, 0, 0, false, 0, 0, 0, 0, acc);
             }
             return bmp;
         }
@@ -670,6 +1420,9 @@ namespace MeoGoPhim
         public int Texture;     // 0 trơn, 1 gỗ, 2 trong suốt, 3 nhôm xước
         public int MouseShape;  // 0 cổ điển, 1 công thái học, 2 esports nhỏ gọn
         public bool LowProfile; // phím mỏng
+        public int MouseLight;  // đèn chuột: 0 không, 1 RGB, 2 màu đèn phím
+        public bool Wireless;   // chuột không dây (không vẽ dây)
+        public KbStyle Clone() { return (KbStyle)MemberwiseClone(); }
         public bool Rgb { get { return Glow == 1; } }
         public bool Neon { get { return Glow == 2; } }
         public string DisplayName { get { return L.En ? NameEn : Name; } }
@@ -957,6 +1710,69 @@ namespace MeoGoPhim
         // Màu sáng riêng cho từng nút chuột
         public static readonly Color ClickLCol = Gfx.C("5AB4FF"), ClickMCol = Gfx.C("FFD54F"), ClickRCol = Gfx.C("FF7A8A");
 
+        // Hiệu ứng đèn bàn phím: "" không, luu (đèn lưu), gon (gợn sóng), nay (phím nảy), song (sóng màu), tho (nhịp thở), mua (mưa đèn)
+        public static string Fx = "";
+        public class Ripple { public float X, Y, Age; }
+        public static readonly List<Ripple> Ripples = new List<Ripple>();
+        public static readonly string[] FxIds = { "", "luu", "gon", "nay", "song", "tho", "mua" };
+        public static string FxName(string id)
+        {
+            switch (id)
+            {
+                case "luu": return L.T("Đèn lưu", "Afterglow");
+                case "gon": return L.T("Gợn sóng", "Ripple");
+                case "nay": return L.T("Phím nảy", "Bounce");
+                case "song": return L.T("Sóng màu", "Color wave");
+                case "tho": return L.T("Nhịp thở", "Breathing");
+                case "mua": return L.T("Mưa đèn", "Twinkle");
+                default: return L.T("Không", "None");
+            }
+        }
+
+        // Độ sáng thêm (0–1) và độ lún (px) của một phím theo hiệu ứng đang bật
+        static float KeyFx(KeyCap c, int idx, float tt, out float sink)
+        {
+            sink = 0;
+            switch (Fx)
+            {
+                case "gon":
+                case "nay":
+                {
+                    float L0 = 0;
+                    foreach (var r in Ripples)
+                    {
+                        float dx = c.CX - r.X, dy = (c.CY - r.Y) * 1.6f;
+                        float d = (float)Math.Sqrt(dx * dx + dy * dy), rad = r.Age * 150;
+                        float ring = Math.Max(0, 1 - Math.Abs(d - rad) / 10f) * (1 - r.Age / 0.9f);
+                        L0 = Math.Max(L0, ring);
+                    }
+                    if (Fx == "nay") { sink = L0 * 1.8f; return L0 * 0.35f; }
+                    return L0;
+                }
+                case "song": return 0.3f + 0.3f * (float)Math.Sin(tt * 3 - (c.CX - KX) * 0.06f);
+                case "tho": return 0.28f + 0.28f * (float)Math.Sin(tt * 1.8f);
+                case "mua":
+                {
+                    double ph = Math.Abs(Math.Sin(idx * 12.9898) * 43758.5453) % 1.0;
+                    float k = (float)Math.Sin(tt * 1.6 + ph * 40);
+                    return k > 0.92f ? (k - 0.92f) / 0.08f : 0;
+                }
+            }
+            return 0;
+        }
+
+        // Màu hiệu ứng: FxRainbow = cầu vồng, FxCustom = màu riêng, còn lại theo bàn phím
+        public static Color FxCustom = Color.Empty;
+        public static bool FxRainbow;
+        static Color FxCol(KbStyle kb, KeyCap c, float tt)
+        {
+            if (FxRainbow) return Gfx.Hsv((c.CX - KX) / KW * 0.8f + tt * 0.15f, 0.7f, 1f);
+            if (!FxCustom.IsEmpty) return FxCustom;
+            if (kb.Rgb || Fx == "song") return Gfx.Hsv((c.CX - KX) / KW * 0.8f + tt * 0.15f, 0.7f, 1f);
+            if (kb.Neon) return Gfx.Lerp(kb.Accent1, kb.Accent2, (c.CX - KX) / KW);
+            return kb.Press;
+        }
+
         public static void Paint(Graphics g, KbStyle kb, KeyLayout lay, float tt, float clickL, float clickR, float clickM = 0, float mx = 0, float my = 0)
         {
             Use(lay);
@@ -965,7 +1781,7 @@ namespace MeoGoPhim
             if (lay.HasExtras) PaintExtras(g, kb, lay, tt);
             var st = g.Save();
             g.TranslateTransform(mx, my);
-            PaintMouse(g, kb, clickL, clickR, clickM);
+            PaintMouse(g, kb, clickL, clickR, clickM, tt);
             g.Restore(st);
         }
 
@@ -1037,11 +1853,22 @@ namespace MeoGoPhim
             bool darkCaps = Gfx.Lum(kb.Cap) < 0.4f;
             using (var hi = new Pen(Color.FromArgb(darkCaps ? 35 : 120, 255, 255, 255), 0.8f))
             using (var neon = new Pen(Gfx.A(kb.Accent2, 80), 0.6f))
-                foreach (var c in keys)
+                for (int ki = 0; ki < keys.Count; ki++)
                 {
+                    var c = keys[ki];
                     Color press;
                     Color top = CapColor(kb, c, tt, out press);
                     Color shade = c.Accent != 0 ? Gfx.Shade(top, 0.72f) : kb.CapShade;
+                    float sink = 0, fxL = Fx == "" ? 0 : KeyFx(c, ki, tt, out sink);
+                    if (fxL > 0.01f)
+                    {
+                        Color fc = FxCol(kb, c, tt);
+                        using (var b = new SolidBrush(Color.FromArgb((int)(80 * Math.Min(1f, fxL)), fc)))
+                            g.FillEllipse(b, c.X - 4, c.Y - 4, c.W + 8, c.H + 8);
+                        top = Gfx.Lerp(top, fc, Math.Min(1f, fxL) * 0.75f);
+                    }
+                    var kst = sink > 0.05f ? g.Save() : null;
+                    if (kst != null) g.TranslateTransform(0, sink);
                     if (c.Glow > 0)
                         using (var b = new SolidBrush(Color.FromArgb((int)(110 * c.Glow), press)))
                             g.FillEllipse(b, c.X - 5, c.Y - 5, c.W + 10, c.H + 10);
@@ -1058,6 +1885,7 @@ namespace MeoGoPhim
                         using (var b = new SolidBrush(Gfx.Lerp(top, press, c.Glow)))
                         using (var path = Gfx.RR(c.X, c.Y + c.Glow * (kb.LowProfile ? 0.6f : 1.3f), c.W, c.H - 1.2f, 2.2f)) g.FillPath(b, path);
                     }
+                    if (kst != null) g.Restore(kst);
                 }
         }
 
@@ -1113,12 +1941,18 @@ namespace MeoGoPhim
                         Gfx.P(48, 282), Gfx.P(53, 276), Gfx.P(50, 265), Gfx.P(46, 256) }, 0.5f);
                     break;
                 case 2: p.AddEllipse(29, 252, 17, 31); break; // esports nhỏ gọn
+                case 3: // tai mèo
+                    p.AddClosedCurve(new[] { Gfx.P(28.5f, 270), Gfx.P(28.5f, 260), Gfx.P(30, 255.5f), Gfx.P(30.5f, 247.5f), Gfx.P(35.5f, 252.5f),
+                        Gfx.P(38, 252), Gfx.P(40.5f, 252.5f), Gfx.P(45.5f, 247.5f), Gfx.P(46, 255.5f), Gfx.P(47.5f, 260), Gfx.P(47.5f, 270),
+                        Gfx.P(44, 279), Gfx.P(38, 282), Gfx.P(32, 279) }, 0.25f);
+                    break;
+                case 4: p.AddEllipse(26.5f, 256, 23, 24); break; // tròn dẹt
                 default: p.AddEllipse(28, 254, 20, 28); break;
             }
             return p;
         }
 
-        static void PaintMouse(Graphics g, KbStyle kb, float clickL, float clickR, float clickM)
+        static void PaintMouse(Graphics g, KbStyle kb, float clickL, float clickR, float clickM, float tt = 0)
         {
             using (var path = MousePath(kb.MouseShape))
             {
@@ -1126,8 +1960,14 @@ namespace MeoGoPhim
                 Color shadeCol = Gfx.Shade(kb.MouseCol, Gfx.Lum(kb.MouseCol) < 0.3f ? 0.5f : 0.8f);
                 // dây chuột
                 float bx = r.X + r.Width / 2, by = r.Bottom - 2;
-                using (var p = new Pen(Gfx.C("6E6E78"), 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                    g.DrawBezier(p, bx, by, bx + 1, by + 8, bx - 6, by + 10, bx - 4, by + 20);
+                if (!kb.Wireless)
+                    using (var p = new Pen(Gfx.C("6E6E78"), 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                        g.DrawBezier(p, bx, by, bx + 1, by + 8, bx - 6, by + 10, bx - 4, by + 20);
+                Color ml = kb.MouseLight == 1 ? Gfx.Hsv(tt * 0.2f, 0.75f, 1f) : kb.Press;
+                if (kb.MouseLight > 0) // quầng đèn dưới chuột
+                    for (int k = 0; k < 3; k++)
+                        using (var b = new SolidBrush(Color.FromArgb(28 + k * 16, ml)))
+                            g.FillEllipse(b, r.X - 6 + k * 2.5f, r.Bottom - 7 + k * 1.2f, r.Width + 12 - k * 5, 12 - k * 2.4f);
                 using (var b = new SolidBrush(Color.FromArgb(40, 0, 0, 0))) g.FillEllipse(b, r.X - 1, r.Bottom - 3, r.Width + 2, 6);
                 using (var sh = (GraphicsPath)path.Clone())
                 using (var m = new Matrix())
@@ -1154,6 +1994,14 @@ namespace MeoGoPhim
                 if (clickM > 0) wheel = Gfx.Lerp(wheel, ClickMCol, clickM);
                 if (clickM > 0) using (var b = new SolidBrush(Gfx.A(ClickMCol, (int)(110 * clickM)))) g.FillEllipse(b, cx - 5, r.Y + 2.5f, 10, 10);
                 using (var b = new SolidBrush(wheel)) using (var wp = Gfx.RR(cx - 1.6f, r.Y + 4.5f, 3.2f, 6, 1.6f)) g.FillPath(b, wp);
+                if (kb.MouseShape == 3) // lòng tai hồng
+                    using (var b = new SolidBrush(Gfx.A(Gfx.C("FF9EC0"), 200)))
+                    {
+                        g.FillPolygon(b, new[] { Gfx.P(31.2f, 254.5f), Gfx.P(31.5f, 250), Gfx.P(34.2f, 253) });
+                        g.FillPolygon(b, new[] { Gfx.P(44.8f, 254.5f), Gfx.P(44.5f, 250), Gfx.P(41.8f, 253) });
+                    }
+                if (kb.MouseLight > 0) // logo sáng ở lòng bàn tay
+                    using (var b = new SolidBrush(Gfx.A(ml, 230))) g.FillEllipse(b, cx - 2, r.Y + r.Height * 0.66f, 4, 4);
                 if (kb.MouseShape == 2) // dải đèn bên hông
                     using (var p = new Pen(Gfx.A(kb.Press, 210), 1.4f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                         g.DrawArc(p, r.X + 1.2f, r.Y + 6, r.Width - 2.4f, r.Height - 10, 150, 60);

@@ -26,28 +26,34 @@ namespace MeoGoPhim
             Light = light;
             if (light)
             {
-                Bg = Gfx.C("F3F4F8"); Side = Gfx.C("FFFFFF"); Card = Gfx.C("FFFFFF"); CardAlt = Gfx.C("F7F8FB"); CardHi = Gfx.C("ECEEF5");
-                Field = Gfx.C("F6F7FB"); Border = Gfx.C("D8DBE5"); Text = Gfx.C("1D1F2B"); Sub = Gfx.C("6A6F82");
-                Accent = Gfx.C("6C63FF"); AccentHi = Gfx.C("847CFF"); Bar = Gfx.C("C9C5FF"); ToggleHover = Gfx.C("C4C8D4");
+                // tông sáng kiểu Windows 11 / ciiboard: nền xám nhạt, thẻ trắng viền mảnh, nhấn màu xanh
+                Bg = Gfx.C("F5F5F7"); Side = Gfx.C("F5F5F7"); Card = Gfx.C("FFFFFF"); CardAlt = Gfx.C("FAFAFC"); CardHi = Gfx.C("E8E8ED");
+                Field = Gfx.C("F5F5F7"); Border = Gfx.C("E0E0E5"); Text = Gfx.C("1D1D1F"); Sub = Gfx.C("6E6E73");
+                Accent = Gfx.C("2457C5"); AccentHi = Gfx.C("1C49A8"); Bar = Gfx.C("C9D7F7"); ToggleHover = Gfx.C("424245");
             }
             else
             {
-                Bg = Gfx.C("16161D"); Side = Gfx.C("1E1E27"); Card = Gfx.C("24242F"); CardAlt = Gfx.C("282834"); CardHi = Gfx.C("30303E");
-                Field = Gfx.C("1B1B24"); Border = Gfx.C("3A3A4A"); Text = Gfx.C("ECECF4"); Sub = Gfx.C("9C9CB2");
-                Accent = Gfx.C("6C63FF"); AccentHi = Gfx.C("8F88FF"); Bar = Gfx.C("4A4785"); ToggleHover = Gfx.C("4A4A5E");
+                // tông tối: gần đen, thẻ xám than, xanh sáng hơn cho dễ đọc
+                Bg = Gfx.C("111114"); Side = Gfx.C("111114"); Card = Gfx.C("1C1C1E"); CardAlt = Gfx.C("202023"); CardHi = Gfx.C("2C2C30");
+                Field = Gfx.C("252528"); Border = Gfx.C("2E2E33"); Text = Gfx.C("F5F5F7"); Sub = Gfx.C("A1A1A6");
+                Accent = Gfx.C("3D74E8"); AccentHi = Gfx.C("5687F0"); Bar = Gfx.C("26375E"); ToggleHover = Gfx.C("D1D1D6");
             }
         }
 
         public static float Dpi = 1f;
         public static int D(float v) { return (int)Math.Round(v * Dpi); }
 
-        public static Font Semi(float size)
+        // Font Windows 11 (Segoe UI Variable), máy cũ thì về Segoe UI
+        static Font TryFont(string name, float size, FontStyle st = FontStyle.Regular)
         {
-            var f = new Font("Segoe UI Semibold", size);
-            if (f.Name == "Segoe UI Semibold") return f;
+            var f = new Font(name, size, st);
+            if (f.Name == name) return f;
             f.Dispose();
-            return new Font("Segoe UI", size, FontStyle.Bold);
+            return null;
         }
+        public static Font Body(float size) { return TryFont("Segoe UI Variable Text", size) ?? new Font("Segoe UI", size); }
+        public static Font Semi(float size) { return TryFont("Segoe UI Variable Text Semibold", size) ?? TryFont("Segoe UI Semibold", size) ?? new Font("Segoe UI", size, FontStyle.Bold); }
+        public static Font Display(float size) { return TryFont("Segoe UI Variable Display Semib", size) ?? Semi(size); }
 
         static string iconFont;
         public static string IconFont
@@ -134,11 +140,15 @@ namespace MeoGoPhim
         {
             var g = e.Graphics; ClearToParent(g); UI.Prep(g);
             float w = Width - 1, h = Height - 1;
-            Color off = hover ? UI.ToggleHover : UI.Border, onC = hover ? UI.AccentHi : UI.Accent;
-            using (var b = new SolidBrush(Gfx.Lerp(off, onC, pos))) using (var p = Gfx.RR(0, 0, w, h, h / 2)) g.FillPath(b, p);
-            float k = h - UI.D(6), x = UI.D(3) + (w - k - UI.D(6)) * pos;
-            using (var b = new SolidBrush(Color.FromArgb(50, 0, 0, 0))) g.FillEllipse(b, x, UI.D(3) + 1, k, k);
-            using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, x, UI.D(3), k, k);
+            Color offLine = hover ? UI.ToggleHover : UI.Sub, onC = hover ? UI.AccentHi : UI.Accent;
+            using (var p = Gfx.RR(0.5f, 0.5f, w - 1, h - 1, (h - 1) / 2))
+            {
+                using (var b = new SolidBrush(Gfx.Lerp(UI.Card, onC, pos))) g.FillPath(b, p);
+                if (pos < 0.99f) using (var pen = new Pen(Color.FromArgb((int)(255 * (1 - pos)), offLine), 1f)) g.DrawPath(pen, p);
+            }
+            float k = (h - UI.D(10)) + (hover ? UI.D(2) : 0) + pos * UI.D(2);
+            float cx = h / 2 + (w - h) * pos, cyy = h / 2;
+            using (var b = new SolidBrush(Gfx.Lerp(offLine, Color.White, pos))) g.FillEllipse(b, cx - k / 2, cyy - k / 2, k, k);
         }
     }
 
@@ -440,34 +450,121 @@ namespace MeoGoPhim
 
     // Thẻ nền bo góc
     // Khung xem trước sống: vẽ lại đúng cảnh của nhân vật đang chạy (~20 hình/giây)
+    // Khung xem trước sống: lăn chuột để phóng to / thu nhỏ, kéo để dời, các nút ở dưới để xoay, lật ngang, về mặc định
     class LivePreview : UiControl
     {
         readonly Action<Graphics, Rectangle> draw;
         readonly Timer tick = new Timer { Interval = 50 };
+        // giữ nguyên khi cửa sổ Cài đặt dựng lại (đổi ngôn ngữ, giao diện)
+        static float zoom = 1f, rot = 0f, panX, panY;
+        static bool flip;
+        Point dragFrom; bool dragging; float panX0, panY0;
+        int hotBtn = -1;
+        static readonly string[] glyphs = { "", "", "", "", "", "" };
+        static readonly string[] tips = { "Thu nhỏ", "Phóng to", "Xoay trái", "Xoay phải", "Lật ngang", "Về mặc định" };
+        static readonly string[] tipsEn = { "Zoom out", "Zoom in", "Rotate left", "Rotate right", "Flip", "Reset" };
+        readonly ToolTip tip = new ToolTip();
+        Font iconFont;
+
         public LivePreview(Action<Graphics, Rectangle> draw)
         {
             this.draw = draw;
+            Cursor = Cursors.SizeAll;
             tick.Tick += delegate { if (Visible && FindForm() != null && FindForm().WindowState != FormWindowState.Minimized) Invalidate(); };
             tick.Start();
+            string fam = "Segoe MDL2 Assets";
+            foreach (var f in FontFamily.Families) if (f.Name == "Segoe Fluent Icons") { fam = f.Name; break; }
+            iconFont = new Font(fam, 8.5f);
         }
-        protected override void Dispose(bool disposing) { if (disposing) tick.Dispose(); base.Dispose(disposing); }
+        protected override void Dispose(bool disposing) { if (disposing) { tick.Dispose(); tip.Dispose(); iconFont.Dispose(); } base.Dispose(disposing); }
+
+        Rectangle Btn(int i)
+        {
+            int s = UI.D(22), gap = UI.D(3), n = glyphs.Length, w = n * s + (n - 1) * gap;
+            return new Rectangle((Width - w) / 2 + i * (s + gap), UI.D(7), s, s); // hàng nút ở mép trên (phần trống phía trên cảnh)
+        }
+        int HitBtn(Point p) { for (int i = 0; i < glyphs.Length; i++) if (Btn(i).Contains(p)) return i; return -1; }
+
+        void Act(int i)
+        {
+            switch (i)
+            {
+                case 0: zoom = Math.Max(0.5f, zoom / 1.25f); break;
+                case 1: zoom = Math.Min(5f, zoom * 1.25f); break;
+                case 2: rot -= 15; break;
+                case 3: rot += 15; break;
+                case 4: flip = !flip; break;
+                case 5: zoom = 1; rot = 0; panX = panY = 0; flip = false; break;
+            }
+            Invalidate();
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { Focus(); base.OnMouseEnter(e); }
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            zoom = Gfx.Clamp(zoom * (e.Delta > 0 ? 1.15f : 1 / 1.15f), 0.5f, 5f);
+            Invalidate();
+            base.OnMouseWheel(e);
+        }
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            int b = HitBtn(e.Location);
+            if (b >= 0) { Act(b); return; }
+            dragging = true; dragFrom = e.Location; panX0 = panX; panY0 = panY;
+            base.OnMouseDown(e);
+        }
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            if (dragging) { panX = panX0 + e.X - dragFrom.X; panY = panY0 + e.Y - dragFrom.Y; Invalidate(); }
+            int h = HitBtn(e.Location);
+            if (h != hotBtn)
+            {
+                hotBtn = h;
+                Cursor = h >= 0 ? Cursors.Hand : Cursors.SizeAll;
+                tip.SetToolTip(this, h >= 0 ? (L.En ? tipsEn[h] : tips[h]) : L.T("Lăn chuột: phóng to / thu nhỏ · Kéo: dời khung · Nháy đúp: về mặc định", "Scroll: zoom · Drag: pan · Double-click: reset"));
+                Invalidate();
+            }
+            base.OnMouseMove(e);
+        }
+        protected override void OnMouseUp(MouseEventArgs e) { dragging = false; base.OnMouseUp(e); }
+        protected override void OnDoubleClick(EventArgs e) { if (hotBtn < 0) Act(5); base.OnDoubleClick(e); }
+        protected override void OnMouseLeave(EventArgs e) { hotBtn = -1; base.OnMouseLeave(e); }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics; ClearToParent(g); UI.Prep(g);
             float r = UI.D(14);
             using (var p = Gfx.RR(0, 0, Width - 1, Height - 1, r))
             {
-                Color top = UI.Light ? Gfx.C("E9ECF7") : Gfx.C("2C2B45"), bottom = UI.Light ? Gfx.C("F8F9FD") : Gfx.C("1F1F2C");
+                Color top = UI.Light ? Gfx.C("DCE6FB") : Gfx.C("1B2B57"), bottom = UI.Light ? Gfx.C("EEE8FB") : Gfx.C("171230");
                 using (var b = new LinearGradientBrush(new Rectangle(0, 0, Width, Height), top, bottom, 90f)) g.FillPath(b, p);
                 var st = g.Save();
                 g.SetClip(p);
-                draw(g, new Rectangle(UI.D(6), UI.D(6), Width - UI.D(12), Height - UI.D(10)));
+                var dst = new Rectangle(UI.D(6), UI.D(6), Width - UI.D(12), Height - UI.D(10));
+                float cx = dst.X + dst.Width / 2f, cy = dst.Y + dst.Height / 2f;
+                g.TranslateTransform(cx + panX, cy + panY);
+                g.RotateTransform(rot);
+                g.ScaleTransform(flip ? -zoom : zoom, zoom);
+                g.TranslateTransform(-cx, -cy);
+                draw(g, dst);
                 g.Restore(st);
+
+                // hàng nút điều khiển: mờ khi không trỏ chuột vào
+                int alpha = hover ? 235 : 110;
+                for (int i = 0; i < glyphs.Length; i++)
+                {
+                    var br = Btn(i);
+                    Color bg = i == hotBtn ? UI.Accent : (UI.Light ? Color.White : Gfx.C("2C2C30"));
+                    using (var b = new SolidBrush(Color.FromArgb(alpha, bg)))
+                    using (var rp = Gfx.RR(br.X, br.Y, br.Width, br.Height, UI.D(6))) g.FillPath(b, rp);
+                    Color fg = i == hotBtn ? Color.White : UI.Text;
+                    TextRenderer.DrawText(g, glyphs[i], iconFont, br, Color.FromArgb(alpha, fg),
+                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                }
                 using (var pen = new Pen(UI.Border)) g.DrawPath(pen, p);
             }
         }
     }
-
     class CardPanel : Panel
     {
         public CardPanel()
@@ -480,8 +577,16 @@ namespace MeoGoPhim
             var g = e.Graphics;
             g.Clear(Parent != null ? Parent.BackColor : UI.Bg);
             UI.Prep(g);
-            using (var b = new SolidBrush(UI.Card)) using (var p = Gfx.RR(0, 0, Width - 1, Height - 1, UI.D(10))) g.FillPath(b, p);
+            using (var p = Gfx.RR(0, 0, Width - 1, Height - 1, UI.D(8)))
+            {
+                using (var b = new SolidBrush(UI.Card)) g.FillPath(b, p);
+                using (var pen = new Pen(UI.Border)) g.DrawPath(pen, p);
+            }
+            if (Flash > 0)
+                using (var pen = new Pen(Color.FromArgb((int)(255 * Math.Min(1f, Flash * 2)), UI.Accent), UI.D(2)))
+                using (var p = Gfx.RR(1, 1, Width - 3, Height - 3, UI.D(9))) g.DrawPath(pen, p);
         }
+        public float Flash;   // 0..1: viền nhấp nháy khi tìm kiếm dẫn tới thẻ này
     }
 
     // Thanh điều hướng bên trái
@@ -627,8 +732,9 @@ namespace MeoGoPhim
         [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)] static extern int SetWindowTheme(IntPtr h, string app, string id);
         [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
         [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
+        [DllImport("user32.dll", EntryPoint = "SendMessageW", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageStr(IntPtr h, int msg, IntPtr w, string l);
 
-        public const int PageCharacter = 0, PageKeyboard = 1, PageTyping = 2, PageSystem = 3, PageStats = 4;
+        public const int PageCharacter = 0, PageKeyboard = 1, PageEffects = 2, PageTyping = 3, PageSystem = 4, PageStats = 5;
         const int LogicalW = 860, LogicalH = 660, SideW = 210;
         readonly CatForm cat;
         readonly List<Action> syncers = new List<Action>();
@@ -637,6 +743,13 @@ namespace MeoGoPhim
         readonly Font fTitle, fH, fBody, fBodyBold, fSmall, fSmallBold, fBig, fTile, fTileSub;
         NavList nav;
         Panel[] pages;
+        Panel results;          // trang kết quả tìm kiếm
+        TextBox searchBox;
+        readonly List<SearchHit> hits = new List<SearchHit>();
+        readonly Timer flashTimer = new Timer { Interval = 30 };
+        CardPanel flashCard;
+
+        class SearchHit { public int Page; public Control Target; public string Title, Where, Hay; }
         int page;
         bool builtEn;
         IntPtr hIcon = IntPtr.Zero;
@@ -649,15 +762,23 @@ namespace MeoGoPhim
         int range = 30, listMax = 1, listCount = -1;
         string statsKey = "";
 
-        public SettingsForm(CatForm cat, int startPage)
+        // Chế độ chào mừng: hướng dẫn chỉnh trước vài bước khi vừa cài app
+        readonly bool welcome;
+        int step;
+        Panel bar;
+        public bool Welcome { get { return welcome; } }
+
+        public SettingsForm(CatForm cat, int startPage, bool welcome = false)
         {
             this.cat = cat;
+            this.welcome = welcome;
+            if (welcome) { step = Math.Max(0, Math.Min(4, startPage)); startPage = 0; }
             page = Math.Max(0, Math.Min(PageStats, startPage));
             UI.Dpi = cat.DpiScale;
             UI.Apply(cat.LightTheme);
-            fTitle = UI.Semi(17f); fH = UI.Semi(11f); fBody = new Font("Segoe UI", 9.75f); fBodyBold = UI.Semi(9.75f);
-            fSmall = new Font("Segoe UI", 8.75f); fSmallBold = UI.Semi(8.5f); fBig = UI.Semi(18f);
-            fTile = UI.Semi(9f); fTileSub = new Font("Segoe UI", 8.25f);
+            fTitle = UI.Display(20f); fH = UI.Display(11.5f); fBody = UI.Body(9.75f); fBodyBold = UI.Semi(9.75f);
+            fSmall = UI.Body(8.75f); fSmallBold = UI.Semi(8.5f); fBig = UI.Display(18f);
+            fTile = UI.Semi(9f); fTileSub = UI.Body(8.25f);
 
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
@@ -671,6 +792,13 @@ namespace MeoGoPhim
             BuildAll();
             liveTimer.Tick += delegate { if (page == PageStats) RefreshStats(false); };
             liveTimer.Start();
+            flashTimer.Tick += delegate
+            {
+                if (flashCard == null || flashCard.IsDisposed) { flashTimer.Stop(); return; }
+                flashCard.Flash -= 0.025f;
+                if (flashCard.Flash <= 0) { flashCard.Flash = 0; flashTimer.Stop(); }
+                flashCard.Invalidate();
+            };
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -697,7 +825,12 @@ namespace MeoGoPhim
 
         protected override void OnKeyDown(KeyEventArgs e)
         {
-            if (e.KeyCode == System.Windows.Forms.Keys.Escape) Close();
+            if (e.KeyCode == System.Windows.Forms.Keys.F && e.Control && searchBox != null) { searchBox.Focus(); searchBox.SelectAll(); e.Handled = true; e.SuppressKeyPress = true; return; }
+            if (e.KeyCode == System.Windows.Forms.Keys.Escape)
+            {
+                if (searchBox != null && searchBox.Text.Length > 0) { searchBox.Text = ""; e.Handled = true; e.SuppressKeyPress = true; return; }
+                Close();
+            }
             base.OnKeyDown(e);
         }
 
@@ -707,6 +840,9 @@ namespace MeoGoPhim
         {
             liveTimer.Stop();
             liveTimer.Dispose();
+            flashTimer.Stop();
+            flashTimer.Dispose();
+            if (welcome) cat.FinishWelcome();
             base.OnFormClosed(e);
         }
 
@@ -734,12 +870,14 @@ namespace MeoGoPhim
             if (page == PageStats) RefreshStats(true);
         }
 
-        public void ScrollCurrent(int y) { pages[page].AutoScrollPosition = new Point(0, y); }
+        public void ScrollCurrent(int y) { pages[welcome ? step : page].AutoScrollPosition = new Point(0, y); }
 
         public void ShowPage(int i)
         {
+            if (welcome) { ShowStep(step); return; }
             page = Math.Max(0, Math.Min(pages.Length - 1, i));
             nav.Selected = page;
+            if (results != null) results.Visible = false;
             for (int k = 0; k < pages.Length; k++) pages[k].Visible = k == page;
             if (page == PageStats) RefreshStats(true);
         }
@@ -748,7 +886,7 @@ namespace MeoGoPhim
         {
             var c = cat.Cfg;
             return string.Join("|", new object[] { c.KbStyleId, c.Layout, c.CatCol, c.CFur, c.CStripe,
-                c.KBody, c.KCap, c.KAccent, c.KPress, c.KMouse, c.KGlow, c.KTexture, c.KMouseShape, c.Png1 });
+                c.KBody, c.KCap, c.KAccent, c.KPress, c.KMouse, c.KGlow, c.KTexture, c.KMouseShape, c.Png1, c.AccHead, c.AccNeck, c.AccFace, c.AccHeadCol, c.AccNeckCol, c.AccFaceCol, c.AccFx, c.MShape, c.MCol, c.MLight, c.MWire });
         }
 
         Bitmap CurrentHead(int size) { return cat.AppImage(size); }
@@ -768,6 +906,7 @@ namespace MeoGoPhim
             builtEn = L.En;
             statsKey = ""; listCount = -1;
             Text = L.T("Cài đặt · Mèo Gõ Phím", "Settings · Typing Cat");
+            if (welcome) { BuildWelcome(); ResumeLayout(); return; }
 
             int sideW = UI.D(SideW);
             var side = new Panel { Bounds = new Rectangle(0, 0, sideW, ClientSize.Height), BackColor = UI.Side };
@@ -780,15 +919,16 @@ namespace MeoGoPhim
             side.Controls.Add(preview);
             var appName = AddLabel(side, L.T("Mèo Gõ Phím", "Typing Cat"), fH, UI.Text, UI.D(20), UI.D(172), sideW - UI.D(28));
             appName.AutoEllipsis = true;
-            AddLabel(side, "v" + Assembly.GetExecutingAssembly().GetName().Version.ToString(2) + " · " + L.T("xem trước trực tiếp", "live preview"), fSmall, UI.Sub, UI.D(21), UI.D(196));
+            AddLabel(side, "v" + Assembly.GetExecutingAssembly().GetName().Version.ToString(2) + " · " + L.T("bởi ", "by ") + CatForm.Author, fSmall, UI.Sub, UI.D(21), UI.D(196));
             imageJobs.Add(delegate { SetWindowIcon(); });
             syncers.Add(delegate { appName.Text = cat.Cfg.PetName.Length > 0 ? cat.Cfg.PetName : L.T("Mèo Gõ Phím", "Typing Cat"); });
 
             nav = new NavList(
-                new[] { L.T("Nhân vật", "Character"), L.T("Bàn phím & chuột", "Keyboard & mouse"),
+                new[] { L.T("Nhân vật", "Character"), L.T("Bàn phím & chuột", "Keyboard & mouse"), L.T("Hiệu ứng", "Effects"),
                         L.T("Gõ phím", "Typing"), L.T("Hệ thống", "System"), L.T("Thống kê", "Statistics") },
-                new[] { "", "", "", "", "" }, fBody);
-            nav.Bounds = new Rectangle(0, UI.D(226), sideW, nav.Height);
+                new[] { "", "", "", "", "", "" }, fBody);
+            BuildSearchBox(side, sideW);
+            nav.Bounds = new Rectangle(0, UI.D(270), sideW, nav.Height);
             nav.SelectedChanged += delegate { ShowPage(nav.Selected); };
             side.Controls.Add(nav);
 
@@ -801,13 +941,17 @@ namespace MeoGoPhim
             quick.Click += delegate { cat.SetUiTheme(UI.Light ? "dark" : "light"); };
             side.Controls.Add(quick);
 
-            pages = new[] { BuildCharacter(), BuildKeyboard(), BuildTyping(), BuildSystem(), BuildStats() };
+            pages = new[] { BuildCharacter(), BuildKeyboard(), BuildEffects(), BuildTyping(), BuildSystem(), BuildStats() };
             foreach (var p in pages)
             {
                 p.Bounds = new Rectangle(0, 0, content.Width, content.Height);
                 p.Visible = false;
                 content.Controls.Add(p);
             }
+            results = new Panel { BackColor = UI.Bg, AutoScroll = true, Bounds = new Rectangle(0, 0, content.Width, content.Height), Visible = false };
+            results.HandleCreated += delegate { try { SetWindowTheme(results.Handle, ScrollTheme, null); } catch { } };
+            content.Controls.Add(results);
+            BuildIndex();
             // ảnh xem trước chỉ vẽ lại khi ngoại hình thật sự đổi
             syncers.Insert(0, delegate
             {
@@ -819,6 +963,423 @@ namespace MeoGoPhim
             foreach (var a in syncers) a();
             ShowPage(page);
             ResumeLayout();
+        }
+
+        // ---------- Màn hình chào mừng (lần đầu chạy) ----------
+        void BuildWelcome()
+        {
+            Text = L.T("Chào mừng · Mèo Gõ Phím", "Welcome · Typing Cat");
+            int sideW = UI.D(SideW);
+            var side = new Panel { Bounds = new Rectangle(0, 0, sideW, ClientSize.Height), BackColor = UI.Side };
+            var content = new Panel { Bounds = new Rectangle(sideW, 0, ClientSize.Width - sideW, ClientSize.Height), BackColor = UI.Bg };
+            Controls.Add(side);
+            Controls.Add(content);
+
+            var preview = new LivePreview(cat.DrawPreview) { Bounds = new Rectangle(UI.D(14), UI.D(14), sideW - UI.D(28), UI.D(150)) };
+            side.Controls.Add(preview);
+            AddLabel(side, L.T("Mèo Gõ Phím", "Typing Cat"), fH, UI.Text, UI.D(20), UI.D(172), sideW - UI.D(28));
+            AddLabel(side, L.T("Thiết lập lần đầu · bởi ", "First-time setup · by ") + CatForm.Author, fSmall, UI.Sub, UI.D(21), UI.D(196));
+            imageJobs.Add(delegate { SetWindowIcon(); });
+
+            nav = new NavList(
+                new[] { L.T("Chào mừng", "Welcome"), L.T("Chọn mèo", "Pick a cat"), L.T("Bàn phím", "Keyboard"),
+                        L.T("Âm thanh & hiệu ứng", "Sound & effects"), L.T("Hoàn tất", "Finish") },
+                new[] { "", "", "", "", "" }, fBody);
+            nav.Bounds = new Rectangle(0, UI.D(226), sideW, nav.Height);
+            nav.SelectedChanged += delegate { ShowStep(nav.Selected); };
+            side.Controls.Add(nav);
+            var foot = AddLabel(side, L.T("Mọi thứ đều đổi lại được\ntrong Cài đặt.", "Everything can be changed\nlater in Settings."), fSmall, UI.Sub, UI.D(20), 0);
+            foot.Top = ClientSize.Height - foot.Height - UI.D(18);
+
+            int barH = UI.D(68);
+            pages = new[] { WelcomeHello(), WelcomeCat(), WelcomeKeyboard(), WelcomeFx(), WelcomeDone() };
+            foreach (var p in pages)
+            {
+                p.Bounds = new Rectangle(0, 0, content.Width, content.Height - barH);
+                p.Visible = false;
+                content.Controls.Add(p);
+            }
+            bar = new Panel { BackColor = UI.Bg, Bounds = new Rectangle(0, content.Height - barH, content.Width, barH) };
+            content.Controls.Add(bar);
+
+            syncers.Insert(0, delegate
+            {
+                string k = LookKey();
+                if (k == lookKey) return;
+                lookKey = k;
+                foreach (var j in imageJobs) j();
+            });
+            foreach (var a in syncers) a();
+            ShowStep(step);
+        }
+
+        void ShowStep(int i)
+        {
+            step = Math.Max(0, Math.Min(pages.Length - 1, i));
+            nav.Selected = step;
+            for (int k = 0; k < pages.Length; k++) pages[k].Visible = k == step;
+            bool last = step == pages.Length - 1;
+
+            var old = new List<Control>();
+            foreach (Control c in bar.Controls) old.Add(c);
+            bar.Controls.Clear();
+            foreach (var c in old) c.Dispose();
+            bar.Controls.Add(new Panel { BackColor = UI.Border, Bounds = new Rectangle(0, 0, bar.Width, 1) });
+
+            int right = X0 + PageW, cy = bar.Height / 2;
+            var next = new Chip(last ? L.T("Bắt đầu thôi!  🐾", "Let's go!  🐾") : L.T("Tiếp tục  →", "Next  →"), fBodyBold) { Selected = true };
+            next.Width += UI.D(14);
+            next.Location = new Point(right - next.Width, cy - next.Height / 2);
+            next.Click += delegate { if (last) Close(); else ShowStep(step + 1); };
+            bar.Controls.Add(next);
+            if (step > 0)
+            {
+                var back = new Chip(L.T("←  Quay lại", "←  Back"), fBody);
+                back.Location = new Point(next.Left - UI.D(10) - back.Width, cy - back.Height / 2);
+                back.Click += delegate { ShowStep(step - 1); };
+                bar.Controls.Add(back);
+            }
+            var lbl = AddLabel(bar, L.T("Bước " + (step + 1) + " / " + pages.Length, "Step " + (step + 1) + " of " + pages.Length), fSmall, UI.Sub, X0, 0);
+            lbl.Top = cy - lbl.Height / 2;
+            if (!last)
+            {
+                var skip = new LinkLabel { Text = L.T("Bỏ qua, dùng mặc định", "Skip, use defaults"), Font = fSmall, AutoSize = true, BackColor = UI.Bg,
+                    LinkColor = UI.Sub, ActiveLinkColor = UI.Text, LinkBehavior = LinkBehavior.HoverUnderline };
+                skip.Location = new Point(lbl.Right + UI.D(14), cy - skip.PreferredHeight / 2);
+                skip.LinkClicked += delegate { Close(); };
+                bar.Controls.Add(skip);
+            }
+            next.Focus();
+        }
+
+        // Dòng chỉ có chữ (giới thiệu), không có nút
+        void InfoRow(Panel p, ref int y, string title, string desc) { Row(p, ref y, title, desc, null); }
+
+        Panel WelcomeHello()
+        {
+            int y;
+            var p = NewPage(L.T("Chào bạn! Mèo đã về nhà 🐾", "Hi! Your cat has arrived 🐾"),
+                L.T("Mèo Gõ Phím vừa cài xong. Mình chỉnh vài thứ cho hợp ý bạn trước nhé, chừng một phút thôi. Bước nào chưa muốn chỉnh thì cứ bấm Tiếp tục.",
+                    "Typing Cat is installed. Let's set a few things up first; it takes about a minute. Not sure about a step? Just press Next."), out y);
+            Row(p, ref y, L.T("Ngôn ngữ · Language", "Language · Ngôn ngữ"),
+                L.T("Ngôn ngữ của menu, thông báo và các cửa sổ.", "Language of the menu, notifications and windows."),
+                ChipHolder(UI.Card, new[] { "Tiếng Việt", "English" }, delegate(int i) { cat.SetLanguage(i == 0 ? "vi" : "en"); }, delegate { return L.En ? 1 : 0; }));
+            string[] themes = { "dark", "light", "auto" };
+            Row(p, ref y, L.T("Giao diện", "Theme"),
+                L.T("Màu của cửa sổ này và menu chuột phải.", "Colors of this window and the right-click menu."),
+                ChipHolder(UI.Card, new[] { L.T("Tối", "Dark"), L.T("Sáng", "Light"), L.T("Theo Windows", "Follow Windows") },
+                    delegate(int i) { cat.SetUiTheme(themes[i]); }, delegate { return Array.IndexOf(themes, cat.UiTheme); }));
+            Section(p, ref y, L.T("Mèo biết làm gì?", "What does the cat do?"));
+            InfoRow(p, ref y, L.T("⌨  Nằm trên bàn phím của bạn", "⌨  Lies on your keyboard"),
+                L.T("Bạn gõ phím nào, mèo chạy tới đúng phím đó. Đuôi mèo vươn ra nắm con chuột.", "It runs to whichever key you press, and its tail reaches for the mouse."));
+            InfoRow(p, ref y, L.T("🙈  Che mắt khi bạn nhập mật khẩu", "🙈  Covers its eyes for passwords"),
+                L.T("Mèo lấy đuôi che mắt và không hiện tên phím. App chỉ đếm tổng số phím mỗi ngày, không ghi lại bạn gõ gì.",
+                    "It hides its eyes with its tail and shows no key names. The app only counts daily key presses and never records what you type."));
+            InfoRow(p, ref y, L.T("🖱  Chuột phải vào mèo để mở menu", "🖱  Right-click the cat for the menu"),
+                L.T("Cài đặt, ẩn mèo, khoá, âm thanh, combo… Kéo mèo để đổi chỗ, vuốt mèo để mèo vui.",
+                    "Settings, hide, lock, sound, combo… Drag the cat to move it; hover over it to pet it."));
+            AddSpacer(p, y);
+            return p;
+        }
+
+        Panel WelcomeCat()
+        {
+            int y;
+            var p = NewPage(L.T("Chọn một bé mèo", "Pick a cat"),
+                L.T("Mỗi loại có màu lông, hoạ tiết, dáng tai và màu mắt riêng. Phụ kiện, màu tự chọn và ảnh nhân vật riêng có trong Cài đặt › Nhân vật.",
+                    "Each breed has its own fur, pattern, ears and eye color. Accessories, custom colors and your own image are in Settings › Character."), out y);
+            FieldCard(p, ref y, new string[0], new Control[0],
+                new[] { L.T("Chưa biết chọn?", "Can't decide?") },
+                new Control[] { ChipHolder(UI.Card, new[] { L.T("🎲 Bốc thăm một bé", "🎲 Random cat"), L.T("🎲 Bốc cả bộ đồ", "🎲 Random everything") },
+                    delegate(int i) { cat.Randomize(i == 0 ? 1 : 15); }, delegate { return -1; }, LineW) });
+            var colIds = new List<string>();
+            foreach (var c in CatColors.All) colIds.Add(c.Id);
+            TileGrid(p, ref y, colIds.ToArray(),
+                delegate(string k) { return new[] { CatColors.Find(k).DisplayName, "" }; },
+                delegate(string k) { return MiniCat.Icon(CatColors.Find(k), UI.D(54)); },
+                UI.D(56), delegate { return cat.Cfg.CatCol; }, delegate(string k) { cat.SetCatColor(k); });
+            var name = new TextBox { Font = fBody, BackColor = UI.Field, ForeColor = UI.Text, BorderStyle = BorderStyle.FixedSingle, Width = UI.D(220), MaxLength = 24 };
+            name.TextChanged += delegate { cat.SetPetName(name.Text); };
+            syncers.Add(delegate { if (!name.Focused && name.Text != cat.Cfg.PetName) name.Text = cat.Cfg.PetName; });
+            Row(p, ref y, L.T("Đặt tên cho mèo", "Name your cat"), L.T("Không bắt buộc. Tên hiện trên cửa sổ và thông báo.", "Optional. Shown on windows and notifications."), name);
+            AddSpacer(p, y);
+            return p;
+        }
+
+        Panel WelcomeKeyboard()
+        {
+            int y;
+            var p = NewPage(L.T("Chọn bàn phím cho mèo nằm", "Pick a keyboard for the cat"),
+                L.T("Bàn phím vẽ bên dưới mèo. Muốn tự phối màu, đổi chuột hay nghiêng bàn phím thì vào Cài đặt › Bàn phím & chuột.",
+                    "The keyboard drawn under the cat. Custom colors, mouse and tilt are in Settings › Keyboard & mouse."), out y);
+            var layoutNames = new string[KeyLayout.Ids.Length];
+            for (int i = 0; i < layoutNames.Length; i++) layoutNames[i] = KeyLayout.Name(KeyLayout.Ids[i]);
+            var layoutChips = ChipHolder(UI.Card, layoutNames, delegate(int i) { cat.SetLayout(KeyLayout.Ids[i]); },
+                delegate { return Array.IndexOf(KeyLayout.Ids, cat.LayoutId); }, PageW - UI.D(40));
+            Row(p, ref y, L.T("Bố cục", "Layout"), L.T("Chọn giống bàn phím thật của bạn cho vui.", "Match your real keyboard, for fun."),
+                null, layoutChips, layoutChips.Height + UI.D(16));
+            var ids = new List<string>();
+            foreach (var k in KbStyle.All) ids.Add(k.Id);
+            TileGrid(p, ref y, ids.ToArray(),
+                delegate(string k) { string a, b; Split(KbStyle.Find(k).DisplayName, out a, out b); return new[] { a, b }; },
+                delegate(string k) { return Desk.Preview(KbStyle.Find(k), UI.D(118), UI.D(40)); },
+                UI.D(40),
+                delegate { return cat.Cfg.KbStyleId; },
+                delegate(string k) { cat.SetKbStyle(k); });
+            AddSpacer(p, y);
+            return p;
+        }
+
+        Panel WelcomeFx()
+        {
+            int y;
+            var cfg = cat.Cfg;
+            var p = NewPage(L.T("Âm thanh & hiệu ứng", "Sound & effects"),
+                L.T("Thêm chút vui khi gõ. Thích yên tĩnh thì chọn Tắt.", "A little fun while typing. Prefer quiet? Pick Off."), out y);
+            var sndNames = new string[KeySound.Ids.Length];
+            for (int i = 0; i < sndNames.Length; i++) sndNames[i] = KeySound.Name(KeySound.Ids[i]);
+            Section(p, ref y, L.T("Tiếng gõ phím", "Key sounds"), L.T("Bấm một kiểu là nghe thử ngay.", "Click a style to hear it."));
+            FieldCard(p, ref y, new string[0], new Control[0],
+                new[] { L.T("Kiểu tiếng", "Sound") },
+                new Control[] { ChipHolder(UI.Card, sndNames, delegate(int i)
+                    {
+                        if (KeySound.Ids[i] == "pack" && cfg.KeyPack == "") { PickPack(); return; }
+                        cat.SetKeySound(KeySound.Ids[i]);
+                        if (i == 0) cat.SetSound(false); else cat.SetVolume(cfg.Volume, true);
+                    },
+                    delegate { return Array.IndexOf(KeySound.Ids, cfg.Sound ? cfg.KeySnd : ""); }, LineW) });
+
+            Section(p, ref y, L.T("Hiệu ứng", "Effects"));
+            var tf = new List<string> { L.T("Tắt", "Off") };
+            foreach (var id in CatForm.TypeFxIds) tf.Add(CatForm.TypeFxName(id));
+            var kf = new string[Desk.FxIds.Length];
+            for (int i = 0; i < kf.Length; i++) kf[i] = Desk.FxName(Desk.FxIds[i]);
+            FieldCard(p, ref y, new string[0], new Control[0],
+                new[] { L.T("Khi gõ phím", "When typing"), L.T("Đèn bàn phím", "Keyboard light") },
+                new Control[] {
+                    ChipHolder(UI.Card, tf.ToArray(), delegate(int i)
+                        {
+                            if (i == 0) { cat.SetFx(false, false); return; }
+                            cat.SetFx(false, true); cat.SetTypeFx(CatForm.TypeFxIds[i - 1]);
+                        },
+                        delegate { return cfg.FxSpark ? Array.IndexOf(CatForm.TypeFxIds, cfg.TypeFx) + 1 : 0; }, LineW),
+                    ChipHolder(UI.Card, kf, delegate(int i) { cat.SetKbFx(Desk.FxIds[i]); },
+                        delegate { return Array.IndexOf(Desk.FxIds, cfg.KbFx); }, LineW) });
+            Row(p, ref y, L.T("Hiện tên phím khi gõ", "Show key names"),
+                L.T("Tên phím vừa bấm bay lên trên bàn phím.", "The key you press floats up above the keyboard."),
+                MakeToggle(delegate { return cfg.Labels; }, delegate(bool on) { cat.SetLabels(on); }));
+
+            Section(p, ref y, L.T("Combo", "Combo"),
+                L.T("Đếm số phím gõ liền một mạch. Đạt mốc 10, 25, 50, 100… thì bàn phím loé sáng và mèo phấn khích.",
+                    "Counts keys typed in a row. At 10, 25, 50, 100… the keyboard flashes and the cat cheers."));
+            Row(p, ref y, L.T("Hiện combo", "Show combo"), L.T("Bật tắt nhanh được trong menu chuột phải.", "Also toggles from the right-click menu."),
+                MakeToggle(delegate { return cfg.Combo; }, delegate(bool on) { cat.SetCombo(false, on); }));
+            var posNames = new string[CatForm.ComboPosIds.Length];
+            for (int i = 0; i < posNames.Length; i++) posNames[i] = CatForm.ComboPosName(CatForm.ComboPosIds[i]);
+            FieldCard(p, ref y, new string[0], new Control[0],
+                new[] { L.T("Vị trí", "Position") },
+                new Control[] { ChipHolder(UI.Card, posNames, delegate(int i) { cat.SetComboPos(CatForm.ComboPosIds[i]); },
+                    delegate { return Array.IndexOf(CatForm.ComboPosIds, cfg.ComboPos); }, LineW) });
+            AddSpacer(p, y);
+            return p;
+        }
+
+        Panel WelcomeDone()
+        {
+            int y;
+            var p = NewPage(L.T("Sắp xong rồi!", "Almost done!"),
+                L.T("Vài thứ cuối cùng. Bấm \"Bắt đầu thôi!\" là mèo lên bàn phím.", "A few last things. Press \"Let's go!\" and the cat hops on."), out y);
+            SizeRow(p, ref y);
+            Row(p, ref y, L.T("Khởi động cùng Windows", "Start with Windows"),
+                L.T("Tự mở mèo khi bạn đăng nhập Windows.", "Open the cat automatically when you sign in."),
+                MakeToggle(delegate { return cat.StartupOn; }, delegate(bool on) { cat.SetStartup(on); }));
+            Row(p, ref y, L.T("Luôn nằm trên cùng", "Always on top"),
+                L.T("Mèo nằm trên mọi cửa sổ khác.", "Keep the cat above all other windows."),
+                MakeToggle(delegate { return cat.Cfg.TopMost; }, delegate(bool on) { cat.SetTopMost(on); }));
+            Row(p, ref y, L.T("Tự khoá khi chơi game / xem phim toàn màn hình", "Auto-lock over full-screen games / videos"),
+                L.T("Chuột bấm xuyên qua mèo khi có cửa sổ toàn màn hình, để không bấm nhầm.", "Clicks pass through the cat over full-screen windows, so you don't hit it by mistake."),
+                MakeToggle(delegate { return cat.Cfg.AutoLock; }, delegate(bool on) { cat.SetAutoLock(on); }));
+            Section(p, ref y, L.T("Mẹo nhỏ", "Tips"));
+            InfoRow(p, ref y, L.T("Mở lại Cài đặt", "Reopen Settings"),
+                L.T("Chuột phải vào mèo hoặc biểu tượng dưới khay → Cài đặt. Trong Cài đặt, bấm Ctrl+F để tìm nhanh.",
+                    "Right-click the cat or the tray icon → Settings. In Settings, press Ctrl+F to search."));
+            InfoRow(p, ref y, L.T("Xem lại màn hình này", "See this screen again"),
+                L.T("Cài đặt › Hệ thống › Màn hình chào mừng.", "Settings › System › Welcome screen."));
+            AddSpacer(p, y);
+            return p;
+        }
+
+        // ---------- Tìm kiếm ----------
+        void BuildSearchBox(Panel side, int sideW)
+        {
+            var box = new CardPanel { Bounds = new Rectangle(UI.D(14), UI.D(222), sideW - UI.D(28), UI.D(36)) };
+            side.Controls.Add(box);
+            int ix = UI.D(10);
+            if (UI.IconFont.Length > 0)
+            {
+                var ic = AddLabel(box, "", new Font(UI.IconFont, 10f), UI.Sub, ix, 0);
+                ic.Top = (box.Height - ic.Height) / 2;
+                ix = ic.Right + UI.D(2);
+            }
+            searchBox = new TextBox { BorderStyle = BorderStyle.None, BackColor = UI.Card, ForeColor = UI.Text, Font = fBody };
+            searchBox.Bounds = new Rectangle(ix, (box.Height - searchBox.PreferredHeight) / 2 + 1, box.Width - ix - UI.D(10), searchBox.PreferredHeight);
+            searchBox.HandleCreated += delegate
+            {
+                try { SendMessageStr(searchBox.Handle, 0x1501, (IntPtr)1, L.T("Tìm cài đặt…  (Ctrl+F)", "Search  (Ctrl+F)")); } catch { }
+            };
+            searchBox.TextChanged += delegate { ShowResults(searchBox.Text); };
+            searchBox.KeyDown += delegate(object o, KeyEventArgs e)
+            {
+                if (e.KeyCode != System.Windows.Forms.Keys.Enter) return;
+                e.SuppressKeyPress = true;
+                var found = Search(searchBox.Text);
+                if (found.Count > 0) GoTo(found[0]);
+            };
+            box.Controls.Add(searchBox);
+            box.Cursor = Cursors.IBeam;
+            box.Click += delegate { searchBox.Focus(); };
+        }
+
+        // Bỏ dấu tiếng Việt + chữ thường, để gõ "am thanh" vẫn ra "Âm thanh"
+        static string Fold(string s)
+        {
+            var d = (s ?? "").ToLowerInvariant().Replace('đ', 'd').Normalize(System.Text.NormalizationForm.FormD);
+            var sb = new System.Text.StringBuilder(d.Length);
+            foreach (char c in d) if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) sb.Append(c);
+            return sb.ToString();
+        }
+
+        // Ghi lại mọi mục, thẻ, ô chọn của các trang để tìm
+        void BuildIndex()
+        {
+            hits.Clear();
+            string[] names = { L.T("Nhân vật", "Character"), L.T("Bàn phím & chuột", "Keyboard & mouse"), L.T("Hiệu ứng", "Effects"),
+                L.T("Gõ phím", "Typing"), L.T("Hệ thống", "System"), L.T("Thống kê", "Statistics") };
+            for (int pi = 0; pi < pages.Length; pi++)
+            {
+                var kids = new List<Control>();
+                foreach (Control c in pages[pi].Controls) kids.Add(c);
+                kids.Sort(delegate(Control a, Control b) { return a.Top.CompareTo(b.Top); });
+                string section = null;
+                foreach (var c in kids)
+                {
+                    string where = section != null ? names[pi] + " › " + section : names[pi];
+                    if (c is Label)
+                    {
+                        if (c.Tag is string) { section = (string)c.Tag; hits.Add(new SearchHit { Page = pi, Target = c, Title = section, Where = names[pi], Hay = section }); }
+                        continue;
+                    }
+                    var tile = c as PickTile;
+                    if (tile != null) { hits.Add(new SearchHit { Page = pi, Target = c, Title = tile.Title, Where = where, Hay = tile.Title + " " + tile.Sub + " " + section }); continue; }
+                    if (c is CardPanel)
+                    {
+                        string title = null, first = null;
+                        var sb = new System.Text.StringBuilder();
+                        Collect(c, sb, ref title, ref first);
+                        hits.Add(new SearchHit { Page = pi, Target = c, Title = title ?? first ?? section ?? names[pi], Where = where, Hay = sb + " " + section });
+                    }
+                }
+            }
+        }
+
+        void Collect(Control c, System.Text.StringBuilder sb, ref string title, ref string first)
+        {
+            foreach (Control k in c.Controls)
+            {
+                var l = k as Label;
+                if (l != null)
+                {
+                    sb.Append(l.Text).Append(' ');
+                    if (title == null && l.Font == fBodyBold) title = l.Text;
+                    if (first == null && l.Font == fBody) first = l.Text;
+                }
+                else if (k is Chip) sb.Append(k.Text).Append(' ');
+                else if (k is PickTile) sb.Append(((PickTile)k).Title).Append(' ');
+                Collect(k, sb, ref title, ref first);
+            }
+        }
+
+        List<SearchHit> Search(string q)
+        {
+            var found = new List<SearchHit>();
+            var words = Fold(q).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 0) return found;
+            string fq = string.Join(" ", words);
+            var top = new List<SearchHit>();
+            foreach (var h in hits)
+            {
+                string hay = Fold(h.Title + " " + h.Where + " " + h.Hay);
+                bool all = true;
+                foreach (var w in words) if (hay.IndexOf(w, StringComparison.Ordinal) < 0) { all = false; break; }
+                if (!all) continue;
+                if (Fold(h.Title).Contains(fq)) top.Add(h); else found.Add(h);   // khớp tên lên trước
+            }
+            top.AddRange(found);
+            return top;
+        }
+
+        void ShowResults(string q)
+        {
+            if (results == null) return;
+            if (q.Trim().Length == 0) { ShowPage(page); return; }
+            results.SuspendLayout();
+            var old = new List<Control>();
+            foreach (Control c in results.Controls) old.Add(c);
+            results.Controls.Clear();
+            foreach (var c in old) c.Dispose();
+            results.AutoScrollPosition = Point.Empty;
+            var found = Search(q);
+            AddLabel(results, L.T("Tìm kiếm", "Search"), fTitle, UI.Text, X0 - UI.D(2), UI.D(24));
+            AddLabel(results, found.Count == 0 ? L.T("Không thấy cài đặt nào khớp với “" + q.Trim() + "”. Thử từ khác, có dấu hay không dấu đều được.",
+                                                    "Nothing matches “" + q.Trim() + "”. Try another word.")
+                                               : L.T(found.Count + " kết quả cho “" + q.Trim() + "”. Bấm để tới chỗ đó, Enter để tới kết quả đầu.",
+                                                    found.Count + " results for “" + q.Trim() + "”. Click to jump there; Enter opens the first."),
+                fSmall, UI.Sub, X0, UI.D(62), PageW);
+            int y = UI.D(98);
+            for (int i = 0; i < found.Count && i < 60; i++)
+            {
+                var h = found[i];
+                var card = new CardPanel { Bounds = new Rectangle(X0, y, PageW, UI.D(58)), Cursor = Cursors.Hand };
+                results.Controls.Add(card);
+                var t1 = AddLabel(card, h.Title, fBodyBold, UI.Text, UI.D(20), UI.D(10), PageW - UI.D(40));
+                var t2 = AddLabel(card, h.Where, fSmall, UI.Sub, UI.D(20), UI.D(33), PageW - UI.D(40));
+                t1.AutoSize = t2.AutoSize = false; t1.Width = t2.Width = PageW - UI.D(40); t1.AutoEllipsis = t2.AutoEllipsis = true;
+                t1.Height = UI.D(22); t2.Height = UI.D(18);
+                EventHandler go = delegate { GoTo(h); };
+                card.Click += go; t1.Click += go; t2.Click += go;
+                t1.Cursor = t2.Cursor = Cursors.Hand;
+                y += UI.D(66);
+            }
+            for (int k = 0; k < pages.Length; k++) pages[k].Visible = false;
+            results.Visible = true;
+            results.BringToFront();
+            results.ResumeLayout();
+        }
+
+        public void TrySearch(string q, bool go)
+        {
+            searchBox.Text = q;
+            if (go) { var f = Search(q); if (f.Count > 0) GoTo(f[0]); }
+        }
+
+        // Mở trang có mục đó, cuộn tới và cho viền nháy sáng
+        void GoTo(SearchHit h)
+        {
+            ShowPage(h.Page);
+            var p = pages[h.Page];
+            int abs = h.Target.Top - p.AutoScrollPosition.Y;
+            p.AutoScrollPosition = new Point(0, Math.Max(0, abs - UI.D(80)));
+            var card = h.Target as CardPanel;
+            if (card == null)
+            {
+                // mục / ô chọn: nháy thẻ gần nhất ngay dưới nó
+                foreach (Control c in p.Controls)
+                    if (c is CardPanel && c.Top >= h.Target.Top && (card == null || c.Top < card.Top)) card = (CardPanel)c;
+                if (h.Target is PickTile) card = null;
+            }
+            if (flashCard != null && !flashCard.IsDisposed) { flashCard.Flash = 0; flashCard.Invalidate(); }
+            flashCard = card;
+            if (card != null) { card.Flash = 1f; card.Invalidate(); flashTimer.Start(); }
         }
 
         void SetWindowIcon()
@@ -848,20 +1409,27 @@ namespace MeoGoPhim
             var p = new Panel { BackColor = UI.Bg, AutoScroll = true };
             p.HandleCreated += delegate { try { SetWindowTheme(p.Handle, ScrollTheme, null); } catch { } }; // thanh cuộn theo giao diện
             AddLabel(p, title, fTitle, UI.Text, X0 - UI.D(2), UI.D(24));
-            AddLabel(p, sub, fSmall, UI.Sub, X0, UI.D(62), PageW);
-            y = UI.D(98);
+            var subL = AddLabel(p, sub, fSmall, UI.Sub, X0, UI.D(62), PageW);
+            y = Math.Max(UI.D(98), subL.Bottom + UI.D(16));   // mô tả dài 2 dòng thì đẩy nội dung xuống
             return p;
         }
 
         void Section(Panel p, ref int y, string text, string note = null)
         {
-            AddLabel(p, text.ToUpper(L.Culture), fSmallBold, UI.Sub, X0 + UI.D(2), y);
+            AddLabel(p, text.ToUpper(L.Culture), fSmallBold, UI.Sub, X0 + UI.D(2), y).Tag = text;  // Tag: tên mục cho tìm kiếm
             y += UI.D(24);
             if (note != null)
             {
                 var l = AddLabel(p, note, fSmall, UI.Sub, X0 + UI.D(2), y, PageW);
                 y += l.Height + UI.D(10);
             }
+        }
+
+        // Tiêu đề nhỏ cho một nhóm ô chọn
+        void SubLabel(Panel p, ref int y, string text)
+        {
+            var l = AddLabel(p, text, fBodyBold, UI.Text, X0 + UI.D(2), y);
+            y += l.Height + UI.D(8);
         }
 
         // Một dòng cài đặt: tiêu đề, mô tả, control bên phải và (tuỳ chọn) control phía dưới
@@ -906,14 +1474,29 @@ namespace MeoGoPhim
             return chips;
         }
 
-        Panel ChipHolder(Color bg, string[] labels, Action<int> pick, Func<int> current)
+        // maxW > 0: tự xuống dòng khi hàng nút dài quá
+        Panel ChipHolder(Color bg, string[] labels, Action<int> pick, Func<int> current, int maxW = 0)
         {
             var holder = new Panel { BackColor = bg };
             var chips = ChipRow(holder, 0, 0, labels, pick, current);
-            var last = chips[chips.Count - 1];
-            holder.Size = new Size(last.Right + 1, last.Height + 1);
+            int w = 0, h = 0;
+            if (maxW > 0)
+            {
+                int x = 0, y = 0;
+                foreach (var c in chips)
+                {
+                    if (x > 0 && x + c.Width > maxW) { x = 0; y += c.Height + UI.D(8); }
+                    c.Location = new Point(x, y);
+                    x += c.Width + UI.D(8);
+                }
+            }
+            foreach (var c in chips) { w = Math.Max(w, c.Right + 1); h = Math.Max(h, c.Bottom + 1); }
+            holder.Size = new Size(w, h);
             return holder;
         }
+
+        // Bề rộng còn lại cho hàng nút trong FieldCard (trừ lề và cột nhãn)
+        int LineW { get { return PageW - 2 * UI.D(20) - UI.D(118); } }
 
         Toggle MakeToggle(Func<bool> get, Action<bool> set)
         {
@@ -999,6 +1582,17 @@ namespace MeoGoPhim
                 L.T("Đổi màu chú mèo, bật hiệu ứng, hoặc dùng ảnh nhân vật của riêng bạn (PNG nền trong suốt).",
                     "Recolor the cat, turn on effects, or use your own character image (a PNG with a transparent background)."), out y);
 
+            // ----- Random phối đồ -----
+            Section(p, ref y, L.T("Random phối đồ", "Random outfit"),
+                L.T("Bấm để bốc thăm một bộ mới. Không ưng thì bấm tiếp, mọi thứ vẫn chỉnh tay được ở dưới.",
+                    "Roll a new look. Don't like it? Roll again; everything can still be tweaked by hand below."));
+            FieldCard(p, ref y, new string[0], new Control[0],
+                new[] { L.T("Bốc thăm", "Roll") },
+                new Control[] {
+                    ChipHolder(UI.Card, new[] { L.T("🎲 Tất cả", "🎲 Everything"), L.T("Loại mèo", "Cat"), L.T("Phụ kiện", "Accessories"),
+                        L.T("Bàn phím & chuột", "Keyboard & mouse"), L.T("Hiệu ứng", "Effects") },
+                        delegate(int i) { cat.Randomize(i == 0 ? 15 : 1 << (i - 1)); }, delegate { return -1; }, LineW) });
+
             Section(p, ref y, L.T("Loại mèo", "Cat breed"),
                 L.T("Dùng khi chưa chọn ảnh nhân vật. Mỗi loại có màu lông, hoạ tiết, dáng tai, màu mắt riêng. Đổi màu lông hoặc sọc bên dưới sẽ tự chuyển sang Tùy chỉnh.",
                     "Used when no character image is chosen. Each breed has its own fur, pattern, ears and eye color. Changing the fur or stripe color below switches to Custom."));
@@ -1016,13 +1610,49 @@ namespace MeoGoPhim
                     MakeColor(UI.Card, delegate { return Hex(cat.CurrentCat.Stripe); }, delegate(Color c) { cat.SetCatCustom(true, c); }) },
                 new string[0], new Control[0]);
 
-            Section(p, ref y, L.T("Hiệu ứng", "Effects"), null);
-            Row(p, ref y, L.T("Bụi khi mèo chạy", "Dust when the cat runs"),
-                L.T("Mấy cụm bụi nhỏ bay sau chân khi mèo chạy tới phím bạn bấm.", "Little dust puffs behind its feet as it runs to the key you pressed."),
-                MakeToggle(delegate { return cat.Cfg.FxDust; }, delegate(bool on) { cat.SetFx(true, on); }));
-            Row(p, ref y, L.T("Lấp lánh khi gõ phím", "Sparkles when you type"),
-                L.T("Ngôi sao nhiều màu bắn lên từ phím vừa bấm (có cả khi dùng ảnh nhân vật).", "Colorful stars pop out of each key you press (also with a character image)."),
-                MakeToggle(delegate { return cat.Cfg.FxSpark; }, delegate(bool on) { cat.SetFx(false, on); }));
+            Section(p, ref y, L.T("Phụ kiện", "Accessories"),
+                L.T("Đeo thêm đồ cho mèo. Mỗi nhóm chọn một món, phối thoải mái.", "Dress up the cat. Pick one item per group and mix freely."));
+            string[][] accIds = { CatAcc.HeadIds, CatAcc.NeckIds, CatAcc.FaceIds };
+            string[] accGroups = { L.T("Trên đầu", "Head"), L.T("Ở cổ", "Neck"), L.T("Kính", "Glasses") };
+            for (int slot = 0; slot < 3; slot++)
+            {
+                int sl = slot;
+                SubLabel(p, ref y, accGroups[sl]);
+                TileGrid(p, ref y, accIds[sl],
+                    delegate(string k) { return new[] { CatAcc.Name(k), "" }; },
+                    delegate(string k)
+                    {
+                        var a = new CatAcc();
+                        if (sl == 0) a.Head = k; else if (sl == 1) a.Neck = k; else a.Face = k;
+                        var cur = cat.CurrentAcc;
+                        a.HeadCol = cur.HeadCol; a.NeckCol = cur.NeckCol; a.FaceCol = cur.FaceCol; a.Fx = cur.Fx;
+                        return MiniCat.Icon(cat.CurrentCat, UI.D(54), a, sl == 0);
+                    },
+                    UI.D(56),
+                    delegate { return sl == 0 ? cat.Cfg.AccHead : sl == 1 ? cat.Cfg.AccNeck : cat.Cfg.AccFace; },
+                    delegate(string k) { cat.SetAccessory(sl, k); });
+            }
+
+            // Màu riêng cho từng nhóm + hiệu ứng phụ kiện
+            Func<int, Func<string>> accHex = delegate(int sl)
+            {
+                return delegate
+                {
+                    var a = cat.CurrentAcc; var c = a.Col(sl);
+                    return Hex(c.IsEmpty ? CatAcc.DefaultColor(a.Id(sl)) : c);
+                };
+            };
+            FieldCard(p, ref y,
+                new[] { L.T("Màu đồ trên đầu", "Head item color"), L.T("Màu đồ ở cổ", "Neck item color"), L.T("Màu kính", "Glasses color") },
+                new Control[] {
+                    MakeColor(UI.Card, accHex(0), delegate(Color c) { cat.SetAccessoryColor(0, c); }),
+                    MakeColor(UI.Card, accHex(1), delegate(Color c) { cat.SetAccessoryColor(1, c); }),
+                    MakeColor(UI.Card, accHex(2), delegate(Color c) { cat.SetAccessoryColor(2, c); }) },
+                new[] { L.T("Về màu gốc", "Reset color") },
+                new Control[] {
+                    ChipHolder(UI.Card, new[] { L.T("Đồ trên đầu", "Head"), L.T("Đồ ở cổ", "Neck"), L.T("Kính", "Glasses"), L.T("Tất cả", "All") },
+                        delegate(int i) { if (i == 3) for (int s = 0; s < 3; s++) cat.SetAccessoryColor(s, Color.Empty); else cat.SetAccessoryColor(i, Color.Empty); },
+                        delegate { return -1; }, LineW) });
 
             var name = new TextBox { Font = fBody, BackColor = UI.Field, ForeColor = UI.Text, BorderStyle = BorderStyle.FixedSingle, Width = UI.D(220), MaxLength = 24 };
             name.TextChanged += delegate { cat.SetPetName(name.Text); };
@@ -1098,6 +1728,36 @@ namespace MeoGoPhim
                 holder, chips, chips.Height + UI.D(16));
         }
 
+        // Nút chọn gói âm thanh + tên gói đang dùng
+        Panel PackRow(Chip btn)
+        {
+            var holder = new Panel { BackColor = UI.Card };
+            btn.Location = new Point(0, 0);
+            btn.Click += delegate { PickPack(); };
+            holder.Controls.Add(btn);
+            var name = AddLabel(holder, "", fSmall, UI.Sub, btn.Right + UI.D(12), 0, LineW - btn.Width - UI.D(14));
+            name.Top = (btn.Height - name.Height) / 2;
+            syncers.Add(delegate { name.Text = KeySound.PackName != "" ? KeySound.PackName : L.T("(chưa có)", "(none)"); });
+            holder.Size = new Size(LineW, btn.Height + 1);
+            return holder;
+        }
+
+        void PickPack()
+        {
+            using (var d = new OpenFileDialog
+            {
+                Title = L.T("Chọn config.json của gói Mechvibes, hoặc một file .wav", "Pick a Mechvibes pack's config.json, or a .wav file"),
+                Filter = L.T("Gói âm thanh", "Sound pack") + " (config.json, *.wav)|config.json;*.wav",
+                CheckFileExists = true
+            })
+            {
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                string path = d.FileName.EndsWith("config.json", StringComparison.OrdinalIgnoreCase) ? System.IO.Path.GetDirectoryName(d.FileName) : d.FileName;
+                string err = cat.SetKeyPack(path);
+                if (err != null) MessageBox.Show(this, err, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
         void PickPng(int slot)
         {
             using (var d = new OpenFileDialog
@@ -1155,21 +1815,45 @@ namespace MeoGoPhim
             var cfg = cat.Cfg;
             Func<bool> isCustom = delegate { return cfg.KbStyleId == "custom"; };
             FieldCard(p, ref y,
-                new[] { L.T("Thân bàn phím", "Keyboard body"), L.T("Phím", "Keycaps"), L.T("Phím điểm nhấn", "Accent keys"), L.T("Đèn khi bấm", "Press light"), L.T("Chuột", "Mouse") },
+                new[] { L.T("Thân bàn phím", "Keyboard body"), L.T("Phím", "Keycaps"), L.T("Phím điểm nhấn", "Accent keys"), L.T("Đèn khi bấm", "Press light") },
                 new Control[] {
                     MakeColor(UI.Card, delegate { return cfg.KBody; }, delegate(Color c) { cat.SetCustomColor("k_body", c); }),
                     MakeColor(UI.Card, delegate { return cfg.KCap; }, delegate(Color c) { cat.SetCustomColor("k_cap", c); }),
                     MakeColor(UI.Card, delegate { return cfg.KAccent; }, delegate(Color c) { cat.SetCustomColor("k_accent", c); }),
-                    MakeColor(UI.Card, delegate { return cfg.KPress; }, delegate(Color c) { cat.SetCustomColor("k_press", c); }),
-                    MakeColor(UI.Card, delegate { return cfg.KMouse; }, delegate(Color c) { cat.SetCustomColor("k_mouse", c); }) },
-                new[] { L.T("Đèn nền", "Underglow"), L.T("Chất liệu", "Material"), L.T("Kiểu chuột", "Mouse shape") },
+                    MakeColor(UI.Card, delegate { return cfg.KPress; }, delegate(Color c) { cat.SetCustomColor("k_press", c); }) },
+                new[] { L.T("Đèn nền", "Underglow"), L.T("Chất liệu", "Material") },
                 new Control[] {
                     ChipHolder(UI.Card, new[] { L.T("Không", "None"), L.T("RGB cầu vồng", "RGB rainbow"), L.T("Neon 2 màu", "Two-tone neon") },
                         delegate(int i) { cat.SetCustomInt("k_glow", i); }, delegate { return isCustom() ? cfg.KGlow : -1; }),
                     ChipHolder(UI.Card, new[] { L.T("Trơn", "Plain"), L.T("Gỗ", "Wood"), L.T("Trong suốt", "Clear"), L.T("Nhôm", "Aluminum") },
-                        delegate(int i) { cat.SetCustomInt("k_texture", i); }, delegate { return isCustom() ? cfg.KTexture : -1; }),
-                    ChipHolder(UI.Card, new[] { L.T("Cổ điển", "Classic"), L.T("Công thái học", "Ergonomic"), L.T("Esports", "Esports") },
-                        delegate(int i) { cat.SetCustomInt("k_mouseshape", i); }, delegate { return isCustom() ? cfg.KMouseShape : -1; }) });
+                        delegate(int i) { cat.SetCustomInt("k_texture", i); }, delegate { return isCustom() ? cfg.KTexture : -1; }) });
+
+            // ----- Góc nghiêng -----
+            Section(p, ref y, L.T("Góc đặt", "Angle"),
+                L.T("Xoay nghiêng cả bàn phím sang trái hoặc phải (mèo nằm theo).", "Tilt the whole keyboard left or right (the cat tilts with it)."));
+            int[] tilts = { -20, -10, -5, 0, 5, 10, 20 };
+            FieldCard(p, ref y, new string[0], new Control[0],
+                new[] { L.T("Nghiêng", "Tilt") },
+                new Control[] {
+                    ChipHolder(UI.Card, new[] { L.T("Trái 20°", "Left 20°"), L.T("Trái 10°", "Left 10°"), L.T("Trái 5°", "Left 5°"), L.T("Thẳng", "Level"), L.T("Phải 5°", "Right 5°"), L.T("Phải 10°", "Right 10°"), L.T("Phải 20°", "Right 20°") },
+                        delegate(int i) { cat.SetKbTilt(tilts[i]); }, delegate { return Array.IndexOf(tilts, cfg.KbTilt); }, LineW) });
+            // ----- Chuột -----
+            Section(p, ref y, L.T("Chuột", "Mouse"),
+                L.T("Chuột riêng, dùng với mọi mẫu bàn phím. Chọn \"Theo mẫu\" để dùng chuột của mẫu đang chọn.",
+                    "Your own mouse, used with any keyboard style. Pick \"From style\" to use the style's mouse."));
+            FieldCard(p, ref y,
+                new[] { L.T("Màu chuột", "Mouse color") },
+                new Control[] { MakeColor(UI.Card, delegate { return Hex(cat.CurrentKb.MouseCol); }, delegate(Color c) { cat.SetMouseColor(c); }) },
+                new[] { L.T("Kiểu chuột", "Shape"), L.T("Đèn chuột", "Mouse light"), L.T("Dây", "Cable"), L.T("Màu", "Color") },
+                new Control[] {
+                    ChipHolder(UI.Card, new[] { L.T("Theo mẫu", "From style"), L.T("Cổ điển", "Classic"), L.T("Công thái học", "Ergonomic"), L.T("Esports", "Esports"), L.T("Tai mèo", "Cat ears"), L.T("Tròn", "Round") },
+                        delegate(int i) { cat.SetMouseInt("shape", i - 1); }, delegate { return cfg.MShape + 1; }, LineW),
+                    ChipHolder(UI.Card, new[] { L.T("Không", "None"), L.T("RGB cầu vồng", "RGB rainbow"), L.T("Màu đèn phím", "Key light color") },
+                        delegate(int i) { cat.SetMouseInt("light", i); }, delegate { return cfg.MLight; }, LineW),
+                    ChipHolder(UI.Card, new[] { L.T("Có dây", "Wired"), L.T("Không dây", "Wireless") },
+                        delegate(int i) { cat.SetMouseInt("wire", i == 0 ? 1 : 0); }, delegate { return cfg.MWire ? 0 : 1; }, LineW),
+                    ChipHolder(UI.Card, new[] { L.T("Theo mẫu", "From style") },
+                        delegate(int i) { cat.SetMouseColor(Color.Empty); }, delegate { return cfg.MCol == "" ? 0 : -1; }, LineW) });
             AddSpacer(p, y);
             return p;
         }
@@ -1221,6 +1905,119 @@ namespace MeoGoPhim
                 delegate(int i) { cat.SetLanguage(i == 0 ? "vi" : "en"); }, delegate { return L.En ? 1 : 0; });
             Row(p, ref y, L.T("Ngôn ngữ · Language", "Language · Ngôn ngữ"),
                 L.T("Ngôn ngữ của menu, thông báo và cửa sổ này.", "Language of the menu, notifications and this window."), lang);
+
+            // ----- Tiếng gõ phím -----
+            Section(p, ref y, L.T("Tiếng gõ phím", "Key sounds"),
+                L.T("Tiếng bấm phím tự tạo theo kiểu switch, hoặc gói âm thanh của bạn (thư mục kiểu Mechvibes có config.json, hoặc file .wav).",
+                    "Synthesized switch sounds, or your own pack (a Mechvibes-style folder with config.json, or .wav files)."));
+            Row(p, ref y, L.T("Âm thanh", "Sound"),
+                L.T("Tiếng gõ phím và tiếng \"ting\" khi đạt mốc combo.", "Key sounds and the \"ding\" at combo milestones."),
+                MakeToggle(delegate { return cat.Cfg.Sound; }, delegate(bool on) { cat.SetSound(on); }));
+            var vol = new Slider { Font = fBody };
+            vol.Changed += delegate { cat.SetVolume(vol.Value, false); };
+            vol.Committed += delegate { cat.SetVolume(vol.Value, true); };
+            syncers.Add(delegate { vol.Value = cat.Cfg.Volume; vol.Enabled = cat.Cfg.Sound; });
+            Row(p, ref y, L.T("Âm lượng", "Volume"),
+                L.T("Kéo từ 0 đến 100. Thả tay ra sẽ nghe thử.", "Drag from 0 to 100. Release to hear a sample."), vol);
+            var sndNames = new string[KeySound.Ids.Length];
+            for (int i = 0; i < sndNames.Length; i++) sndNames[i] = KeySound.Name(KeySound.Ids[i]);
+            var packBtn = new Chip(L.T("Chọn gói âm thanh…", "Choose a sound pack…"), fBody);
+            FieldCard(p, ref y, new string[0], new Control[0],
+                new[] { L.T("Kiểu tiếng", "Sound"), L.T("Gói của bạn", "Your pack") },
+                new Control[] {
+                    ChipHolder(UI.Card, sndNames, delegate(int i)
+                        {
+                            if (KeySound.Ids[i] == "pack" && cat.Cfg.KeyPack == "") { PickPack(); return; }
+                            cat.SetKeySound(KeySound.Ids[i]);
+                        },
+                        delegate { return Array.IndexOf(KeySound.Ids, cat.Cfg.Sound ? cat.Cfg.KeySnd : ""); }, LineW),
+                    PackRow(packBtn) });
+
+            AddSpacer(p, y);
+            return p;
+        }
+
+        // ---------- Trang: Hiệu ứng (gom mọi hiệu ứng về một chỗ) ----------
+        Panel BuildEffects()
+        {
+            int y;
+            var p = NewPage(L.T("Hiệu ứng", "Effects"),
+                L.T("Mọi hiệu ứng ở một chỗ: khi gõ phím, đèn bàn phím, phụ kiện và mèo.", "All effects in one place: typing, keyboard lights, accessories and the cat."), out y);
+            var cfg = cat.Cfg;
+
+            // ----- Khi gõ phím -----
+            Section(p, ref y, L.T("Khi gõ phím", "When you type"),
+                L.T("Thứ bắn lên từ phím vừa bấm. Bấm chọn là thấy thử ngay.", "What pops out of each key you press. Each click shows a preview."));
+            Row(p, ref y, L.T("Bật hiệu ứng khi gõ", "Typing effects on"),
+                L.T("Có cả khi dùng ảnh nhân vật.", "Also works with a character image."),
+                MakeToggle(delegate { return cfg.FxSpark; }, delegate(bool on) { cat.SetFx(false, on); }));
+            var tfNames = new string[CatForm.TypeFxIds.Length];
+            for (int i = 0; i < tfNames.Length; i++) tfNames[i] = CatForm.TypeFxName(CatForm.TypeFxIds[i]);
+            FieldCard(p, ref y,
+                new[] { L.T("Màu riêng", "Own color") },
+                new Control[] { MakeColor(UI.Card, delegate { return cfg.TypeFxCol == "" ? "FFD84A" : cfg.TypeFxCol; }, delegate(Color c) { cat.SetTypeFxColor(c); }) },
+                new[] { L.T("Kiểu", "Kind"), L.T("Màu", "Color"), L.T("Số lượng", "Amount"), L.T("Cỡ", "Size") },
+                new Control[] {
+                    ChipHolder(UI.Card, tfNames, delegate(int i) { cat.SetTypeFx(CatForm.TypeFxIds[i]); },
+                        delegate { return Array.IndexOf(CatForm.TypeFxIds, cfg.TypeFx); }, LineW),
+                    ChipHolder(UI.Card, new[] { L.T("Nhiều màu", "Rainbow"), L.T("Màu riêng", "Own color") },
+                        delegate(int i) { cat.SetTypeFxColor(i == 0 ? Color.Empty : Gfx.C(cfg.TypeFxCol == "" ? "FFD84A" : cfg.TypeFxCol)); },
+                        delegate { return cfg.TypeFxCol == "" ? 0 : 1; }, LineW),
+                    ChipHolder(UI.Card, new[] { L.T("Ít", "Few"), L.T("Vừa", "Some"), L.T("Nhiều", "Lots") },
+                        delegate(int i) { cat.SetTypeFxInt(false, i); }, delegate { return cfg.TypeFxAmt; }, LineW),
+                    ChipHolder(UI.Card, new[] { L.T("Nhỏ", "Small"), L.T("Vừa", "Medium"), L.T("To", "Large") },
+                        delegate(int i) { cat.SetTypeFxInt(true, i); }, delegate { return cfg.TypeFxSize; }, LineW) });
+
+            // ----- Đèn bàn phím -----
+            Section(p, ref y, L.T("Đèn bàn phím", "Keyboard lights"),
+                L.T("Hiệu ứng đèn chạy trên phím. Màu \"Theo bàn phím\" dùng màu đèn bấm (hoặc cầu vồng với bàn phím RGB).",
+                    "Light effects on the keys. \"From keyboard\" uses the press light color (or rainbow on RGB keyboards)."));
+            var kbFxNames = new string[Desk.FxIds.Length];
+            for (int i = 0; i < kbFxNames.Length; i++) kbFxNames[i] = Desk.FxName(Desk.FxIds[i]);
+            FieldCard(p, ref y,
+                new[] { L.T("Màu riêng", "Own color") },
+                new Control[] { MakeColor(UI.Card, delegate { return cfg.KbFxCol == "" ? Hex(cat.CurrentKb.Press) : cfg.KbFxCol; }, delegate(Color c) { cat.SetKbFxColor(c); }) },
+                new[] { L.T("Hiệu ứng", "Effect"), L.T("Màu", "Color") },
+                new Control[] {
+                    ChipHolder(UI.Card, kbFxNames, delegate(int i) { cat.SetKbFx(Desk.FxIds[i]); },
+                        delegate { return Array.IndexOf(Desk.FxIds, cfg.KbFx); }, LineW),
+                    ChipHolder(UI.Card, new[] { L.T("Theo bàn phím", "From keyboard"), L.T("Cầu vồng", "Rainbow"), L.T("Màu riêng", "Own color") },
+                        delegate(int i) { cat.SetKbFxColor(i == 0 ? Color.Empty : i == 1 ? Color.Transparent : Gfx.C(cfg.KbFxCol.Length == 6 ? cfg.KbFxCol : Hex(cat.CurrentKb.Press))); },
+                        delegate { return cfg.KbFxCol == "" ? 0 : cfg.KbFxCol == "rainbow" ? 1 : 2; }, LineW) });
+
+            // ----- Phụ kiện -----
+            Section(p, ref y, L.T("Phụ kiện", "Accessories"),
+                L.T("Hiệu ứng cho đồ mèo đang đeo (chọn đồ ở trang Nhân vật).", "Effects for what the cat is wearing (pick items on the Character page)."));
+            var accFx = new string[CatAcc.FxIds.Length];
+            for (int i = 0; i < accFx.Length; i++) accFx[i] = CatAcc.FxName(CatAcc.FxIds[i]);
+            FieldCard(p, ref y, new string[0], new Control[0],
+                new[] { L.T("Hiệu ứng", "Effect") },
+                new Control[] {
+                    ChipHolder(UI.Card, accFx, delegate(int i) { cat.SetAccessoryFx(CatAcc.FxIds[i]); },
+                        delegate { return Array.IndexOf(CatAcc.FxIds, cfg.AccFx); }, LineW) });
+
+            // ----- Combo -----
+            Section(p, ref y, L.T("Combo", "Combo"),
+                L.T("Đếm số phím gõ liên tục (nghỉ quá 1,3 giây là về 0). Mốc 10, 25, 50, 100… thì bàn phím loé sáng và mèo phấn khích.",
+                    "Counts keys typed in a row (a pause over 1.3 s resets it). At 10, 25, 50, 100… the keyboard flashes and the cat gets excited."));
+            Row(p, ref y, L.T("Hiện combo", "Show combo"),
+                L.T("Chữ \"Combo ×N\" kèm thanh thời gian giữ combo, đặt ở chỗ bạn chọn bên dưới. Bật tắt nhanh trong menu chuột phải.", "\"Combo ×N\" with a bar showing time left, placed where you pick below. Also in the right-click menu."),
+                MakeToggle(delegate { return cfg.Combo; }, delegate(bool on) { cat.SetCombo(false, on); }));
+            Row(p, ref y, L.T("Tiếng \"ting\" khi đạt mốc", "\"Ding\" at milestones"),
+                L.T("Cần bật Âm thanh ở trang Gõ phím.", "Needs Sound on (Typing page)."),
+                MakeToggle(delegate { return cfg.ComboSnd; }, delegate(bool on) { cat.SetCombo(true, on); }));
+            var posNames = new string[CatForm.ComboPosIds.Length];
+            for (int i = 0; i < posNames.Length; i++) posNames[i] = CatForm.ComboPosName(CatForm.ComboPosIds[i]);
+            FieldCard(p, ref y, new string[0], new Control[0],
+                new[] { L.T("Vị trí", "Position") },
+                new Control[] { ChipHolder(UI.Card, posNames, delegate(int i) { cat.SetComboPos(CatForm.ComboPosIds[i]); },
+                    delegate { return Array.IndexOf(CatForm.ComboPosIds, cfg.ComboPos); }, LineW) });
+
+            // ----- Mèo -----
+            Section(p, ref y, L.T("Mèo", "Cat"), null);
+            Row(p, ref y, L.T("Bụi khi mèo chạy", "Dust when the cat runs"),
+                L.T("Mấy cụm bụi nhỏ bay sau chân khi mèo chạy tới phím bạn bấm.", "Little dust puffs behind its feet as it runs to the key you pressed."),
+                MakeToggle(delegate { return cfg.FxDust; }, delegate(bool on) { cat.SetFx(true, on); }));
             AddSpacer(p, y);
             return p;
         }
@@ -1255,15 +2052,10 @@ namespace MeoGoPhim
                 L.T("Không kéo hay bấm được vào nhân vật nữa; chuột bấm xuống cửa sổ bên dưới. Mở khoá ở đây hoặc chuột phải biểu tượng dưới khay.",
                     "You can't drag or click the character; clicks go to the window below. Unlock here or by right-clicking the tray icon."),
                 MakeToggle(delegate { return cat.Cfg.ClickThrough; }, delegate(bool on) { cat.SetClickThrough(on); }));
-            Row(p, ref y, L.T("Âm thanh", "Sound"),
-                L.T("Tiếng rừ rừ khi bạn vuốt mèo.", "A purr when you pet the cat."),
-                MakeToggle(delegate { return cat.Cfg.Sound; }, delegate(bool on) { cat.SetSound(on); }));
-            var vol = new Slider { Font = fBody };
-            vol.Changed += delegate { cat.SetVolume(vol.Value, false); };
-            vol.Committed += delegate { cat.SetVolume(vol.Value, true); };
-            syncers.Add(delegate { vol.Value = cat.Cfg.Volume; vol.Enabled = cat.Cfg.Sound; });
-            Row(p, ref y, L.T("Âm lượng", "Volume"),
-                L.T("Kéo từ 0 đến 100. Thả tay ra sẽ nghe thử.", "Drag from 0 to 100. Release to hear a sample."), vol);
+            Row(p, ref y, L.T("Tự khoá khi chơi game / xem phim toàn màn hình", "Auto-lock over full-screen games / videos"),
+                L.T("Khi một cửa sổ toàn màn hình đang mở trên cùng màn hình với mèo, chuột tự bấm xuyên qua mèo để không mở nhầm menu hay kéo nhầm. Thoát toàn màn hình là bấm được lại.",
+                    "While a full-screen window is open on the cat's display, clicks pass through the cat so you can't open its menu or drag it by mistake. Leave full screen to use it again."),
+                MakeToggle(delegate { return cat.Cfg.AutoLock; }, delegate(bool on) { cat.SetAutoLock(on); }));
             var screens = cat.ScreenNames();
             if (screens.Length > 1)
                 Row(p, ref y, L.T("Màn hình", "Display"),
@@ -1279,6 +2071,11 @@ namespace MeoGoPhim
                 L.T("Cần khi chơi game chạy quyền Admin, nếu không app không nghe được phím trong game. ", "Needed for games that run as Admin, otherwise the app can't hear keys in them. ") + state,
                 MakeToggle(delegate { return cat.AdminOn; }, delegate(bool on) { cat.SetAdmin(on); }));
 
+            var again = new Chip(L.T("Mở lại", "Open"), fBody);
+            again.Click += delegate { cat.OpenWelcome(); };
+            Row(p, ref y, L.T("Màn hình chào mừng", "Welcome screen"),
+                L.T("Các bước chỉnh nhanh lúc mới cài: chọn mèo, bàn phím, âm thanh, hiệu ứng.", "The quick setup shown after install: cat, keyboard, sound, effects."), again);
+
             // quyền riêng tư + thư mục dữ liệu
             var openDir = new Chip(L.T("Mở thư mục dữ liệu", "Open data folder"), fBody);
             openDir.Click += delegate
@@ -1289,6 +2086,12 @@ namespace MeoGoPhim
                 L.T("App không ghi lại, không lưu và không gửi đi phím nào bạn gõ. App chỉ lưu tổng số lần bấm mỗi ngày, trên máy bạn.",
                     "The app never records, stores or sends the keys you type. It only keeps a daily total of key presses, on your PC."),
                 openDir);
+            var gh = new Chip("GitHub", fBody);
+            gh.Click += delegate { try { Process.Start(CatForm.RepoUrl); } catch { } };
+            Row(p, ref y, L.T("Giới thiệu", "About"),
+                L.T("Mèo Gõ Phím v" + Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + ", do " + CatForm.Author + " làm. Mã nguồn mở (giấy phép MIT) trên GitHub; dùng lại thì nhớ ghi nguồn nhé.",
+                    "Typing Cat v" + Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + ", made by " + CatForm.Author + ". Open source (MIT license) on GitHub; please credit the author if you reuse it."),
+                gh);
             AddSpacer(p, y);
             return p;
         }
