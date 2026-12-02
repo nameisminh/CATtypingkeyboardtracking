@@ -23,14 +23,19 @@ Requires Windows 10 or 11 (.NET Framework 4.x, already built into Windows).
 
 ### Features
 
-- **Characters:** cat, puppy, bunny, bear, panda, fox, or **your own PNG image** (for example an anime character). The image can have a second "typing" pose and two little tapping hands.
-- **20 keyboard + mouse styles** inspired by popular 2026 looks: minimal white, office black, retro, gaming RGB, milk pink, matcha, navy & gold, lavender, walnut wood, silver aluminum, clear ice, cyberpunk, milk tea, pink & black, ocean, mint chocolate, sakura, low profile, sunset, samurai.
-- **Custom colors:** type a hex code (e.g. `#F2A65A`) or pick from a color dialog for fur, eyes, paws, pattern, keyboard body, keycaps, accent keys, press light and mouse. Choose underglow (RGB / two-tone neon), material (wood / clear / aluminum) and mouse shape.
-- **Animations:** the paw on the matching side presses the key you hit, the key lights up and its name floats up (display time adjustable, 0.3–10 s). Eyes follow the cursor, the pet blinks, wags its tail, falls asleep after 45 s, and shows hearts and its name when clicked.
+- **The cat:** 7 color presets (orange, tabby, black, white, grey, calico, tuxedo) or your own colors for fur, chest, eyes, inner ears and pattern (plain / tabby / calico). Or use **your own PNG image** instead (for example an anime character), with an optional "typing" pose and two little tapping hands.
+- **Keyboards:** 6 layouts (60%, 65%, 98, 108, 108 with a clock screen and knob, Mac) and 22 styles, or mix your own body, keycap, accent, press-light and mouse colors with underglow, material and mouse shape.
+- **Typing:** the paw presses the key you hit, the key lights up and its name pops up in a little keycap (0.3–10 s). Vietnamese input methods (Unikey, EVKey) show the real accented letter.
+- **Mouse:** the left paw grabs the mouse while you move it and lets go when you stop; left / middle / right clicks light up in their own colors.
+- **Moods:** eyes follow the cursor; happy when petted (with a purr), angry when clicked too much, dozy when idle, and it **lies down to sleep** when you're away, lock the screen or the PC sleeps. Stroke it with the mouse and it lies down purring. Double-click to lie down / get up.
+- **Privacy:** when you type in a password field the cat covers its eyes and no key names are shown.
+- **Window:** size 30–300% (Ctrl + scroll over the cat), opacity, click-through lock, pin to a display, always on top, start with Windows.
+- **Settings window** with a live preview of the cat, **dark / light / follow Windows** theme, sliders with number boxes, and a quick right-click menu with sliders for size and volume.
 - **Typing statistics:** keys typed per day, with a 7/30/90-day chart and a day-by-day table.
-- **Settings window** with a dark UI; every change applies and saves instantly. Right-click menu and tray icon for quick changes.
 - **English / Vietnamese** interface.
 - **Games:** "Run as Admin" option so the pet can hear keys in games that run as administrator (Windows blocks this otherwise). Use Borderless/Windowed mode so the pet stays visible.
+
+![Settings](docs/images/settings.png)
 
 ![Keyboard styles](docs/images/keyboards.png)
 
@@ -59,7 +64,7 @@ Uses the `csc.exe` that ships with Windows; no Visual Studio or SDK needed.
 |---|---|
 | `src/MeoGoPhim.cs` | Main window, animation, hooks, menu, settings and history |
 | `src/SettingsForm.cs` | Settings window and statistics page |
-| `src/Looks.cs` | Character drawing, the 20 keyboard/mouse styles, PNG loading |
+| `src/Looks.cs` | Cat drawing and colors, keyboard layouts, the 22 keyboard/mouse styles, PNG loading |
 | `docs/TONG-QUAN.md` | Development notes (Vietnamese) |
 
 ### License and content
@@ -84,12 +89,15 @@ Cần Windows 10 hoặc 11 (.NET Framework 4.x, có sẵn trong Windows).
 
 ### Tính năng
 
-- **Nhân vật:** mèo, cún, thỏ, gấu, gấu trúc, cáo, hoặc **ảnh PNG của bạn** (ví dụ nhân vật anime). Ảnh có thể kèm một tư thế "đang gõ" và hai bàn tay nhỏ gõ phím.
-- **20 mẫu bàn phím + chuột** theo các phong cách được ưa chuộng năm 2026: trắng tối giản, đen văn phòng, retro, gaming RGB, hồng sữa, matcha, navy & vàng, oải hương, gỗ óc chó, nhôm bạc, trong suốt, cyberpunk, trà sữa, hồng & đen, đại dương, bạc hà sô-cô-la, hoa anh đào, mỏng nhẹ, hoàng hôn, samurai.
-- **Tự chọn màu:** gõ mã hex (ví dụ `#F2A65A`) hoặc chọn trong bảng màu cho lông, mắt, bàn chân, hoa văn, thân bàn phím, phím, phím điểm nhấn, đèn khi bấm và chuột. Chọn đèn nền (RGB / neon 2 màu), chất liệu (gỗ / trong suốt / nhôm) và kiểu chuột.
-- **Hoạt ảnh:** tay bên tương ứng bấm đúng phím bạn gõ, phím sáng lên và tên phím bay lên (chỉnh thời gian hiện từ 0,3 đến 10 giây). Mắt nhìn theo con trỏ, chớp mắt, vẫy đuôi, ngủ sau 45 giây không gõ, thả tim và hiện tên khi được bấm vào.
+- **Mèo:** 7 mẫu màu (cam, mướp, mun, trắng, xám, tam thể, tuxedo) hoặc tự chọn màu lông, yếm, mắt, tai trong và hoạ tiết (trơn / sọc mướp / tam thể). Hoặc dùng **ảnh PNG của bạn** thay cho mèo (ví dụ nhân vật anime), có thể kèm tư thế "đang gõ" và hai bàn tay nhỏ.
+- **Bàn phím:** 6 bố cục (60%, 65%, 98, 108, 108 có màn hình đồng hồ và núm xoay, Mac) và 22 mẫu, hoặc tự phối màu thân, phím, phím điểm nhấn, đèn khi bấm, chuột cùng đèn nền, chất liệu, kiểu chuột.
+- **Gõ phím:** tay bấm đúng phím bạn gõ, phím sáng lên, tên phím hiện trong một ô keycap nhỏ (0,3–10 giây). Gõ tiếng Việt bằng Unikey, EVKey hiện đúng chữ có dấu.
+- **Chuột:** tay trái cầm chuột khi bạn di chuột và buông ra khi ngừng; nút trái / giữa / phải sáng mỗi nút một màu.
+- **Cảm xúc:** mắt nhìn theo con trỏ; vuốt thì vui và kêu rừ rừ, bấm dồn dập thì giận, để lâu thì lim dim, và **nằm ra ngủ** khi bạn không dùng máy, khoá màn hình hay máy ngủ. Rê chuột vuốt lông thì mèo nằm ra rừ rừ. Nháy đúp để nằm / dậy.
+- **Riêng tư:** gõ vào ô mật khẩu thì mèo che mắt, không hiện tên phím.
+- **Cửa sổ:** kích thước 30–300% (giữ Ctrl + lăn chuột trên mèo), độ đậm, khoá click xuyên qua, ghim theo màn hình, luôn trên cùng, khởi động cùng Windows.
+- **Cửa sổ Cài đặt** có khung xem trước mèo trực tiếp, giao diện **tối / sáng / theo Windows**, thanh trượt kèm ô nhập số; menu chuột phải có sẵn thanh trượt kích thước và âm lượng.
 - **Thống kê:** số phím gõ mỗi ngày, có biểu đồ 7/30/90 ngày và bảng chi tiết từng ngày.
-- **Cửa sổ Cài đặt** giao diện tối; mọi thay đổi áp dụng và lưu ngay. Vẫn có menu chuột phải và biểu tượng dưới khay để chỉnh nhanh.
 - **Giao diện tiếng Việt / tiếng Anh.**
 - **Chơi game:** tuỳ chọn "Chạy với quyền Admin" để nhân vật nghe được phím trong game chạy quyền Admin (nếu không Windows sẽ chặn). Để game ở chế độ Borderless/Windowed thì nhân vật mới hiện trên game.
 
