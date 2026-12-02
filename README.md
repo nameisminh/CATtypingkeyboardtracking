@@ -31,7 +31,7 @@ Requires Windows 10 or 11 (.NET Framework 4.x, already built into Windows).
 - **Mouse:** the left paw grabs the mouse while you move it and lets go when you stop; left / middle / right clicks light up in their own colors.
 - **22 expressions:** eyes follow the cursor; happy when petted, shy when petted for a long time, angry when clicked too much, star eyes and a little ♪ when you type fast, sweating when you keep deleting or press Ctrl+Z, proud on Ctrl+S, a wink on Ctrl+C / Ctrl+V, startled when woken up or on Esc, dizzy when you shake the mouse, curious and then heart eyes when the cursor rests on its head, sad when it can't hear keys, and sleepy / asleep when idle (sooner late at night), yawning when drowsy. Laughs when you type "haha", "hihi", "lol"…, cries on "huhu" or a long run of deletes, looks cool and then focused during long combos.
 - **Privacy:** when you type in a password field the cat **covers its eyes with its tail** and no key names are shown.
-- **Key sounds:** 7 built-in switch sounds (clicky, tactile, linear, thock, typewriter, bubble, laptop) or load your own **Mechvibes-style pack** (`config.json` + `.wav`).
+- **Key sounds:** 7 built-in switch sounds (clicky, tactile, linear, thock, typewriter, bubble, laptop) with press and release sounds, or load a **Mechvibes sound pack** (old and new `config.json` formats; `.ogg`, `.wav`, `.mp3`; the Ogg Vorbis decoder is built in).
 - **Combo:** counts keys typed in a row; at 10, 25, 50, 100… the keyboard flashes, a "ding" plays and the cat cheers. Pick where the counter shows, or turn it off from the right-click menu.
 - **Effects:** typing effects (stars, hearts, bubbles, confetti, snow, notes) with color, amount and size; keyboard light effects (afterglow, ripple, bounce, wave, breathing, rain) with their own color or rainbow; accessories (hats, scarves, glasses…) with colors and effects; keyboard tilt; mouse shape, color, light and cable; "Random outfit".
 - **Welcome screen:** on first launch, a 5-step setup to pick the cat, keyboard, sounds and effects before you start.
@@ -70,7 +70,8 @@ Uses the `csc.exe` that ships with Windows; no Visual Studio or SDK needed.
 |---|---|
 | `src/MeoGoPhim.cs` | Main window, animation, hooks, menu, settings and history |
 | `src/SettingsForm.cs` | Settings window, welcome screen, search and statistics page |
-| `src/Audio.cs` | Key sounds (synthesized + Mechvibes-style packs) |
+| `src/Audio.cs` | Key sounds (synthesized + Mechvibes packs) |
+| `src/Vorbis.cs` | Built-in Ogg Vorbis decoder for `.ogg` sound packs |
 | `src/Looks.cs` | Cat drawing and colors, keyboard layouts, the 22 keyboard/mouse styles, PNG loading |
 | `docs/TONG-QUAN.md` | Development notes (Vietnamese) |
 
@@ -102,7 +103,7 @@ Cần Windows 10 hoặc 11 (.NET Framework 4.x, có sẵn trong Windows).
 - **Chuột:** tay trái cầm chuột khi bạn di chuột và buông ra khi ngừng; nút trái / giữa / phải sáng mỗi nút một màu.
 - **22 biểu cảm:** mắt nhìn theo con trỏ; vuốt thì vui, vuốt lâu thì ngại, bấm dồn dập thì giận, gõ nhanh thì mắt sao và hát ♪, xoá liên tục hay Ctrl+Z thì toát mồ hôi, Ctrl+S thì tự hào, Ctrl+C / Ctrl+V thì nháy mắt, bị đánh thức hay bấm Esc thì giật mình, lắc chuột mạnh thì chóng mặt, để chuột trên đầu thì tò mò rồi mắt trái tim, không nghe được phím thì buồn, để lâu thì lim dim, ngáp rồi ngủ (khuya thì buồn ngủ sớm hơn). Gõ "haha", "hihi", "lol"… thì cười lớn, gõ "huhu" hay xoá liên tục thì khóc, combo dài thì ngầu rồi tập trung.
 - **Riêng tư:** gõ vào ô mật khẩu thì mèo **lấy đuôi che mắt**, không hiện tên phím.
-- **Tiếng gõ phím:** 7 kiểu tiếng có sẵn (switch xanh, nâu, đỏ, thock, máy đánh chữ, bong bóng, laptop) hoặc nạp **gói âm thanh kiểu Mechvibes** (`config.json` + `.wav`).
+- **Tiếng gõ phím:** 7 kiểu tiếng có sẵn (switch xanh, nâu, đỏ, thock, máy đánh chữ, bong bóng, laptop) có cả tiếng nhấn và tiếng nhả phím, hoặc nạp **gói âm thanh Mechvibes** (config cũ lẫn mới; `.ogg`, `.wav`, `.mp3`; bộ giải mã Ogg Vorbis viết sẵn trong app).
 - **Combo:** đếm số phím gõ liên tục; mốc 10, 25, 50, 100… thì bàn phím loé sáng, kêu "ting" và mèo phấn khích. Chọn được vị trí hiện combo, bật tắt nhanh trong menu chuột phải.
 - **Hiệu ứng:** hiệu ứng khi gõ (sao, tim, bong bóng, pháo giấy, tuyết, nốt nhạc) chỉnh màu, số lượng, cỡ; đèn bàn phím (đèn lưu, gợn sóng, phím nảy, sóng màu, nhịp thở, mưa đèn) theo màu riêng hoặc cầu vồng; phụ kiện (mũ, khăn, kính…) đổi màu và có hiệu ứng; nghiêng bàn phím; tuỳ chỉnh chuột; "Random phối đồ".
 - **Màn hình chào mừng:** lần đầu mở app có 5 bước chỉnh trước mèo, bàn phím, âm thanh và hiệu ứng.

@@ -21,7 +21,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("Meo Go Phim")]
 [assembly: System.Reflection.AssemblyCompany("nameisminh")]
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 nameisminh · github.com/nameisminh/typingkeyboardtracking")]
-[assembly: System.Reflection.AssemblyVersion("2.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.2.0.0")]
 
 namespace MeoGoPhim
 {
@@ -954,7 +954,7 @@ namespace MeoGoPhim
             KeySound.Volume = cfg.Volume;
             if (!preview) return;
             cfg.Save();
-            KeySound.Play(0x41);
+            KeySound.Demo();
             NotifySettings();
         }
 
@@ -969,16 +969,16 @@ namespace MeoGoPhim
             if (id == "pack" && KeySound.PackName == "" && KeySound.LoadPack(cfg.KeyPack) != null) return;
             cfg.KeySnd = id; if (id != "") cfg.Sound = true;
             cfg.Save(); ApplySound(); NotifySettings();
-            KeySound.Play(0x41);
+            KeySound.Demo();
         }
-        // Nạp gói âm thanh (thư mục Mechvibes hoặc file .wav). Trả về lời báo lỗi, null nếu được.
+        // Nạp gói âm thanh (thư mục Mechvibes hoặc một file âm thanh). Trả về lời báo lỗi, null nếu được.
         public string SetKeyPack(string path)
         {
             string err = KeySound.LoadPack(path);
             if (err != null) { if (cfg.KeyPack != "") KeySound.LoadPack(cfg.KeyPack); return err; }
             cfg.KeyPack = path; cfg.KeySnd = "pack"; cfg.Sound = true;
             cfg.Save(); ApplySound(); NotifySettings();
-            KeySound.Play(0x41);
+            KeySound.Demo();
             return null;
         }
         public void SetCombo(bool sound, bool on) { if (sound) cfg.ComboSnd = on; else cfg.Combo = on; cfg.Save(); if (!sound && !on) combo = 0; NotifySettings(); Render(); }
@@ -1817,7 +1817,7 @@ namespace MeoGoPhim
                 {
                     if (held.Add(vk)) OnKey(vk); // bỏ qua lặp phím khi giữ
                 }
-                else if (msg == 0x101 || msg == 0x105) held.Remove(vk);
+                else if (msg == 0x101 || msg == 0x105) { if (held.Remove(vk)) KeySound.Release(vk); } // tiếng nhả phím
             }
             return Native.CallNextHookEx(kbHook, nCode, wParam, lParam);
         }

@@ -1746,8 +1746,8 @@ namespace MeoGoPhim
         {
             using (var d = new OpenFileDialog
             {
-                Title = L.T("Chọn config.json của gói Mechvibes, hoặc một file .wav", "Pick a Mechvibes pack's config.json, or a .wav file"),
-                Filter = L.T("Gói âm thanh", "Sound pack") + " (config.json, *.wav)|config.json;*.wav",
+                Title = L.T("Chọn config.json của gói Mechvibes, hoặc một file âm thanh", "Pick a Mechvibes pack's config.json, or a sound file"),
+                Filter = L.T("Gói âm thanh", "Sound pack") + " (config.json, wav, ogg, mp3…)|config.json;*.wav;*.ogg;*.mp3;*.m4a;*.flac",
                 CheckFileExists = true
             })
             {
@@ -1908,8 +1908,8 @@ namespace MeoGoPhim
 
             // ----- Tiếng gõ phím -----
             Section(p, ref y, L.T("Tiếng gõ phím", "Key sounds"),
-                L.T("Tiếng bấm phím tự tạo theo kiểu switch, hoặc gói âm thanh của bạn (thư mục kiểu Mechvibes có config.json, hoặc file .wav).",
-                    "Synthesized switch sounds, or your own pack (a Mechvibes-style folder with config.json, or .wav files)."));
+                L.T("Tiếng phím cơ có cả tiếng nhấn và tiếng nhả phím, hoặc gói âm thanh của bạn: tải gói ở mechvibes.com (giải nén ra), bấm \"Chọn gói âm thanh…\" rồi chọn file config.json. Đọc được .wav, .ogg, .mp3.",
+                    "Mechanical key sounds with both press and release, or your own pack: download one from mechvibes.com (unzip it), click \"Choose a sound pack…\" and pick its config.json. Reads .wav, .ogg and .mp3."));
             Row(p, ref y, L.T("Âm thanh", "Sound"),
                 L.T("Tiếng gõ phím và tiếng \"ting\" khi đạt mốc combo.", "Key sounds and the \"ding\" at combo milestones."),
                 MakeToggle(delegate { return cat.Cfg.Sound; }, delegate(bool on) { cat.SetSound(on); }));

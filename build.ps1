@@ -19,6 +19,6 @@ if (Test-Path $exe) {
 $wpf = Join-Path (Split-Path $csc) "WPF"
 & $csc /nologo /target:winexe /codepage:65001 /optimize+ /out:build\MeoGoPhim.exe /lib:"$wpf" `
     /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:UIAutomationClient.dll /r:UIAutomationTypes.dll /r:WindowsBase.dll /r:System.Web.Extensions.dll `
-    src\MeoGoPhim.cs src\SettingsForm.cs src\Looks.cs src\Audio.cs
+    src\MeoGoPhim.cs src\SettingsForm.cs src\Looks.cs src\Audio.cs src\Vorbis.cs
 if ($LASTEXITCODE -ne 0) { throw "Build failed." }
 Write-Host "OK -> build\MeoGoPhim.exe"
