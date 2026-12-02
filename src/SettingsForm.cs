@@ -999,9 +999,9 @@ namespace MeoGoPhim
                 L.T("Đổi màu chú mèo, bật hiệu ứng, hoặc dùng ảnh nhân vật của riêng bạn (PNG nền trong suốt).",
                     "Recolor the cat, turn on effects, or use your own character image (a PNG with a transparent background)."), out y);
 
-            Section(p, ref y, L.T("Màu mèo", "Cat color"),
-                L.T("Dùng khi chưa chọn ảnh nhân vật. Đổi màu lông hoặc sọc bên dưới sẽ tự chuyển sang Tùy chỉnh.",
-                    "Used when no character image is chosen. Changing the fur or stripe color below switches to Custom."));
+            Section(p, ref y, L.T("Loại mèo", "Cat breed"),
+                L.T("Dùng khi chưa chọn ảnh nhân vật. Mỗi loại có màu lông, hoạ tiết, dáng tai, màu mắt riêng. Đổi màu lông hoặc sọc bên dưới sẽ tự chuyển sang Tùy chỉnh.",
+                    "Used when no character image is chosen. Each breed has its own fur, pattern, ears and eye color. Changing the fur or stripe color below switches to Custom."));
             var colIds = new List<string>();
             foreach (var c in CatColors.All) colIds.Add(c.Id);
             colIds.Add("custom");

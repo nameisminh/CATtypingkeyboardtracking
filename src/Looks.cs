@@ -57,23 +57,56 @@ namespace MeoGoPhim
     // Màu của mèo: mẫu có sẵn + tuỳ chỉnh (lông, sọc)
     class CatColors
     {
+        // Hoạ tiết lông
+        public const int PatStripes = 0, PatSolid = 1, PatTabby = 2, PatCalico = 3, PatTuxedo = 4, PatPoint = 5, PatCow = 6;
+
         public string Id, Name, NameEn;
         public Color Fur, Stripe;
+        public int Pattern;              // PatStripes: 3 sọc trên đầu (mặc định)
+        public Color Patch, Patch2;      // màu đốm / yếm / mặt nạ
+        public Color Eye = Color.Empty;  // màu tròng mắt (Empty = mắt đen tròn)
+        public bool Fold, Fluffy;        // tai cụp, lông dài
+        public bool SmallEars, Lynx;     // tai nhỏ tròn (Ba Tư), chùm lông nhọn trên chóp tai (lông xù)
+        Color faceCol = Color.Empty, eyeInkCol = Color.Empty;
         public string DisplayName { get { return L.En ? NameEn : Name; } }
         public bool Dark { get { return Gfx.Lum(Fur) < 0.35f; } }
-        // nét mặt (mắt, miệng, ria): mèo lông tối thì dùng màu sáng cho dễ thấy
-        public Color Face { get { return Dark ? Gfx.C("F4E9B8") : Gfx.C("2A2626"); } }
+        static readonly Color Light = Gfx.C("F4E9B8"), InkC = Gfx.C("2A2626");
+        // nét miệng, ria: mèo lông tối thì dùng màu sáng cho dễ thấy
+        public Color Face { get { return faceCol != Color.Empty ? faceCol : Dark ? Light : InkC; } }
+        // nét mắt, lông mày (có thể khác miệng: vd mèo tuxedo mắt nằm trên lông đen, miệng trên yếm trắng)
+        public Color EyeInk { get { return eyeInkCol != Color.Empty ? eyeInkCol : Face; } }
+        public bool HeadStripes { get { return Pattern == PatStripes || Pattern == PatTabby; } }
+        public Color TailFur { get { return Pattern == PatPoint ? Patch : Fur; } }
+        public Color PawFur { get { return Pattern == PatTuxedo || (Pattern == PatTabby && Patch != Color.Empty) ? Patch :Pattern == PatPoint ? Gfx.Lerp(Fur, Patch, 0.75f) : Fur; } }
 
-        static CatColors P(string id, string vi, string en, string fur, string stripe)
-        { return new CatColors { Id = id, Name = vi, NameEn = en, Fur = Gfx.C(fur), Stripe = Gfx.C(stripe) }; }
+        static CatColors P(string id, string vi, string en, string fur, string stripe, int pat = PatStripes, string patch = null, string patch2 = null,
+            string eye = null, bool fold = false, bool fluffy = false, string face = null, string eyeInk = null)
+        {
+            return new CatColors { Id = id, Name = vi, NameEn = en, Fur = Gfx.C(fur), Stripe = Gfx.C(stripe), Pattern = pat,
+                Patch = patch != null ? Gfx.C(patch) : Color.Empty, Patch2 = patch2 != null ? Gfx.C(patch2) : Color.Empty,
+                Eye = eye != null ? Gfx.C(eye) : Color.Empty, Fold = fold, Fluffy = fluffy,
+                faceCol = face != null ? Gfx.C(face) : Color.Empty, eyeInkCol = eyeInk != null ? Gfx.C(eyeInk) : Color.Empty };
+        }
+
+        CatColors With(bool small = false, bool lynx = false) { SmallEars = small; Lynx = lynx; return this; }
 
         public static readonly CatColors[] All = {
-            P("trang", "Trắng", "White",  "FFFFFF", "A8A8AE"),
-            P("xam",   "Xám",   "Grey",   "C3C8D2", "7E8594"),
-            P("cam",   "Cam",   "Orange", "FFC690", "E58E3F"),
-            P("kem",   "Kem",   "Cream",  "F6E6CC", "CFAE80"),
-            P("den",   "Đen",   "Black",  "3B3539", "1F1B1E"),
-            P("hong",  "Hồng",  "Pink",   "FFDCE6", "F29BB5"),
+            P("trang",   "Trắng",          "White",           "FFFFFF", "A8A8AE"),
+            P("xam",     "Xám",            "Grey",            "C3C8D2", "7E8594"),
+            P("cam",     "Cam",            "Orange",          "FFC690", "E58E3F"),
+            P("kem",     "Kem",            "Cream",           "F6E6CC", "CFAE80"),
+            P("den",     "Mun mắt vàng",   "Black, gold eyes","2E292D", "17141A", PatSolid, eye: "FFCF3A", face: "F3E9E2"),
+            P("hong",    "Hồng",           "Pink",            "FFDCE6", "F29BB5"),
+            P("muop",    "Mướp",           "Tabby",           "BFB3A2", "5F554A", PatTabby),
+            P("cammuop", "Cam mướp",       "Ginger tabby",    "FFC690", "DD7529", PatTabby),
+            P("tamthe",  "Tam thể",        "Calico",          "FFFFFF", "A8A8AE", PatCalico, "F2A04E", "3B3539"),
+            P("tuxedo",  "Tuxedo",         "Tuxedo",          "2E292D", "17141A", PatTuxedo, "FFFFFF", eye: "9BD35A", face: "2A2626", eyeInk: "F3E9E2"),
+            P("xiem",    "Xiêm",           "Siamese",         "F8F0E3", "4E372C", PatPoint, "4E372C", eye: "5EB8F0", face: "F3E9E2"),
+            P("bosua",   "Bò sữa",         "Cow cat",         "FFFFFF", "2F2A2D", PatCow, "2F2A2D"),
+            P("nga",     "Xanh Nga",       "Russian Blue",    "97A3B6", "6F7A8C", PatSolid, eye: "7CCB6B"),
+            P("taicup",  "Tai cụp",        "Scottish Fold",   "D3D7DF", "8A91A0", fold: true),
+            P("batu",    "Ba Tư lông dài", "Persian",         "FFFBF5", "E3D3BE", PatSolid, fluffy: true, eye: "F0A04B").With(small: true),
+            P("mainecoon","Lông xù nâu",   "Maine Coon",      "B98E62", "6A4A30", PatTabby, "FFF6EA", fluffy: true, eye: "B8C85A").With(lynx: true),
         };
         public static CatColors Find(string id) { foreach (var c in All) if (c.Id == id) return c; return null; }
         public static CatColors Custom(string fur, string stripe) { return P("custom", "Tùy chỉnh", "Custom", fur, stripe); }
@@ -106,14 +139,18 @@ namespace MeoGoPhim
             float k = tailK * tailK * (3 - 2 * tailK);
             var p = new PointF[4];
             for (int i = 0; i < 4; i++) p[i] = new PointF(idle[i].X + (far[i].X - idle[i].X) * k, idle[i].Y + (far[i].Y - idle[i].Y) * k);
-            using (var outer = new Pen(Ink, 5.2f + 2 * Line) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-            using (var inner = new Pen(lk.Fur, 5.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            float tw = lk.Fluffy ? 8f : 5.2f; // lông dài: đuôi bông to
+            using (var outer = new Pen(Ink, tw + 2 * Line) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            using (var inner = new Pen(lk.TailFur, tw) { StartCap = LineCap.Round, EndCap = LineCap.Round })
             {
                 g.DrawBezier(outer, p[0], p[1], p[2], p[3]);
                 g.DrawBezier(inner, p[0], p[1], p[2], p[3]);
+                if (lk.Pattern == CatColors.PatTabby)
+                    using (var ring = new Pen(lk.Stripe, tw) { DashPattern = new[] { 0.55f, 0.75f } }) // khoang đuôi mướp
+                        g.DrawBezier(ring, p[0], p[1], p[2], p[3]);
             }
-            // chóp đuôi xám
-            using (var tip = new SolidBrush(lk.Stripe)) g.FillEllipse(tip, p[3].X - 2.6f, p[3].Y - 2.6f, 5.2f, 5.2f);
+            // chóp đuôi
+            using (var tip = new SolidBrush(lk.Stripe)) g.FillEllipse(tip, p[3].X - tw / 2, p[3].Y - tw / 2, tw, tw);
         }
 
         // walk: pha bước chân (đang chạy), tap: chân trước vừa gõ phím (0 → 1), cover: hai chân che mắt (ô mật khẩu)
@@ -132,31 +169,90 @@ namespace MeoGoPhim
             var hind = new RectangleF(23, -9, 13, 9);
             PointF[] earL = { Gfx.P(-33, -22), Gfx.P(-30 - earDrop * 0.9f, -42 + earDrop), Gfx.P(-18, -31) };
             PointF[] earR = { Gfx.P(-13, -32), Gfx.P(-3 + earDrop * 0.9f, -42 + earDrop), Gfx.P(1, -22) };
+            if (lk.Fold)
+            {
+                // tai cụp: tai nhỏ gập về phía trước
+                earL = new[] { Gfx.P(-33, -25), Gfx.P(-35, -34 + earDrop * 0.4f), Gfx.P(-23, -32) };
+                earR = new[] { Gfx.P(-9, -32), Gfx.P(3, -34 + earDrop * 0.4f), Gfx.P(1, -25) };
+            }
+            if (lk.SmallEars && !lk.Fold)
+            {
+                // tai nhỏ, tròn, nằm thấp (mèo Ba Tư)
+                earL = new[] { Gfx.P(-34, -21), Gfx.P(-33.5f - earDrop * 0.6f, -36.5f + earDrop * 0.6f), Gfx.P(-22, -31) };
+                earR = new[] { Gfx.P(-10, -31), Gfx.P(1.5f + earDrop * 0.6f, -36.5f + earDrop * 0.6f), Gfx.P(2, -21) };
+            }
+            var parts = new List<PointF[]> { earL, earR };
+            // lông dài: má bông xù thành từng múi tròn hai bên mặt
+            var puffs = new List<RectangleF>();
+            if (lk.Fluffy)
+                foreach (var c in new[] { Gfx.P(-39f, -18.5f), Gfx.P(-41.5f, -12f), Gfx.P(-38.5f, -5.5f) })
+                {
+                    float r = 5f;
+                    puffs.Add(new RectangleF(c.X - r, c.Y - r, 2 * r, 2 * r));
+                    puffs.Add(new RectangleF(-32 - c.X - r, c.Y - r, 2 * r, 2 * r)); // đối xứng qua giữa mặt (x = -16)
+                }
             using (var ol = new Pen(Ink, 2 * Line) { LineJoin = LineJoin.Round })
             using (var ink = new SolidBrush(Ink))
             using (var fur = new SolidBrush(lk.Fur))
             {
                 // viền chung: tô bóng đen rộng hơn cho mọi phần, rồi tô trắng đè lên
                 foreach (var e in new[] { body, head, hind }) { g.DrawEllipse(ol, e); g.FillEllipse(ink, e); }
-                foreach (var ear in new[] { earL, earR }) { g.DrawPolygon(ol, ear); g.FillPolygon(ink, ear); }
+                foreach (var e in puffs) { g.DrawEllipse(ol, e); g.FillEllipse(ink, e); }
+                foreach (var pt in parts) { g.DrawPolygon(ol, pt); g.FillPolygon(ink, pt); }
+                if (lk.Lynx)
+                    foreach (var ear in parts.GetRange(0, 2))
+                    {
+                        // chùm lông nhọn trên chóp tai (lông xù)
+                        var tip = ear[1];
+                        g.FillPolygon(ink, new[] { Gfx.P(tip.X - 2.8f, tip.Y + 3), Gfx.P(tip.X + (tip.X < -16 ? -2f : 2f), tip.Y - 9), Gfx.P(tip.X + 2.8f, tip.Y + 3) });
+                    }
                 foreach (var e in new[] { body, hind }) g.FillEllipse(fur, e);
-                // đầu nằm trước thân: viền đầu vẽ đè lên thân, rồi tai liền vào đầu
+                BodyPattern(g, lk, body, hind);
+                // đầu nằm trước thân: viền đầu vẽ đè lên thân, rồi tai, má bông liền vào đầu
                 g.DrawEllipse(ol, head);
+                foreach (var e in puffs) g.FillEllipse(fur, e);
                 g.FillEllipse(fur, head);
                 using (var round = new Pen(lk.Fur, 1f) { LineJoin = LineJoin.Round })
-                    foreach (var ear in new[] { earL, earR }) { g.FillPolygon(fur, ear); g.DrawPolygon(round, ear); }
+                    foreach (var pt in parts) { g.FillPolygon(fur, pt); g.DrawPolygon(round, pt); }
+                HeadPattern(g, lk, head, earL, earR);
+                // lòng tai: hồng (mèo lông tối) hoặc lông trắng (mèo lông xù)
+                if (!lk.Fold && (lk.Dark || lk.Lynx))
+                    using (var inner = new SolidBrush(lk.Lynx ? Gfx.A(lk.Patch, 230) : Gfx.A(Blush, 170)))
+                        foreach (var ear in new[] { earL, earR })
+                        {
+                            float mx = (ear[0].X + ear[1].X + ear[2].X) / 3, my = (ear[0].Y + ear[1].Y + ear[2].Y) / 3 + 1.5f;
+                            var tri = new PointF[3];
+                            for (int i = 0; i < 3; i++) tri[i] = Gfx.P(mx + (ear[i].X - mx) * 0.5f, my + (ear[i].Y - my) * 0.5f);
+                            g.FillPolygon(inner, tri);
+                        }
+                // vài sợi lông nhạt trên má bông
+                if (lk.Fluffy)
+                    using (var fl = new Pen(Gfx.A(Gfx.Shade(lk.Fur, 0.8f), 170), 1.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                        foreach (float s in new[] { 1f, -1f })
+                        {
+                            float bx = s > 0 ? -38.5f : 6.5f;
+                            g.DrawLine(fl, bx, -14.5f, bx + 3 * s, -13f);
+                            g.DrawLine(fl, bx - 0.5f * s, -8.5f, bx + 2.5f * s, -7.5f);
+                        }
+                if (lk.Fold)
+                    using (var fl = new Pen(Gfx.A(Ink, 150), 1.4f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    {
+                        g.DrawLine(fl, -33, -28.5f, -26, -31); // nếp gập tai
+                        g.DrawLine(fl, -6, -31, 1, -28.5f);
+                    }
                 // đường đùi sau
                 using (var thin = new Pen(lk.Dark ? Gfx.Tint(lk.Fur, 0.3f) : Ink, 2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                     g.DrawArc(thin, 15, -18, 16, 18, 190, 110);
             }
 
-            // ba sọc xám trên đầu
-            using (var sp = new Pen(lk.Stripe, 2.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-            {
-                g.DrawLine(sp, -22, -32, -22.5f, -27);
-                g.DrawLine(sp, -17, -33.3f, -17, -28);
-                g.DrawLine(sp, -12, -32, -11.5f, -27);
-            }
+            // ba sọc trên đầu
+            if (lk.HeadStripes)
+                using (var sp = new Pen(lk.Stripe, 2.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                {
+                    g.DrawLine(sp, -22, -32, -22.5f, -27);
+                    g.DrawLine(sp, -17, -33.3f, -17, -28);
+                    g.DrawLine(sp, -12, -32, -11.5f, -27);
+                }
             DrawFace(g, lk, face, facing, lookX, lookY, tt);
 
             // hai chân trước: buông trên mép phím, chạy thì nhấp nhô so le, gõ thì nhấn xuống
@@ -165,7 +261,7 @@ namespace MeoGoPhim
             var pawB = new RectangleF(-18 - sw, -5, 13, 9);
             if (cover) { pawA = new RectangleF(-32, -24, 13, 9); pawB = new RectangleF(-15, -24, 13, 9); }
             using (var ol = new Pen(Ink, Line))
-            using (var fur = new SolidBrush(lk.Fur))
+            using (var fur = new SolidBrush(lk.PawFur))
                 foreach (var p in new[] { pawB, pawA })
                 {
                     g.FillEllipse(fur, p);
@@ -176,7 +272,107 @@ namespace MeoGoPhim
             if (!cover) DrawMark(g, face, cx, cy, facing, tt);
         }
 
-        static readonly Color Gold = Gfx.C("FFC83D"), LoveRed = Gfx.C("F0476A"), TearBlue = Gfx.C("8FD0FF"), Vein = Gfx.C("E8414F");
+        // Hoạ tiết trên thân + chân sau (cắt gọn trong hình)
+        static void BodyPattern(Graphics g, CatColors lk, RectangleF body, RectangleF hind)
+        {
+            if (lk.Pattern == CatColors.PatStripes || lk.Pattern == CatColors.PatSolid) return;
+            var st = g.Save();
+            using (var clip = new GraphicsPath())
+            {
+                clip.AddEllipse(body); clip.AddEllipse(hind);
+                g.SetClip(clip, CombineMode.Intersect);
+            }
+            switch (lk.Pattern)
+            {
+                case CatColors.PatTabby:
+                    using (var sp = new Pen(lk.Stripe, 3.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    {
+                        foreach (float x in new[] { 3f, 11f, 19f, 27f }) g.DrawLine(sp, x, body.Top - 2, x + 2.5f, body.Top + 9);
+                        g.DrawLine(sp, 29, -10, 31, -4);
+                    }
+                    break;
+                case CatColors.PatCalico:
+                    using (var a = new SolidBrush(lk.Patch)) g.FillEllipse(a, 5, -29, 16, 14);
+                    using (var b = new SolidBrush(lk.Patch2)) { g.FillEllipse(b, 19, -23, 14, 12); g.FillEllipse(b, 26, -11, 8, 6); }
+                    break;
+                case CatColors.PatTuxedo:
+                    using (var w = new SolidBrush(lk.Patch)) g.FillEllipse(w, -18, -13, 24, 17); // bụng trắng
+                    break;
+                case CatColors.PatPoint:
+                    using (var b = new SolidBrush(Gfx.Lerp(lk.Fur, lk.Patch, 0.55f))) g.FillEllipse(b, hind);
+                    break;
+                case CatColors.PatCow:
+                    using (var b = new SolidBrush(lk.Patch)) { g.FillEllipse(b, 3, -28, 14, 10); g.FillEllipse(b, 19, -15, 10, 8); g.FillEllipse(b, 25, -26, 8, 6); }
+                    break;
+            }
+            g.Restore(st);
+        }
+
+        // Hoạ tiết trên đầu + tai
+        static void HeadPattern(Graphics g, CatColors lk, RectangleF head, PointF[] earL, PointF[] earR)
+        {
+            if (lk.Pattern == CatColors.PatStripes || lk.Pattern == CatColors.PatSolid) return;
+            if (lk.Pattern == CatColors.PatTabby && lk.Patch == Color.Empty) return;
+            var st = g.Save();
+            using (var clip = new GraphicsPath())
+            {
+                clip.AddEllipse(head); clip.AddPolygon(earL); clip.AddPolygon(earR);
+                clip.FillMode = FillMode.Winding;
+                g.SetClip(clip, CombineMode.Intersect);
+            }
+            switch (lk.Pattern)
+            {
+                case CatColors.PatCalico:
+                    using (var a = new SolidBrush(lk.Patch)) g.FillEllipse(a, -42, -47, 19, 19);
+                    using (var b = new SolidBrush(lk.Patch2)) g.FillEllipse(b, -10, -47, 17, 17);
+                    break;
+                case CatColors.PatTuxedo:
+                    using (var w = new SolidBrush(lk.Patch))
+                    {
+                        // mõm trắng hình chữ V ngược, đỉnh nhọn lên giữa hai mắt
+                        g.FillClosedCurve(w, new[] { Gfx.P(-33, -3), Gfx.P(-25, -12.5f), Gfx.P(-17, -20), Gfx.P(-9, -12.5f), Gfx.P(-1, -3), Gfx.P(-17, 2) }, FillMode.Alternate, 0.35f);
+                    }
+                    break;
+                case CatColors.PatPoint:
+                    // mặt nạ sẫm loang dần ra (mèo Xiêm), tai sẫm
+                    using (var path = new GraphicsPath())
+                    {
+                        path.AddEllipse(-31, -25, 30, 24);
+                        using (var pb = new PathGradientBrush(path) { CenterColor = lk.Patch, SurroundColors = new[] { Gfx.A(lk.Patch, 0) },
+                            CenterPoint = Gfx.P(-16, -12.5f), FocusScales = new PointF(0.72f, 0.66f) })
+                            g.FillPath(pb, path);
+                    }
+                    using (var b = new SolidBrush(lk.Patch)) { g.FillPolygon(b, earL); g.FillPolygon(b, earR); }
+                    break;
+                case CatColors.PatTabby:
+                    using (var w = new SolidBrush(lk.Patch)) g.FillEllipse(w, -27, -14.5f, 22, 15); // cằm, mõm trắng
+                    break;
+                case CatColors.PatCow:
+                    using (var b = new SolidBrush(lk.Patch)) { g.FillEllipse(b, -10, -45, 16, 15); g.FillEllipse(b, -38, -31, 9, 8); }
+                    break;
+            }
+            g.Restore(st);
+        }
+
+        // Con ngươi: đen tròn, hoặc tròng màu + con ngươi đen nếu mèo có màu mắt riêng
+        static void Pupil(Graphics g, CatColors lk, Brush ink, float x, float y, float w, float h)
+        {
+            if (lk.Eye == Color.Empty) { g.FillEllipse(ink, x, y, w, h); return; }
+            // mắt màu to hơn một chút, tròng loang sáng dần xuống dưới, con ngươi dọc
+            float k = 1.3f, cx = x + w / 2, cy = y + h / 2;
+            w *= k; h *= k; x = cx - w / 2; y = cy - h / 2;
+            using (var path = new GraphicsPath())
+            {
+                path.AddEllipse(x, y, w, h);
+                using (var b = new LinearGradientBrush(new RectangleF(x, y - 0.5f, w, h + 1), Gfx.Shade(lk.Eye, 0.78f), Gfx.Tint(lk.Eye, 0.35f), 90f))
+                    g.FillPath(b, path);
+            }
+            using (var p = new SolidBrush(Ink)) g.FillEllipse(p, cx - w * 0.17f, y + h * 0.12f, w * 0.34f, h * 0.76f);
+            using (var o = new Pen(Ink, 0.9f)) g.DrawEllipse(o, x, y, w, h);
+            using (var hl = new SolidBrush(Color.White)) g.FillEllipse(hl, x + w * 0.18f, y + h * 0.14f, w * 0.3f, w * 0.3f);
+        }
+
+        static readonly Color Gold =Gfx.C("FFC83D"), LoveRed = Gfx.C("F0476A"), TearBlue = Gfx.C("8FD0FF"), Vein = Gfx.C("E8414F");
 
         // Mắt, lông mày, má, miệng theo biểu cảm (toạ độ cục bộ, mặt quay sang trái)
         static void DrawFace(Graphics g, CatColors lk, int face, int facing, float lookX, float lookY, float tt)
@@ -194,6 +390,8 @@ namespace MeoGoPhim
             using (var pen = new Pen(lk.Face, 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
             using (var ink = new SolidBrush(lk.Face))
             using (var white = new SolidBrush(Color.White))
+            using (var epen = new Pen(lk.EyeInk, 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            using (var eink = new SolidBrush(lk.EyeInk))
             {
                 float ex = Gfx.Clamp(-facing * lookX * 0.35f, -1.4f, 1.4f), ey = Gfx.Clamp(lookY * 0.3f, -1f, 1.2f);
                 float[] xs = { -25.5f, -8.5f };
@@ -204,22 +402,22 @@ namespace MeoGoPhim
                     {
                         case FaceBlink:
                         case FaceSleep:
-                            g.DrawArc(pen, x - 3, -21, 6, 5, 20, 140); break;
+                            g.DrawArc(epen, x - 3, -21, 6, 5, 20, 140); break;
                         case FaceHappy:
-                            g.DrawArc(pen, x - 3, -19, 6, 5, 200, 140); break;
+                            g.DrawArc(epen, x - 3, -19, 6, 5, 200, 140); break;
                         case FaceWink:
-                            if (i == 1) g.DrawArc(pen, x - 3, -19, 6, 5, 200, 140);
-                            else { g.FillEllipse(ink, x - 2.4f, -20.4f, 4.8f, 4.8f); g.FillEllipse(white, x - 1.2f, -19.6f, 1.7f, 1.7f); }
+                            if (i == 1) g.DrawArc(epen, x - 3, -19, 6, 5, 200, 140);
+                            else { Pupil(g, lk, eink, x - 2.4f, -20.4f, 4.8f, 4.8f); g.FillEllipse(white, x - 1.2f, -19.6f, 1.7f, 1.7f); }
                             break;
                         case FaceAngry:
                         {
                             float d = i == 0 ? 1 : -1; // > <
-                            g.DrawLines(pen, new[] { Gfx.P(x - 2.5f * d, -20.5f), Gfx.P(x + 2f * d, -18), Gfx.P(x - 2.5f * d, -15.5f) });
+                            g.DrawLines(epen, new[] { Gfx.P(x - 2.5f * d, -20.5f), Gfx.P(x + 2f * d, -18), Gfx.P(x - 2.5f * d, -15.5f) });
                             break;
                         }
                         case FaceJudge:
-                            g.FillEllipse(ink, x - 2.4f + ex, -20.4f + ey, 4.8f, 4.8f);
-                            g.DrawLine(pen, x - 3.2f, -19.5f, x + 3.2f, -19.5f); // mí sụp
+                            Pupil(g, lk, eink, x - 2.4f + ex, -20.4f + ey, 4.8f, 4.8f);
+                            g.DrawLine(epen, x - 3.2f, -19.5f, x + 3.2f, -19.5f); // mí sụp
                             break;
                         case FaceSleepy:
                         case FaceSmug:
@@ -227,28 +425,28 @@ namespace MeoGoPhim
                             // mí nặng trĩu: nửa dưới con ngươi; tự mãn thì liếc sang bên
                             float px = face == FaceSmug ? -1.2f : 0f;
                             float sag = face == FaceSleepy ? (float)Math.Sin(tt * 1.3) * 0.5f + 0.5f : 0f;
-                            g.FillPie(ink, x - 2.6f + px, -20.4f + sag, 5.2f, 5.2f, 0, 180);
-                            g.DrawLine(pen, x - 3.4f, -17.8f + sag + (i == 0 ? 0.4f : -0.4f) * (face == FaceSleepy ? 1 : 0), x + 3.4f, -17.8f + sag);
+                            g.FillPie(eink, x - 2.6f + px, -20.4f + sag, 5.2f, 5.2f, 0, 180);
+                            g.DrawLine(epen, x - 3.4f, -17.8f + sag + (i == 0 ? 0.4f : -0.4f) * (face == FaceSleepy ? 1 : 0), x + 3.4f, -17.8f + sag);
                             break;
                         }
                         case FaceExcited:
                             Star(g, Gold, x, -18f, 3.9f, 1.7f, tt * 2 + i);
                             break;
                         case FaceSurprised:
-                            g.FillEllipse(ink, x - 3.2f, -21.4f, 6.4f, 6.8f);
+                            Pupil(g, lk, eink, x - 3.2f, -21.4f, 6.4f, 6.8f);
                             g.FillEllipse(white, x - 1.8f, -20.4f, 2.4f, 2.4f);
                             g.FillEllipse(white, x + 0.6f, -17.2f, 1.2f, 1.2f);
                             break;
                         case FaceCurious:
-                            g.FillEllipse(ink, x - 2.9f + ex * 0.5f, -21.2f, 5.8f, 6f);
+                            Pupil(g, lk, eink, x - 2.9f + ex * 0.5f, -21.2f, 5.8f, 6f);
                             g.FillEllipse(white, x - 1.6f + ex * 0.5f, -20.4f, 2.1f, 2.1f);
                             break;
                         case FaceNervous:
                         {
                             // mắt tròn trắng, con ngươi nhỏ run run
                             float jit = (float)Math.Sin(tt * 40 + i) * 0.5f;
-                            using (var thin = new Pen(lk.Face, 1.3f)) g.DrawEllipse(thin, x - 3f, -21f, 6f, 6f);
-                            g.FillEllipse(ink, x - 1.1f + jit, -19.1f, 2.2f, 2.2f);
+                            using (var thin = new Pen(lk.EyeInk, 1.3f)) g.DrawEllipse(thin, x - 3f, -21f, 6f, 6f);
+                            Pupil(g, lk, eink, x - 1.1f + jit, -19.1f, 2.2f, 2.2f);
                             break;
                         }
                         case FaceLove:
@@ -260,24 +458,24 @@ namespace MeoGoPhim
                         case FaceDizzy:
                         {
                             float rot = tt * 400 % 360;
-                            g.DrawArc(pen, x - 3, -21, 6, 6, rot, 280);
-                            g.DrawArc(pen, x - 1.4f, -19.4f, 2.8f, 2.8f, rot + 180, 260);
+                            g.DrawArc(epen, x - 3, -21, 6, 6, rot, 280);
+                            g.DrawArc(epen, x - 1.4f, -19.4f, 2.8f, 2.8f, rot + 180, 260);
                             break;
                         }
                         case FaceSad:
-                            g.FillEllipse(ink, x - 2.7f, -20.4f, 5.4f, 5.6f);
+                            Pupil(g, lk, eink, x - 2.7f, -20.4f, 5.4f, 5.6f);
                             g.FillEllipse(white, x - 1.5f, -19.6f, 2.2f, 2.2f);
                             g.FillEllipse(white, x + 0.4f, -16.9f, 1.1f, 1.1f);
                             break;
                         default:
-                            g.FillEllipse(ink, x - 2.4f + ex, -20.4f + ey, 4.8f, 4.8f);
+                            Pupil(g, lk, eink, x - 2.4f + ex, -20.4f + ey, 4.8f, 4.8f);
                             g.FillEllipse(white, x - 1.2f + ex, -19.6f + ey, 1.7f, 1.7f);
                             break;
                     }
                 }
 
                 // lông mày: giận chau xuống giữa, buồn / sợ nhướn lên giữa
-                using (var brow = new Pen(lk.Face, 1.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                using (var brow = new Pen(lk.EyeInk, 1.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                 {
                     if (face == FaceAngry) { g.DrawLine(brow, -29.5f, -26f, -22.5f, -23.5f); g.DrawLine(brow, -11.5f, -23.5f, -4.5f, -26f); }
                     else if (face == FaceSad || face == FaceNervous) { g.DrawLine(brow, -29f, -23.5f, -23f, -25.8f); g.DrawLine(brow, -11f, -25.8f, -5f, -23.5f); }

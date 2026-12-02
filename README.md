@@ -23,7 +23,7 @@ Requires Windows 10 or 11 (.NET Framework 4.x, already built into Windows).
 
 ### Features
 
-- **The cat:** a small kawaii cat lying on the keyboard. It **runs to every key you press** and taps it, and when you use the mouse it turns around and **stretches its tail to the mouse**. 6 color presets (white, grey, orange, cream, black, pink) or your own fur and stripe colors. Effects: dust when it runs and sparkles on each key (each can be turned off). Or use **your own PNG image** instead (for example an anime character), with an optional "typing" pose and two little tapping hands.
+- **The cat:** a small kawaii cat lying on the keyboard. It **runs to every key you press** and taps it, and when you use the mouse it turns around and **stretches its tail to the mouse**. 16 breeds: white, grey, orange, cream, black with gold eyes, pink, tabby, ginger tabby, calico, tuxedo, Siamese, cow cat, Russian Blue, Scottish Fold, Persian and Maine Coon, each with its own pattern, ears and eye color. Or pick your own fur and stripe colors. Effects: dust when it runs and sparkles on each key (each can be turned off). Or use **your own PNG image** instead (for example an anime character), with an optional "typing" pose and two little tapping hands.
 - **Keyboards:** 6 layouts (60%, 65%, 98, 108, 108 with a clock screen and knob, Mac) and 22 styles, or mix your own body, keycap, accent, press-light and mouse colors with underglow, material and mouse shape.
 - **Typing:** the paw presses the key you hit, the key lights up and its name pops up in a little keycap (0.3–10 s). Vietnamese input methods (Unikey, EVKey) show the real accented letter.
 - **Mouse:** the left paw grabs the mouse while you move it and lets go when you stop; left / middle / right clicks light up in their own colors.
@@ -91,7 +91,7 @@ Cần Windows 10 hoặc 11 (.NET Framework 4.x, có sẵn trong Windows).
 
 ### Tính năng
 
-- **Mèo:** chú mèo nhỏ dễ thương nằm trên bàn phím, **chạy tới đúng phím bạn bấm** để gõ, còn khi bạn dùng chuột thì quay lưng lại và **vươn đuôi dài ra cầm chuột**. 6 mẫu màu (trắng, xám, cam, kem, đen, hồng) hoặc tự chọn màu lông và màu sọc. Hiệu ứng: bụi khi mèo chạy, lấp lánh khi gõ phím (tắt được). Hoặc dùng **ảnh PNG của bạn** thay cho mèo (ví dụ nhân vật anime), có thể kèm tư thế "đang gõ" và hai bàn tay nhỏ.
+- **Mèo:** chú mèo nhỏ dễ thương nằm trên bàn phím, **chạy tới đúng phím bạn bấm** để gõ, còn khi bạn dùng chuột thì quay lưng lại và **vươn đuôi dài ra cầm chuột**. 16 loại mèo: trắng, xám, cam, kem, mun mắt vàng, hồng, mướp, cam mướp, tam thể, tuxedo, Xiêm, bò sữa, xanh Nga, tai cụp, Ba Tư lông dài, lông xù nâu; mỗi loại có hoạ tiết, dáng tai, màu mắt riêng. Hoặc tự chọn màu lông và màu sọc. Hiệu ứng: bụi khi mèo chạy, lấp lánh khi gõ phím (tắt được). Hoặc dùng **ảnh PNG của bạn** thay cho mèo (ví dụ nhân vật anime), có thể kèm tư thế "đang gõ" và hai bàn tay nhỏ.
 - **Bàn phím:** 6 bố cục (60%, 65%, 98, 108, 108 có màn hình đồng hồ và núm xoay, Mac) và 22 mẫu, hoặc tự phối màu thân, phím, phím điểm nhấn, đèn khi bấm, chuột cùng đèn nền, chất liệu, kiểu chuột.
 - **Gõ phím:** tay bấm đúng phím bạn gõ, phím sáng lên, tên phím hiện trong một ô keycap nhỏ (0,3–10 giây). Gõ tiếng Việt bằng Unikey, EVKey hiện đúng chữ có dấu.
 - **Chuột:** tay trái cầm chuột khi bạn di chuột và buông ra khi ngừng; nút trái / giữa / phải sáng mỗi nút một màu.

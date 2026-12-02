@@ -2173,6 +2173,38 @@ namespace MeoGoPhim
             var f = new CatForm();
             if (lang != null) L.Set(lang);
             bool png = mode != null && mode.StartsWith("png:");
+            if (mode == "breeds")
+            {
+                // tất cả loại mèo, phóng to
+                f.cfg.Png1 = ""; f.LoadPngs(); f.layout = new KeyLayout("60"); f.SetupPaws();
+                f.catFacing = -1; f.catX = 150; f.tapT = 0; f.tailK = 0; f.catWalking = false; f.t = 100; f.lastInput = 100;
+                const int cw = 210, ch = 170;
+                int nb = CatColors.All.Length;
+                using (var sheet = new Bitmap(cw * 4, ch * ((nb + 3) / 4)))
+                using (var g = Graphics.FromImage(sheet))
+                using (var font = new Font("Segoe UI", 13f, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (var tb = new SolidBrush(Gfx.C("40444F")))
+                {
+                    g.Clear(Gfx.C("EEF1F6"));
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.TextRenderingHint = TextRenderingHint.AntiAlias;
+                    for (int i = 0; i < nb; i++)
+                    {
+                        f.catLook = CatColors.All[i];
+                        var st = g.Save();
+                        g.TranslateTransform((i % 4) * cw, (i / 4) * ch);
+                        g.DrawString(f.catLook.DisplayName, font, tb, 8, 6);
+                        g.TranslateTransform(cw / 2, ch - 22);
+                        g.ScaleTransform(2.5f, 2.5f);
+                        g.TranslateTransform(-f.catX + 6, -f.CatY);
+                        f.DrawMiniCat(g, 100.3f);
+                        g.Restore(st);
+                    }
+                    sheet.Save(path);
+                }
+                f.tray.Visible = false; f.tray.Dispose();
+                return;
+            }
             if (mode == "faces")
             {
                 // tất cả biểu cảm của mèo trắng, phóng to 3 lần
