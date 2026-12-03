@@ -20,8 +20,8 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("Meo Go Phim")]
 [assembly: System.Reflection.AssemblyProduct("Meo Go Phim")]
 [assembly: System.Reflection.AssemblyCompany("nameisminh")]
-[assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 nameisminh · github.com/nameisminh/typingkeyboardtracking")]
-[assembly: System.Reflection.AssemblyVersion("3.2.1.0")]
+[assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 nameisminh · github.com/nameisminh/CATtypingkeyboardtracking")]
+[assembly: System.Reflection.AssemblyVersion("3.2.2.0")]
 
 namespace MeoGoPhim
 {

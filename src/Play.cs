@@ -56,7 +56,7 @@ namespace MeoGoPhim
         int wpmNow; float wpmAlpha;
         Dictionary<string, int> wpmDays;
         // chế độ họp
-        bool meeting; double nextMicCheck; volatile int micState = -1; bool micBusy;
+        bool meeting; double nextMicCheck; volatile string micState; string meetApp = ""; bool micBusy;
         CatAcc meetAcc, meetSrc;
         // thành tựu
         double nextAchCheck = 3, nextHistSum; long histSum = -1; bool achPrimed;
@@ -528,16 +528,18 @@ namespace MeoGoPhim
         }
 
         // =============== Chế độ họp ===============
-        // Micro đang được app nào đó dùng (Zoom, Meet, Teams…) thì mèo tắt tiếng phím, đeo tai nghe và nằm yên.
-        // Windows ghi lại app nào đang dùng micro trong registry: chỉ đọc, không nghe micro.
+        // Một app gọi điện / họp (Zoom, Teams, Meet trên trình duyệt, Zalo, Discord…) đang dùng micro thì mèo tắt tiếng phím,
+        // đeo tai nghe và nằm yên. Windows ghi lại app nào đang dùng micro trong registry: chỉ đọc, không nghe micro.
+        // Chỉ tính app họp/gọi thật: phần mềm tai nghe, NVIDIA Broadcast, Voicemeeter… giữ micro suốt nên không tính,
+        // và bỏ qua dấu "đang dùng" do app bị tắt ngang để lại (app không còn chạy, hoặc đã "dùng" quá 12 giờ).
         void MeetStep()
         {
             if (!cfg.MeetOn) { if (meeting) SetMeeting(false); return; }
-            int st = micState;
-            if (st >= 0) { micState = -1; micBusy = false; if ((st == 1) != meeting) SetMeeting(st == 1); }
+            string st = micState;
+            if (st != null) { micState = null; micBusy = false; meetApp = st; if ((st != "") != meeting) SetMeeting(st != ""); }
             if (t < nextMicCheck || micBusy) return;
             nextMicCheck = t + 3; micBusy = true;
-            ThreadPool.QueueUserWorkItem(delegate { micState = MicInUse() ? 1 : 0; });
+            ThreadPool.QueueUserWorkItem(delegate { micState = MeetingApp() ?? ""; });
         }
 
         void SetMeeting(bool on)
@@ -546,35 +548,61 @@ namespace MeoGoPhim
             KeySound.Muted = on;
             if (on)
             {
-                Say(L.T("Đang họp · mèo im lặng", "In a meeting · cat is quiet"), 4f, Gfx.C("BFD7FF"));
+                Say(L.T("Đang họp (" + meetApp + ") · mèo im lặng", "In a meeting (" + meetApp + ") · cat is quiet"), 4f, Gfx.C("BFD7FF"));
                 if (pngIdle == null && holdMode == 0) { catTargetX = catX; relaxT = 0; }
             }
             Render();
         }
 
+        // Bật tiếng lúc đang họp: nói rõ vì sao vẫn im
+        void SayMeetingQuiet()
+        {
+            if (meeting && cfg.Sound)
+                Say(L.T("Đang họp (" + meetApp + ") nên mèo vẫn im · tắt ở Cài đặt › Âm thanh", "In a meeting (" + meetApp + "), so the cat stays quiet · turn off in Settings › Sound"), 4f, Gfx.C("BFD7FF"));
+        }
+
         public void SetMeet(bool on) { cfg.MeetOn = on; cfg.Save(); if (!on && meeting) SetMeeting(false); NotifySettings(); }
 
-        static bool MicInUse()
+        // Tên app họp/gọi đang dùng micro, null nếu không có
+        static readonly string[,] MeetApps = {
+            { "zoom", "Zoom" }, { "teams", "Teams" }, { "skype", "Skype" }, { "webex", "Webex" }, { "slack", "Slack" },
+            { "discord", "Discord" }, { "zalo", "Zalo" }, { "telegram", "Telegram" }, { "whatsapp", "WhatsApp" },
+            { "messenger", "Messenger" }, { "signal", "Signal" }, { "viber", "Viber" }, { "lark", "Lark" }, { "feishu", "Lark" },
+            { "dingtalk", "DingTalk" }, { "wechat", "WeChat" }, { "weixin", "WeChat" }, { "ringcentral", "RingCentral" }, { "gotomeeting", "GoTo" },
+            { "chrome", "Chrome" }, { "msedge", "Edge" }, { "firefox", "Firefox" }, { "opera", "Opera" }, { "brave", "Brave" },
+            { "vivaldi", "Vivaldi" }, { "coccoc", "Cốc Cốc" }, { "browser", "Cốc Cốc" }, { "arc", "Arc" } };
+
+        static string MeetingApp()
         {
             try
             {
                 using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"))
-                    return k != null && MicScan(k, 0);
+                    return k == null ? null : MicScan(k, false);
             }
-            catch { return false; }
+            catch { return null; }
         }
 
-        static bool MicScan(RegistryKey k, int depth)
+        static string MicScan(RegistryKey k, bool nonPackaged)
         {
             foreach (var n in k.GetSubKeyNames())
                 using (var s = k.OpenSubKey(n))
                 {
                     if (s == null) continue;
-                    if (depth == 0 && n == "NonPackaged") { if (MicScan(s, 1)) return true; continue; }
+                    if (!nonPackaged && n == "NonPackaged") { string r = MicScan(s, true); if (r != null) return r; continue; }
                     object a = s.GetValue("LastUsedTimeStart"), b = s.GetValue("LastUsedTimeStop");
-                    if (a is long && b is long && (long)a > 0 && (long)b == 0) return true;
+                    if (!(a is long && b is long && (long)a > 0 && (long)b == 0)) continue;
+                    try { if (DateTime.UtcNow - DateTime.FromFileTimeUtc((long)a) > TimeSpan.FromHours(12)) continue; } catch { continue; }
+                    // NonPackaged: tên khoá là đường dẫn exe với "#" thay cho "\" (C:#...#Zoom.exe); app gói: tên gói (MSTeams_8wekyb3d8bbwe)
+                    string exe = nonPackaged ? Path.GetFileNameWithoutExtension(n.Substring(n.LastIndexOf('#') + 1)) : null;
+                    string name = (nonPackaged ? exe : n.Split('_')[0]).ToLowerInvariant();
+                    string hit = null;
+                    for (int i = 0; i < MeetApps.GetLength(0) && hit == null; i++)
+                        if (MeetApps[i, 0] == "browser" || MeetApps[i, 0] == "arc" ? name == MeetApps[i, 0] : name.Contains(MeetApps[i, 0])) hit = MeetApps[i, 1];
+                    if (hit == null) continue;
+                    if (nonPackaged) { var ps = Process.GetProcessesByName(exe); foreach (var x in ps) x.Dispose(); if (ps.Length == 0) continue; }   // app đã tắt, dấu cũ còn sót
+                    return hit;
                 }
-            return false;
+            return null;
         }
 
         // Phụ kiện dùng để vẽ: đang họp thì đội tai nghe (không đổi cài đặt của bạn)
@@ -803,7 +831,7 @@ namespace MeoGoPhim
                 }
                 using (var f = new Font("Segoe UI", 15f, FontStyle.Regular, GraphicsUnit.Pixel))
                 using (var b = new SolidBrush(Color.FromArgb(150, 255, 255, 255)))
-                    g.DrawString(L.T("Mèo Gõ Phím · github.com/nameisminh/typingkeyboardtracking", "Typing Cat · github.com/nameisminh/typingkeyboardtracking"), f, b, X, CH - 34);
+                    g.DrawString(L.T("Mèo Gõ Phím · github.com/nameisminh/CATtypingkeyboardtracking", "Typing Cat · github.com/nameisminh/CATtypingkeyboardtracking"), f, b, X, CH - 34);
             }
             return bmp;
         }

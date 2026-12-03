@@ -1,7 +1,7 @@
 // Tự kiểm tra và cài bản mới từ GitHub Releases.
 //
 // HỢP ĐỒNG CỐ ĐỊNH GIỮA CÁC PHIÊN BẢN — đừng đổi, nếu không các bản đã cài sẽ không tự cập nhật được nữa:
-//   1. Bản cũ hỏi:  https://api.github.com/repos/nameisminh/typingkeyboardtracking/releases/latest
+//   1. Bản cũ hỏi:  https://api.github.com/repos/nameisminh/CATtypingkeyboardtracking/releases/latest
 //      → luôn đăng bản mới thành Release "Latest" (không phải Draft / Pre-release) trên đúng repo này.
 //   2. Tag có dạng  vX.Y.Z  (ví dụ v2.4.0), lớn hơn AssemblyVersion của bản cũ.
 //   3. Release có file đính kèm tên  MeoGoPhim-v<X.Y.Z>-windows.zip  (package.ps1 tạo ra),
@@ -28,7 +28,7 @@ namespace MeoGoPhim
 {
     static class Updater
     {
-        public const string Api = "https://api.github.com/repos/nameisminh/typingkeyboardtracking/releases/latest";
+        public const string Api = "https://api.github.com/repos/nameisminh/CATtypingkeyboardtracking/releases/latest";
 
         public class Info { public Version Ver; public string Tag, Zip, Sha, Page, Notes; }
 

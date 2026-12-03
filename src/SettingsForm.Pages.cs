@@ -481,7 +481,7 @@ namespace MeoGoPhim
             var sndNames = new string[KeySound.Ids.Length];
             for (int i = 0; i < sndNames.Length; i++) sndNames[i] = KeySound.Name(KeySound.Ids[i]);
             var packBtn = new Chip(L.T("Chọn gói âm thanh…", "Choose a sound pack…"), fBody);
-            var fSnd = FoldBegin(p, ref y, "snd.kind");
+            // Không gập: người mới phải thấy ngay chỗ chọn tiếng gõ
             FieldCard(p, ref y, new string[0], new Control[0],
                 new[] { L.T("Kiểu tiếng", "Sound"), L.T("Gói của bạn", "Your pack") },
                 new Control[] {
@@ -492,7 +492,6 @@ namespace MeoGoPhim
                         },
                         delegate { return Array.IndexOf(KeySound.Ids, cfg.Sound ? cfg.KeySnd : ""); }, LineW),
                     PackRow(packBtn) });
-            FoldEnd(p, ref y, fSnd);
 
             Section(p, ref y, L.T("Tiếng mèo & tiếng ting", "Cat sounds & dings"));
             Row(p, ref y, L.T("Mèo kêu meo", "Cat meows"),
@@ -505,8 +504,8 @@ namespace MeoGoPhim
 
             Section(p, ref y, L.T("Khi đang họp", "During meetings"));
             Row(p, ref y, L.T("Tự im lặng khi họp", "Quiet during meetings"),
-                L.T("Khi micro đang được dùng (Zoom, Meet, Teams, Discord…), mèo tắt tiếng gõ phím, đeo tai nghe và nằm yên. App chỉ xem Windows báo micro có đang bật không, không nghe micro.",
-                    "While the microphone is in use (Zoom, Meet, Teams, Discord…), the cat mutes key sounds, puts on headphones and keeps still. The app only checks whether Windows reports the mic as in use; it never listens."),
+                L.T("Khi một app họp hoặc gọi (Zoom, Teams, Meet trên trình duyệt, Zalo, Discord…) đang dùng micro, mèo tắt tiếng gõ phím, đeo tai nghe và nằm yên. Phần mềm tai nghe hay lọc tiếng giữ micro suốt thì không tính. App chỉ xem Windows báo app nào đang dùng micro, không nghe micro.",
+                    "While a meeting or call app (Zoom, Teams, Meet in a browser, Zalo, Discord…) is using the microphone, the cat mutes key sounds, puts on headphones and keeps still. Headset or noise-filter software that holds the mic all the time doesn't count. The app only checks which app Windows reports as using the mic; it never listens."),
                 MakeToggle(delegate { return cfg.MeetOn; }, delegate(bool on) { cat.SetMeet(on); }));
             AddSpacer(p, y);
             return p;

@@ -3,6 +3,15 @@
 Mèo Gõ Phím (Typing Cat). Mỗi phiên bản có phần tiếng Việt và tiếng Anh; app đọc file này để hiện mục "Có gì mới".
 Each version has a Vietnamese and an English part; the app reads this file for its "What's new" window.
 
+## v3.2.2 · 2026-12-03
+### Tiếng Việt
+- **Sửa lỗi bật mãi không có tiếng gõ phím:** cài mới là có sẵn tiếng gõ (AULA F65). Bật "Âm thanh" khi chưa chọn kiểu tiếng thì mèo tự chọn F65. Chỗ chọn "Kiểu tiếng" trong Cài đặt › Âm thanh luôn hiện, không còn bị gập.
+- **Chế độ họp không còn làm mèo im mãi:** chỉ tính là đang họp khi một app họp hoặc gọi (Zoom, Teams, Meet trên trình duyệt, Zalo, Discord…) đang dùng micro. Phần mềm tai nghe, lọc tiếng hay app đã tắt không còn làm mèo im. Mèo ghi rõ app nào, ví dụ "Đang họp (Zoom)". Bật âm thanh lúc đang họp thì mèo nói vì sao vẫn im.
+- Đường dẫn dự án đổi sang github.com/nameisminh/CATtypingkeyboardtracking (link cũ vẫn dùng được).
+### English
+- **Fixed key sounds that wouldn't turn on:** new installs now come with a key sound (AULA F65). Turning "Sound" on with no sound picked chooses F65 for you. The "Sound" picker in Settings › Sound is always shown, no longer folded away.
+- **Meeting mode no longer silences the cat forever:** it only counts as a meeting when a meeting or call app (Zoom, Teams, Meet in a browser, Zalo, Discord…) is using the mic. Headset or noise-filter software and apps that have closed no longer mute the cat. The cat names the app, e.g. "In a meeting (Zoom)", and if you turn sound on during a meeting it says why it stays quiet.
+- The project now lives at github.com/nameisminh/CATtypingkeyboardtracking (old links still work).
 ## v3.2.1 · 2026-12-03
 ### Tiếng Việt
 - **Có trình cài đặt:** tải `MeoGoPhim-Setup-v3.2.1.exe`, bấm đúp rồi bấm "Cài đặt" là xong: không cần giải nén, không cần quyền Admin, có lối tắt ở Start Menu và Desktop, gỡ trong Settings › Apps như app bình thường. Máy đã có bản cũ thì trình cài cập nhật và giữ nguyên thiết lập, thống kê.

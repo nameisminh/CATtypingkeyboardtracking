@@ -142,7 +142,8 @@ namespace MeoGoPhim
             BeginInvoke((Action)delegate { ApplyTheme(false); });
         }
 
-        public void SetSound(bool on) { cfg.Sound = on; cfg.Save(); ApplySound(); NotifySettings(); }
+        // Bật âm thanh mà chưa chọn kiểu tiếng gõ nào thì chọn luôn gói mặc định, kẻo bật lên vẫn im
+        public void SetSound(bool on) { cfg.Sound = on; if (on && cfg.KeySnd == "") cfg.KeySnd = KeySound.DefaultId; cfg.Save(); ApplySound(); NotifySettings(); SayMeetingQuiet(); }
 
         // Đổi âm lượng; preview = gõ thử một tiếng (khi thả thanh trượt)
         public void SetVolume(int v, bool preview)
@@ -167,7 +168,7 @@ namespace MeoGoPhim
             if (KeySound.Use(id, cfg.KeyPack) != null) { ApplySound(); return; }
             cfg.KeySnd = id; if (id != "") cfg.Sound = true;
             cfg.Save(); ApplySound(); NotifySettings();
-            KeySound.Demo();
+            KeySound.Demo(); SayMeetingQuiet();
         }
         // Nạp gói âm thanh (thư mục Mechvibes hoặc một file âm thanh). Trả về lời báo lỗi, null nếu được.
         public string SetKeyPack(string path)
@@ -184,7 +185,7 @@ namespace MeoGoPhim
         // Vị trí chữ combo. Đổi xong thì hiện thử một combo để thấy ngay chỗ mới.
         // Tác giả + nơi để mã nguồn (hiện trong Cài đặt › Hệ thống › Giới thiệu)
         public const string Author = "nameisminh";
-        public const string RepoUrl = "https://github.com/nameisminh/typingkeyboardtracking";
+        public const string RepoUrl = "https://github.com/nameisminh/CATtypingkeyboardtracking";
 
         // Mèo làm gì khi bạn dùng chuột
         public static readonly string[] MouseStyleIds = { "paw", "tail", "off" };

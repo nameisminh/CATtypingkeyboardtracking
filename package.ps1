@@ -47,7 +47,7 @@ $id = "nameisminh.MeoGoPhim"
 $wg = Join-Path "dist\winget\manifests\n\nameisminh\MeoGoPhim" $version
 if (Test-Path $wg) { Remove-Item -Recurse -Force $wg }
 New-Item -ItemType Directory -Force $wg | Out-Null
-$url = "https://github.com/nameisminh/typingkeyboardtracking/releases/download/v$version/$name.zip"
+$url = "https://github.com/nameisminh/CATtypingkeyboardtracking/releases/download/v$version/$name.zip"
 $utf8 = New-Object Text.UTF8Encoding($false)
 [IO.File]::WriteAllText((Join-Path $wg "$id.yaml"), @"
 # yaml-language-server: `$schema=https://aka.ms/winget-manifest.version.1.28.0.schema.json
@@ -87,16 +87,16 @@ PackageLocale: en-US
 Publisher: nameisminh
 PublisherUrl: https://github.com/nameisminh
 PackageName: Meo Go Phim (Typing Cat)
-PackageUrl: https://github.com/nameisminh/typingkeyboardtracking
+PackageUrl: https://github.com/nameisminh/CATtypingkeyboardtracking
 License: MIT
-LicenseUrl: https://github.com/nameisminh/typingkeyboardtracking/blob/main/LICENSE
+LicenseUrl: https://github.com/nameisminh/CATtypingkeyboardtracking/blob/main/LICENSE
 ShortDescription: A little desktop cat that types along with you, with key sounds, combos and daily typing stats.
 Tags:
 - desktop-pet
 - typing
 - keyboard
 - cat
-ReleaseNotesUrl: https://github.com/nameisminh/typingkeyboardtracking/releases/tag/v$version
+ReleaseNotesUrl: https://github.com/nameisminh/CATtypingkeyboardtracking/releases/tag/v$version
 ManifestType: defaultLocale
 ManifestVersion: 1.28.0
 "@, $utf8)

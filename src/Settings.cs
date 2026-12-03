@@ -54,8 +54,8 @@ namespace MeoGoPhim
         public string KbFx = "", KbFxCol = ""; public int KbTilt = 0; // KbFxCol: "" theo bàn phím, "rainbow", hoặc mã màu
         // Chuột riêng (đè lên mẫu bàn phím): kiểu (-1 = theo mẫu), màu ("" = theo mẫu), đèn (0 không, 1 RGB, 2 màu đèn phím), có dây
         public int MShape = -1, MLight = 0; public string MCol = ""; public bool MWire = true;
-        // Tiếng gõ phím (KeySound.Ids, "" = tắt), gói âm thanh của bạn, combo gõ liên tục
-        public string KeySnd = "", KeyPack = ""; public bool Combo = true, ComboSnd = true; public string ComboPos = "kb"; public bool Welcomed;
+        // Tiếng gõ phím (KeySound.Ids, "" = tắt), gói âm thanh của bạn, combo gõ liên tục (cài mới: có sẵn F65)
+        public string KeySnd = KeySound.DefaultId, KeyPack = ""; public bool Combo = true, ComboSnd = true; public string ComboPos = "kb"; public bool Welcomed;
         public bool UpdCheck = true; // tự kiểm tra bản mới trên GitHub
         public int Goal = 0; public string GoalDone = "";   // mục tiêu số phím/ngày (0 = tắt), ngày đã ăn mừng
         public bool BatterySaver = true, Seasonal = true;   // tiết kiệm pin, đồ theo dịp lễ

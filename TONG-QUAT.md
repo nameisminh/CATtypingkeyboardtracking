@@ -3,7 +3,7 @@
 > Bản tóm tắt để chuyển dự án sang phiên làm việc, máy hoặc công cụ khác. Đọc file này trước.
 >
 > - **Cập nhật:** 03/12/2026
-> - **Bản đã phát hành mới nhất:** v3.2.1
+> - **Bản đã phát hành mới nhất:** v3.2.2
 > - **Trên máy:** khớp với GitHub (không có thay đổi chưa commit)
 > - **Chi tiết từng bản:** `CHANGELOG.md` · Nhật ký làm app cho người không lập trình: `docs/TONG-QUAN.md`
 
@@ -25,9 +25,9 @@
 | Thứ | Vị trí / trạng thái |
 |---|---|
 | Repo trên máy | `C:\Users\ming\Documents\GitHub\typingkeyboardtracking` |
-| Repo GitHub | `https://github.com/nameisminh/typingkeyboardtracking` (**Public**, nhánh `main`) |
-| Bản mới nhất | Release **v3.2.1** (Latest) |
-| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1 |
+| Repo GitHub | `https://github.com/nameisminh/CATtypingkeyboardtracking` (**Public**, nhánh `main`) |
+| Bản mới nhất | Release **v3.2.2** (Latest) |
+| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2 |
 | Dữ liệu người dùng | Thư mục `MeoGoPhim-data` cạnh file exe (xem mục 7) |
 
 ---
@@ -90,6 +90,7 @@
 | v3.1.1 | Nhẹ CPU / RAM, bố cục 40 / 75 / 89, tiếng meo thật, tuỳ chỉnh thông báo, ghi chú cập nhật. |
 | v3.2.0 | Gõ nhanh không đơ (hook + âm thanh luồng riêng), không giành bàn phím, hết kẹt Ctrl, che mắt ô mật khẩu, hoạt ảnh mới, Cài đặt gập gọn, nhật ký lỗi, chia nhỏ mã nguồn. |
 | v3.2.1 | Trình cài một file `MeoGoPhim-Setup-vX.Y.Z.exe` (setup/Setup.cs), icon mèo cho exe, gỡ app xoá cả lối tắt Desktop. |
+| v3.2.2 | Sửa "không bật được tiếng gõ": cài mới có sẵn F65, bật âm thanh tự chọn gói, "Kiểu tiếng" luôn hiện; chế độ họp chỉ tính app họp/gọi đang chạy, ghi tên app. Đổi link repo sang CATtypingkeyboardtracking. |
 
 **Chi tiết v3.2.0:**
 - **Gõ nhanh không còn đơ.** Hook phím / chuột chuyển sang luồng riêng.
@@ -278,6 +279,9 @@ Bản v2.3.0 trở về trước không tự cập nhật được.
 - Rò icon khay.
 - Gõ nhanh bị đơ.
 - Hàng nút bố cục bàn phím bị cắt.
+- **Người thử báo "không bật được tiếng gõ phím"** (sửa trong v3.2.2). Hai nguyên nhân:
+  - Cài mới thì tiếng gõ mặc định là "Tắt", và công tắc "Bật âm thanh" không chọn gói. Chỗ chọn "Kiểu tiếng" lại nằm trong phần gập. Đã sửa: cài mới có sẵn F65; bật âm thanh mà chưa có kiểu tiếng thì tự chọn F65; "Kiểu tiếng" luôn hiện.
+  - Chế độ họp coi **mọi** app giữ micro là đang họp. Phần mềm tai nghe, NVIDIA Broadcast, Voicemeeter, hoặc app bị tắt ngang để lại dấu "đang dùng", làm mèo im mãi. Đã sửa: chỉ tính app họp/gọi (Zoom, Teams, Skype, Zalo, Discord, trình duyệt…), app đó phải còn chạy, và dấu "đang dùng" không quá 12 giờ. Bóng chữ ghi tên app ("Đang họp (Zoom)"). Bật âm thanh lúc đang họp thì mèo nói vì sao vẫn im.
 
 **Còn mở** (tìm được khi test 03/12/2026, chưa sửa):
 - Mở / đóng Cài đặt nhiều lần thì bộ nhớ tăng dần (~0,2 MB mỗi lần, 36 lần: 5 → 12 MB managed).
