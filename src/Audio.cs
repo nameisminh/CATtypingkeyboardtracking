@@ -108,33 +108,195 @@ namespace MeoGoPhim
                     Mixer.Play(ToPcm(b, 0.55f), Gain * 0.9f);
                     return;
                 }
-                double dur = kind == 1 ? 0.2 : 0.42 + r.NextDouble() * 0.12;
-                double f0a = kind == 1 ? 520 : 430 + r.Next(60), f0b = kind == 1 ? 820 : 690 + r.Next(80), f0c = kind == 1 ? 760 : 380 + r.Next(50);
-                int len = (int)(Rate * dur);
-                var buf = new float[len];
-                double ph = 0;
-                for (int i = 0; i < len; i++)
+                // Tiếng mèo thu thật (sounds\cat\meow.wav, nhúng trong exe). Mỗi lần cao thấp hơi khác cho khỏi nghe như lặp lại;
+                // "mrrp?" ngắn = cùng tiếng đó phát nhanh và cao hơn như mèo con. Không đọc được file thì dùng tiếng tổng hợp.
+                var smp = MeowSample();
+                if (smp != null)
                 {
-                    double u = i / (double)len, t = i / (double)Rate;
-                    // cao độ: lên rồi xuống ("m-e-o"); mrrp thì chỉ lên
-                    double f0 = u < 0.35 ? f0a + (f0b - f0a) * Math.Sin(u / 0.35 * Math.PI / 2) : f0b + (f0c - f0b) * Math.Pow((u - 0.35) / 0.65, 1.2);
-                    f0 *= 1 + 0.012 * Math.Sin(2 * Math.PI * 6 * t);
-                    ph += 2 * Math.PI * f0 / Rate;
-                    // khẩu hình: "i" → "a" → "u" (hai formant trượt)
-                    double F1 = u < 0.4 ? 500 + 450 * u / 0.4 : 950 - 520 * (u - 0.4) / 0.6, F2 = 2000 - 1100 * u;
-                    double s = 0;
-                    for (int h = 1; h <= 14; h++)
-                    {
-                        double f = f0 * h;
-                        double a = 1.0 / h * (1 / (1 + Math.Pow((f - F1) / 160, 2)) + 0.6 / (1 + Math.Pow((f - F2) / 220, 2)));
-                        s += a * Math.Sin(ph * h);
-                    }
-                    double env = Math.Min(1, u / 0.08) * Math.Min(1, (1 - u) / 0.3);
-                    buf[i] = (float)(s * env);
+                    double k = kind == 1 ? 1.18 + r.NextDouble() * 0.1 : 0.94 + r.NextDouble() * 0.12;
+                    Mixer.Play(Repitch(smp, k), Gain * 0.45f);
+                    return;
                 }
-                Mixer.Play(ToPcm(buf, 0.5f), Gain * 0.8f);
+                Mixer.Play(ToPcm(SynthMeow(kind, r), 0.5f), Gain * 0.8f);
             }
             catch { }
+        }
+
+        static short[] meowPcm;
+        static bool meowTried;
+        internal static short[] MeowSample()
+        {
+            if (meowTried) return meowPcm;
+            meowTried = true;
+            try
+            {
+                using (var s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("snd/cat/meow.wav"))
+                using (var ms = new MemoryStream())
+                {
+                    if (s == null) return null;
+                    s.CopyTo(ms);
+                    meowPcm = WavBytes(ms.ToArray());
+                }
+            }
+            catch { meowPcm = null; }
+            return meowPcm;
+        }
+
+        // WAV PCM 16-bit trong bộ nhớ → mono 44.1 kHz
+        static short[] WavBytes(byte[] b)
+        {
+            int ch = 1, rate = Rate, bits = 16, p = 12;
+            while (p + 8 <= b.Length)
+            {
+                string id = Encoding.ASCII.GetString(b, p, 4);
+                int len = BitConverter.ToInt32(b, p + 4);
+                if (id == "fmt ") { ch = BitConverter.ToInt16(b, p + 10); rate = BitConverter.ToInt32(b, p + 12); bits = BitConverter.ToInt16(b, p + 22); }
+                else if (id == "data")
+                {
+                    if (bits != 16 || ch < 1) return null;
+                    len = Math.Min(len, b.Length - p - 8);
+                    int frames = len / (2 * ch);
+                    var mono = new float[frames];
+                    for (int i = 0; i < frames; i++)
+                    {
+                        float sum = 0;
+                        for (int c = 0; c < ch; c++) sum += BitConverter.ToInt16(b, p + 8 + (i * ch + c) * 2);
+                        mono[i] = sum / ch / 32768f;
+                    }
+                    if (rate == Rate) { var o = new short[frames]; for (int i = 0; i < frames; i++) o[i] = (short)Math.Max(-32767, Math.Min(32767, mono[i] * 32768f)); return o; }
+                    return Resample(mono, rate, Rate);
+                }
+                p += 8 + len + (len & 1);
+            }
+            return null;
+        }
+
+        // Đổi cao độ bằng cách phát nhanh / chậm (k > 1: cao và ngắn hơn)
+        static short[] Repitch(short[] s, double k)
+        {
+            if (Math.Abs(k - 1) < 0.001) return s;
+            int n = (int)(s.Length / k);
+            var o = new short[n];
+            for (int i = 0; i < n; i++)
+            {
+                double x = i * k; int a = (int)x; double f = x - a;
+                int v0 = s[Math.Min(a, s.Length - 1)], v1 = s[Math.Min(a + 1, s.Length - 1)];
+                o[i] = (short)(v0 + (v1 - v0) * f);
+            }
+            return o;
+        }
+
+        // ---------- Tổng hợp tiếng mèo ----------
+        // Mô hình nguồn-lọc như giọng nói: dây thanh (chuỗi bồi âm, cao độ lên rồi xuống, rung nhẹ, hơi run)
+        // đi qua khoang miệng (3 cộng hưởng formant trượt theo khẩu hình m → i → a → o → u), cộng hơi thở (tiếng ồn lọc qua formant).
+        // kind 0: "meo~" đầy đủ; 1: "mrrp?" ngắn, rung lưỡi rồi lên giọng như hỏi.
+        // Khung khẩu hình: vị trí (0..1), F1, F2, F3 (Hz), độ "ngậm miệng" (âm m, tiếng mũi trầm)
+        static readonly double[,] MeowShape = {
+            { 0.00,  380, 1800, 3300, 1.0 },
+            { 0.10,  520, 2500, 3600, 0.5 },
+            { 0.22,  700, 2700, 3700, 0.0 },
+            { 0.45, 1150, 2000, 3500, 0.0 },
+            { 0.72,  850, 1400, 3200, 0.0 },
+            { 1.00,  520,  950, 3000, 0.3 } };
+        static readonly double[,] ChirpShape = {
+            { 0.00,  420, 1700, 3200, 0.8 },
+            { 0.45,  600, 1900, 3300, 0.3 },
+            { 1.00,  900, 2400, 3500, 0.0 } };
+        // cao độ (tỉ lệ so với cao độ gốc) theo vị trí
+        static readonly double[,] MeowPitch = { { 0, 0.78 }, { 0.18, 0.95 }, { 0.40, 1.08 }, { 0.58, 1.02 }, { 0.85, 0.80 }, { 1, 0.70 } };
+        static readonly double[,] ChirpPitch = { { 0, 0.85 }, { 0.5, 0.92 }, { 0.8, 1.15 }, { 1, 1.30 } };
+
+        static double Smooth(double x) { x = Math.Max(0, Math.Min(1, x)); return x * x * (3 - 2 * x); }
+        static double Curve(double[,] k, int col, double u)
+        {
+            int n = k.GetLength(0);
+            if (u <= k[0, 0]) return k[0, col];
+            for (int i = 1; i < n; i++)
+                if (u <= k[i, 0])
+                {
+                    double s = Smooth((u - k[i - 1, 0]) / (k[i, 0] - k[i - 1, 0]));
+                    return k[i - 1, col] + (k[i, col] - k[i - 1, col]) * s;
+                }
+            return k[n - 1, col];
+        }
+
+        // bộ lọc dải thông (biquad, đỉnh 0 dB) đổi tần số theo từng mẫu, dùng cho hơi thở
+        struct Band
+        {
+            double x1, x2, y1, y2;
+            public double Run(double x, double f, double q)
+            {
+                double w = 2 * Math.PI * Math.Min(f, Rate * 0.45) / Rate, al = Math.Sin(w) / (2 * q), cw = Math.Cos(w), a0 = 1 + al;
+                double y = (al * x - al * x2 + 2 * cw * y1 - (1 - al) * y2) / a0;
+                x2 = x1; x1 = x; y2 = y1; y1 = y;
+                return y;
+            }
+        }
+
+        internal static float[] SynthMeow(int kind, Random r)
+        {
+            bool chirp = kind == 1;
+            var shape = chirp ? ChirpShape : MeowShape;
+            var pitch = chirp ? ChirpPitch : MeowPitch;
+            double dur = chirp ? 0.24 + r.NextDouble() * 0.06 : 0.52 + r.NextDouble() * 0.22;
+            double basePitch = (chirp ? 640 : 700) * (0.88 + r.NextDouble() * 0.28);   // mỗi lần một giọng hơi khác
+            double formScale = 0.94 + r.NextDouble() * 0.12;                           // khoang miệng to nhỏ khác nhau chút
+            double vibRate = 5 + r.NextDouble() * 2, vibDepth = chirp ? 0.006 : 0.012;
+            int len = (int)(Rate * dur);
+            var buf = new float[len];
+            double ph = 0, jitter = 0, shimmer = 0;
+            var n2 = new Band(); var n3 = new Band(); var n1 = new Band();
+            double[] gains = new double[48];
+            int hCount = 0;
+            for (int i = 0; i < len; i++)
+            {
+                double u = i / (double)len, t = i / (double)Rate;
+                // run nhẹ cao độ và độ to (giọng thật không bao giờ đều tăm tắp)
+                jitter += ((r.NextDouble() * 2 - 1) * 0.02 - jitter) * 0.002;
+                shimmer += ((r.NextDouble() * 2 - 1) * 0.15 - shimmer) * 0.003;
+                double f0 = basePitch * Curve(pitch, 1, u) * (1 + vibDepth * Math.Sin(2 * Math.PI * vibRate * t) + jitter);
+                ph += 2 * Math.PI * f0 / Rate;
+                if (ph > 2 * Math.PI * 1000) ph -= 2 * Math.PI * 1000;
+
+                double F1 = Curve(shape, 1, u) * formScale, F2 = Curve(shape, 2, u) * formScale, F3 = Curve(shape, 3, u) * formScale;
+                double nasal = Curve(shape, 4, u);
+                // hệ số từng bồi âm qua khoang miệng: tính lại mỗi 32 mẫu cho nhẹ
+                if ((i & 31) == 0)
+                {
+                    hCount = Math.Min(gains.Length, (int)(9000 / f0));
+                    for (int h = 1; h <= hCount; h++)
+                    {
+                        double f = f0 * h;
+                        double res = 1.0 / (1 + Math.Pow((f - F1) / 150, 2))
+                                   + 0.75 / (1 + Math.Pow((f - F2) / 210, 2))
+                                   + 0.35 / (1 + Math.Pow((f - F3) / 300, 2)) + 0.025;
+                        // ngậm miệng (âm m): chỉ còn tiếng ù trầm qua mũi
+                        double mouth = 1 - nasal * 0.85 * Smooth((f - 500) / 900);
+                        gains[h - 1] = res * mouth / Math.Pow(h, 1.1);
+                    }
+                }
+                double s = 0;
+                for (int h = 1; h <= hCount; h++) s += gains[h - 1] * Math.Sin(ph * h);
+
+                // hơi thở: tiếng ồn qua cộng hưởng F1-F3, rõ hơn ở đầu và cuối tiếng
+                double wn = r.NextDouble() * 2 - 1;
+                double breath = n1.Run(wn, F1, 3) * 0.5 + n2.Run(wn, F2, 5) + n3.Run(wn, F3, 6) * 0.6;
+                double breathAmt = 0.06 + 0.16 * Smooth((u - 0.7) / 0.3) + 0.08 * (1 - Smooth(u / 0.15));
+
+                double env;
+                if (chirp)
+                {
+                    // "rrr": rung lưỡi ~26 lần/giây ở nửa đầu, rồi mở ra thành "p?" lên giọng
+                    double rr = 0.35 + 0.65 * Math.Pow(0.5 + 0.5 * Math.Sin(2 * Math.PI * 26 * t), 2);
+                    double trill = rr + (1 - rr) * Smooth((u - 0.42) / 0.18);   // nhả dần, không cắt đột ngột (khỏi kêu "tách")
+                    env = Smooth(t / 0.025) * trill * (1 - Smooth((u - 0.8) / 0.2));
+                }
+                else
+                    env = Smooth(t / 0.05) * (0.45 + 0.55 * Smooth(u / 0.2)) * (1 - Smooth((u - 0.55) / 0.45) * 0.92) * (1 - Smooth((u - 0.9) / 0.1));
+                env *= 1 + shimmer;
+                buf[i] = (float)((s + breath * breathAmt) * env);
+            }
+            return buf;
         }
 
         static void Sound(int vk, bool up)

@@ -1797,12 +1797,15 @@ namespace MeoGoPhim
     // 60% (gọn), 65% (thêm cột mũi tên), 98 (1800: có hàng F + bàn số), 108 (đầy đủ), Mac (hàng F thấp, mũi tên chữ T ngược)
     class KeyLayout
     {
-        public static readonly string[] Ids = { "60", "65", "98", "108", "f108", "mac" };
+        public static readonly string[] Ids = { "40", "60", "65", "75", "89", "98", "108", "f108", "mac" };
         public static string Name(string id)
         {
             switch (id)
             {
+                case "40": return "40%";
                 case "65": return "65%";
+                case "75": return "75%";
+                case "89": return L.T("89 (TKL)", "89 (TKL)");
                 case "98": return L.T("98 phím", "98 keys");
                 case "108": return L.T("108 phím", "108 keys");
                 case "f108": return L.T("108 + núm", "108 + knob");
@@ -1885,7 +1888,10 @@ namespace MeoGoPhim
             Id = Valid(id) ? id : "60";
             switch (Id)
             {
+                case "40": Build40(); break;
                 case "65": Build65(); break;
+                case "75": Build75(); break;
+                case "89": Build89(); break;
                 case "98": Build98(); break;
                 case "108": Build108(); break;
                 case "f108": BuildF108(); break;
@@ -1935,6 +1941,46 @@ namespace MeoGoPhim
             Row(); Add(2.25f, 0xA0, 0x10); foreach (char ch in "ZXCVBNM") Add(1, ch); Add(1, 0xBC); Add(1, 0xBE); Add(1, 0xBF); Add(1.75f, 0xA1); Acc(Add(1, 0x26), 2); Add(1, 0x2C);
             Row(); Add(1.25f, 0xA2, 0x11); Add(1.25f, 0x5B, 0x5C); Add(1.25f, 0xA4, 0x12); Add(6.25f, 0x20); Add(1, 0xA5); Add(1, 0x5D); Add(1, 0xA3);
             Acc(Add(1, 0x25), 2); Acc(Add(1, 0x28), 2); Acc(Add(1, 0x27), 2);
+        }
+
+        // 40%: 4 hàng, không hàng số; số và F1-F10 sáng trên Q-P, dấu câu dồn vào phím ; và Backspace, 4 mũi tên ở góc dưới phải
+        void Build40()
+        {
+            Begin(12.75f, 4);
+            Row(); Acc(Add(1.25f, 0x1B, 0xC0), 1);
+            string top = "QWERTYUIOP";
+            for (int i = 0; i < 10; i++) Add(1, top[i], i < 9 ? 0x31 + i : 0x30, 0x70 + i, 0x60 + (i < 9 ? i + 1 : 0));
+            Acc(Add(1.5f, 0x08, 0x2E, 0xBD, 0xBB, 0x7A, 0x7B, 0x2D, 0x6D, 0x6B), 2);
+            Row(); Add(1.5f, 0x09, 0x14); foreach (char ch in "ASDFGHJKL") Add(1, ch); Add(1, 0xBA, 0xDE, 0xDB, 0xDD, 0xDC); Acc(Add(1.25f, 0x0D), 1);
+            Row(); Add(1.75f, 0xA0, 0x10); foreach (char ch in "ZXCVBNM") Add(1, ch); Add(1, 0xBC); Add(1, 0xBE); Add(1, 0xBF, 0x6F, 0x6A, 0x6E); Add(1, 0xA1);
+            Row(); Add(1.25f, 0xA2, 0x11, 0xA3); Add(1.25f, 0x5B, 0x5C, 0x5D); Add(1.25f, 0xA4, 0x12, 0xA5); Add(5, 0x20);
+            Acc(Add(1, 0x25, 0x24), 2); Acc(Add(1, 0x28, 0x22), 2); Acc(Add(1, 0x26, 0x21), 2); Acc(Add(1, 0x27, 0x23), 2);
+        }
+
+        // 75%: hàng F sát hàng số, cột Home/PgUp/PgDn/End bên phải, mũi tên chữ T ngược (84 phím)
+        void Build75()
+        {
+            Begin(16, 6);
+            Row(); Acc(Add(1, 0x1B), 1); Fn(0, 12); Add(1, 0x2C); Add(1, 0x2D); Add(1, 0x2E);
+            Row(); MainNumberRow(2); Add(1, 0x24);
+            Row(); MainTopRow(1.5f); Add(1, 0x21);
+            Row(); MainHomeRow(2.25f); Add(1, 0x22);
+            Row(); MainShiftRow(1.75f); Acc(Add(1, 0x26), 2); Add(1, 0x23);
+            Row(); Add(1.25f, 0xA2, 0x11); Add(1.25f, 0x5B, 0x5C); Add(1.25f, 0xA4, 0x12); Add(6.25f, 0x20); Add(1, 0xA5); Add(1, 0xFF, 0x5D); Add(1, 0xA3);
+            Acc(Add(1, 0x25), 2); Acc(Add(1, 0x28), 2); Acc(Add(1, 0x27), 2);
+        }
+
+        // TKL (bỏ bàn số): hàng F tách nhóm, cụm Insert/Home/PgUp/Delete/End/PgDn, mũi tên tách riêng
+        void Build89()
+        {
+            Begin(18.25f, 6);
+            Row(); Acc(Add(1, 0x1B), 1); Gap(1); Fn(0, 4); Gap(0.5f); Fn(4, 4); Gap(0.5f); Fn(8, 4); Gap(0.25f); Add(1, 0x2C); Add(1, 0x91); Add(1, 0x13);
+            Row(); MainNumberRow(2); Gap(0.25f); Add(1, 0x2D); Add(1, 0x24); Add(1, 0x21);
+            Row(); MainTopRow(1.5f); Gap(0.25f); Add(1, 0x2E); Add(1, 0x23); Add(1, 0x22);
+            Row(); MainHomeRow(2.25f);
+            Row(); MainShiftRow(2.75f); Gap(1.25f); Acc(Add(1, 0x26), 2);
+            Row(); Add(1.25f, 0xA2, 0x11); Add(1.25f, 0x5B); Add(1.25f, 0xA4, 0x12); Add(6.25f, 0x20); Add(1.25f, 0xA5); Add(1.25f, 0xFF, 0x5C); Add(1.25f, 0x5D); Add(1.25f, 0xA3);
+            Gap(0.25f); Acc(Add(1, 0x25), 2); Acc(Add(1, 0x28), 2); Acc(Add(1, 0x27), 2);
         }
 
         void Build98()
@@ -2083,8 +2129,11 @@ namespace MeoGoPhim
         {
             Use(lay);
             PaintUnderglow(g, kb, tt);
-            PaintKeyboard(g, kb, lay.Keys, tt);
-            if (lay.HasExtras) PaintExtras(g, kb, lay, tt);
+            if (!PaintKeyboardCached(g, kb, lay, tt))
+            {
+                PaintKeyboard(g, kb, lay.Keys, tt);
+                if (lay.HasExtras) PaintExtras(g, kb, lay, tt);
+            }
             var st = g.Save();
             g.TranslateTransform(mx, my);
             PaintMouse(g, kb, clickL, clickR, clickM, tt);
@@ -2122,7 +2171,7 @@ namespace MeoGoPhim
             return top;
         }
 
-        static void PaintKeyboard(Graphics g, KbStyle kb, List<KeyCap> keys, float tt)
+        static void PaintKeyboard(Graphics g, KbStyle kb, List<KeyCap> keys, float tt, bool rest = false, bool noCaps = false)
         {
             var body = new RectangleF(KX, KY, KW, KH);
             int bodyA = kb.Texture == 2 ? 150 : 255;
@@ -2172,16 +2221,24 @@ namespace MeoGoPhim
             using (var p = new Pen(Color.FromArgb(kb.Texture == 2 ? 120 : 50, 255, 255, 255), 1f))
             using (var path = Gfx.RR(KX + 0.5f, KY + 0.5f, KW - 1, KH - 1, 8)) g.DrawPath(p, path);
 
+            if (!noCaps) PaintCaps(g, kb, keys, tt, rest ? 0 : 1);
+        }
+
+        // mode 0: mọi phím ở trạng thái nghỉ (để lưu sẵn), 1: vẽ đủ, 2: chỉ vẽ các phím đang sáng (phủ lên ảnh lưu sẵn)
+        static void PaintCaps(Graphics g, KbStyle kb, List<KeyCap> keys, float tt, int mode)
+        {
             bool darkCaps = Gfx.Lum(kb.Cap) < 0.4f;
             using (var hi = new Pen(Color.FromArgb(darkCaps ? 35 : 120, 255, 255, 255), 0.8f))
             using (var neon = new Pen(Gfx.A(kb.Accent2, 80), 0.6f))
                 for (int ki = 0; ki < keys.Count; ki++)
                 {
                     var c = keys[ki];
+                    float glow = mode == 0 ? 0 : c.Glow;
+                    if (mode == 2 && glow <= 0) continue;
                     Color press;
                     Color top = CapColor(kb, c, tt, out press);
                     Color shade = c.Accent != 0 ? Gfx.Shade(top, 0.72f) : kb.CapShade;
-                    float sink = 0, fxL = Fx == "" ? 0 : KeyFx(c, ki, tt, out sink);
+                    float sink = 0, fxL = Fx == "" || mode == 0 ? 0 : KeyFx(c, ki, tt, out sink);
                     if (fxL > 0.01f)
                     {
                         Color fc = FxCol(kb, c, tt);
@@ -2191,11 +2248,11 @@ namespace MeoGoPhim
                     }
                     var kst = sink > 0.05f ? g.Save() : null;
                     if (kst != null) g.TranslateTransform(0, sink);
-                    if (c.Glow > 0)
-                        using (var b = new SolidBrush(Color.FromArgb((int)(110 * c.Glow), press)))
+                    if (glow > 0)
+                        using (var b = new SolidBrush(Color.FromArgb((int)(110 * glow), press)))
                             g.FillEllipse(b, c.X - 5, c.Y - 5, c.W + 10, c.H + 10);
                     if (!kb.LowProfile) using (var b = new SolidBrush(shade)) g.FillPath(b, c.Shade);
-                    if (c.Glow <= 0)
+                    if (glow <= 0)
                     {
                         using (var b = new SolidBrush(top)) g.FillPath(b, c.Top);
                         if (kb.LowProfile) using (var p = new Pen(Gfx.A(shade, 200), 0.6f)) g.DrawPath(p, c.Top);
@@ -2204,12 +2261,122 @@ namespace MeoGoPhim
                     }
                     else
                     {
-                        using (var b = new SolidBrush(Gfx.Lerp(top, press, c.Glow)))
-                        using (var path = Gfx.RR(c.X, c.Y + c.Glow * (kb.LowProfile ? 0.6f : 1.3f), c.W, c.H - 1.2f, 2.2f)) g.FillPath(b, path);
+                        using (var b = new SolidBrush(Gfx.Lerp(top, press, glow)))
+                        using (var path = Gfx.RR(c.X, c.Y + glow * (kb.LowProfile ? 0.6f : 1.3f), c.W, c.H - 1.2f, 2.2f)) g.FillPath(b, path);
                     }
                     if (kst != null) g.Restore(kst);
                 }
         }
+
+        // ---------- Ảnh bàn phím lưu sẵn ----------
+        // Thân + phím ở trạng thái nghỉ gần như không đổi giữa các khung hình, nên vẽ một lần ra ảnh theo đúng điểm ảnh màn hình,
+        // các khung sau chỉ dán ảnh đó rồi vẽ đè những phím đang sáng. Vẽ lại khi đổi kiểu, cỡ, góc nghiêng hoặc sang phút mới (đồng hồ).
+        public static bool CacheKeyboard = true;
+        static Bitmap kbCache;
+        static float[] kbCacheM;
+        static int kbCacheSig, kbCacheX, kbCacheY;
+        static KeyLayout kbCacheLay;
+        static KbStyle kbCacheKb;
+
+        static int StyleSig(KbStyle kb, KeyLayout lay, Graphics g)
+        {
+            unchecked
+            {
+                int h = 17;
+                h = h * 31 + kb.Body.ToArgb(); h = h * 31 + kb.Plate.ToArgb(); h = h * 31 + kb.Cap.ToArgb(); h = h * 31 + kb.CapShade.ToArgb();
+                h = h * 31 + kb.Accent1.ToArgb(); h = h * 31 + kb.Accent2.ToArgb(); h = h * 31 + kb.Press.ToArgb();
+                h = h * 31 + kb.Glow; h = h * 31 + kb.Texture * 7 + (kb.CapFade ? 1 : 0) + (kb.LowProfile ? 2 : 0);
+                h = h * 31 + (int)g.SmoothingMode * 13 + (int)g.PixelOffsetMode;
+                h = h * 31 + (lay.HasExtras ? DateTime.Now.Hour * 60 + DateTime.Now.Minute : 0);
+                return h;
+            }
+        }
+
+        static bool PaintKeyboardCached(Graphics g, KbStyle kb, KeyLayout lay, float tt)
+        {
+            if (!CacheKeyboard || kb.Rgb) return false;
+            if (Fx != "" && !((Fx == "gon" || Fx == "nay") && Ripples.Count == 0)) return false;
+            float[] m;
+            using (var tm = g.Transform) m = tm.Elements;
+            var pts = new[] { new PointF(KX - 8, KY - 8), new PointF(KX + KW + 8, KY - 8), new PointF(KX - 8, KY + KH + 8), new PointF(KX + KW + 8, KY + KH + 8) };
+            using (var tm = g.Transform) tm.TransformPoints(pts);
+            float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+            foreach (var p in pts) { x0 = Math.Min(x0, p.X); y0 = Math.Min(y0, p.Y); x1 = Math.Max(x1, p.X); y1 = Math.Max(y1, p.Y); }
+            int bx = (int)Math.Floor(x0), by = (int)Math.Floor(y0), bw = (int)Math.Ceiling(x1) - bx, bh = (int)Math.Ceiling(y1) - by;
+            if (bw <= 0 || bh <= 0 || bw > 6000 || bh > 4000) return false;
+            int sig = StyleSig(kb, lay, g);
+            bool same = kbCache != null && kbCacheKb == kb && kbCacheLay == lay && kbCacheSig == sig && kbCacheX == bx && kbCacheY == by
+                && kbCache.Width == bw && kbCache.Height == bh && kbCacheM != null;
+            if (same) for (int i = 0; i < 6; i++) if (Math.Abs(kbCacheM[i] - m[i]) > 1e-4f) { same = false; break; }
+            if (!same)
+            {
+                if (kbCache == null || kbCache.Width != bw || kbCache.Height != bh)
+                {
+                    if (kbCache != null) kbCache.Dispose();
+                    if (kbBase != null) kbBase.Dispose();
+                    kbCache = new Bitmap(bw, bh, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                    kbBase = new Bitmap(bw, bh, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                }
+                for (int pass = 0; pass < 2; pass++)
+                    using (var cg = Graphics.FromImage(pass == 0 ? kbCache : kbBase))
+                    {
+                        cg.Clear(Color.Transparent);
+                        cg.SmoothingMode = g.SmoothingMode; cg.PixelOffsetMode = g.PixelOffsetMode;
+                        cg.TextRenderingHint = g.TextRenderingHint; cg.InterpolationMode = g.InterpolationMode;
+                        using (var cm = new Matrix(m[0], m[1], m[2], m[3], m[4] - bx, m[5] - by)) cg.Transform = cm;
+                        PaintKeyboard(cg, kb, lay.Keys, tt, true, pass == 1);
+                        if (lay.HasExtras && pass == 0) PaintExtras(cg, kb, lay, tt);
+                    }
+                kbCacheKb = kb; kbCacheLay = lay; kbCacheSig = sig; kbCacheX = bx; kbCacheY = by; kbCacheM = m;
+            }
+            // Phím đang sáng: vùng quanh các phím đó không dán ảnh lưu sẵn mà dán ảnh thân (không phím) rồi vẽ lại mọi phím chạm vùng đó
+            // như bình thường, nên kết quả giống hệt vẽ cả bàn phím (phím lún xuống, quầng sáng tràn sang phím bên cạnh).
+            List<RectangleF> lit = null;
+            foreach (var c in lay.Keys)
+                if (c.Glow > 0)
+                {
+                    if (lit == null) lit = new List<RectangleF>();
+                    lit.Add(new RectangleF(c.X - 7, c.Y - 7, c.W + 14, c.H + 14));
+                }
+            var dst = new Rectangle(bx, by, bw, bh);
+            Region litRgn = null;
+            if (lit != null) { litRgn = new Region(lit[0]); for (int i = 1; i < lit.Count; i++) litRgn.Union(lit[i]); }
+            try
+            {
+                var st = g.Save();
+                if (litRgn != null) g.SetClip(litRgn, CombineMode.Exclude);
+                Blit(g, kbCache, dst);
+                g.Restore(st);
+                if (litRgn == null) return true;
+
+                var keys = new List<KeyCap>();
+                foreach (var c in lay.Keys)
+                {
+                    var kr = new RectangleF(c.X - 6, c.Y - 6, c.W + 12, c.H + 12);
+                    foreach (var r in lit) if (kr.IntersectsWith(r)) { keys.Add(c); break; }
+                }
+                st = g.Save();
+                g.SetClip(litRgn, CombineMode.Intersect);
+                Blit(g, kbBase, dst);
+                PaintCaps(g, kb, keys, tt, 1);
+                if (lay.HasExtras) PaintExtras(g, kb, lay, tt);
+                g.Restore(st);
+                return true;
+            }
+            finally { if (litRgn != null) litRgn.Dispose(); }
+        }
+
+        // dán ảnh đúng từng điểm ảnh màn hình (bỏ phép biến đổi đang dùng)
+        static void Blit(Graphics g, Bitmap bmp, Rectangle dst)
+        {
+            var st = g.Save();
+            g.ResetTransform();
+            g.InterpolationMode = InterpolationMode.NearestNeighbor;
+            g.PixelOffsetMode = PixelOffsetMode.Half;
+            g.DrawImage(bmp, dst, 0, 0, dst.Width, dst.Height, GraphicsUnit.Pixel);
+            g.Restore(st);
+        }
+        static Bitmap kbBase;
 
         // Màn hình nhỏ hiện giờ thật, núm xoay bạc, 3 đèn báo
         static void PaintExtras(Graphics g, KbStyle kb, KeyLayout lay, float tt)

@@ -451,7 +451,7 @@ namespace MeoGoPhim
             if (!Visible)
                 try
                 {
-                    tray.ShowBalloonTip(6000, L.T("Mèo nhắc nghỉ mắt", "Eye break"),
+                    Balloon("break", 6000, L.T("Mèo nhắc nghỉ mắt", "Eye break"),
                         L.T("Bạn đã làm " + cfg.BreakMin + " phút liền. Nhìn ra xa 20 giây cho mắt đỡ mỏi nhé.",
                             "You've been at it for " + cfg.BreakMin + " minutes. Look away for 20 seconds."), ToolTipIcon.Info);
                 }
@@ -658,7 +658,7 @@ namespace MeoGoPhim
             if (a.Reward.Length > 0)
                 try
                 {
-                    tray.ShowBalloonTip(6000, L.T("Mở khoá phụ kiện: ", "Unlocked: ") + CatAcc.Name(a.Reward),
+                    Balloon("ach", 6000, L.T("Mở khoá phụ kiện: ", "Unlocked: ") + CatAcc.Name(a.Reward),
                         L.T("Thành tựu \"" + a.Name + "\". Đội cho mèo trong Cài đặt › Mèo.", "Achievement \"" + a.Name + "\". Try it on in Settings › Cat."), ToolTipIcon.Info);
                 }
                 catch { }

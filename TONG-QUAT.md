@@ -1,9 +1,11 @@
 # Mèo Gõ Phím (Typing Cat): Tổng quát dự án
 
 > Bản tóm tắt toàn bộ dự án để chuyển sang phiên làm việc, máy hoặc công cụ khác.
-> Cập nhật: 03/12/2026 · Phiên bản hiện tại: **v3.1.0**
+> Cập nhật: 03/12/2026 · Phiên bản hiện tại: **v3.1.1**
 >
 > Các mục 4, 5 (lịch sử và tính năng) mới ghi tới v1.5. Từ v2.0 xem thêm `docs/TONG-QUAN.md`, commit và các ghi chú Release trên GitHub.
+>
+> **v3.1.1:** bàn phím lưu sẵn thành ảnh (`Desk.PaintKeyboardCached`, chỉ vẽ lại phím đang sáng), khung hình vẽ thẳng vào DIB giữ suốt đời cửa sổ, rảnh 15 khung/giây, dọn RAM sau khi đóng Cài đặt (`TrimMemory`); bố cục 40 / 75 / 89 (TKL); tiếng mèo thu thật (`sounds/cat/meow.wav` nhúng thành `snd/cat/meow.wav`, `KeySound.MeowSample` + `Repitch` đổi cao độ mỗi lần; `SynthMeow` chỉ dùng khi thiếu file); tuỳ chỉnh thông báo (`CatForm.NotifyIds`, `Balloon(id, …)`, `notify`/`notifyoff`); ghi chú cập nhật (`CHANGELOG.md` nhúng trong exe, `Notes.cs`: cửa sổ `NotesForm` trước khi cập nhật, sau khi cập nhật theo `seenver`, và trong Cài đặt › Chung).
 >
 > **v3.1.0:** 29 loại mèo (hoạ tiết mới `PatSpots`, `PatTortie`; cờ `BigEars`, `Wrinkles`), 38 mẫu bàn phím (`CapFade` phím chuyển màu, chất liệu 4 carbon / 5 cẩm thạch, `k_fade`), 8 kiểu chuột vẽ lại (`Desk.MouseShapeCount`, `MousePreview`), bảng chọn màu `ColorPopup` (pha màu theo giọt, hoàn tác, màu vừa dùng), biểu cảm tuỳ chỉnh (`CatForm.ExprIds`, `Ex(id, mặc định)`, `cfg.Faces` dạng `save:12;copy:-1`, `ExprOn`), khởi động với quyền Admin trên trang Tổng quan (`SetAdminStartup`, exe tự chạy `--task-on/--task-off` qua UAC), dữ liệu nằm cạnh exe trong `MeoGoPhim-data` (chép từ `%APPDATA%` lần đầu, `Settings.Backup` giữ bản dự phòng), xuất/nhập cài đặt (`Settings.Export/Import`, bỏ qua `PersonalKeys`), thẻ bật/tắt 2 cột từ trang Bàn phím trở xuống (`GridToggleRow`), bỏ tiếng rừ rừ.
 >

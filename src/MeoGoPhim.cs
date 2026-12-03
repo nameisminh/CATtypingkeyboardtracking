@@ -21,7 +21,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("Meo Go Phim")]
 [assembly: System.Reflection.AssemblyCompany("nameisminh")]
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 nameisminh · github.com/nameisminh/typingkeyboardtracking")]
-[assembly: System.Reflection.AssemblyVersion("3.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("3.1.1.0")]
 
 namespace MeoGoPhim
 {
@@ -96,7 +96,7 @@ namespace MeoGoPhim
                     Application.SetCompatibleTextRenderingDefault(false);
                     Installer.RefreshVersion(); // sau khi tự cập nhật: sửa số phiên bản trong Settings › Apps
                     var cf = new CatForm();
-                    cf.Shown += delegate { if (!cf.Cfg.Welcomed) cf.BeginInvoke((Action)cf.OpenWelcome); cf.StartUpdateChecks(); };
+                    cf.Shown += delegate { if (!cf.Cfg.Welcomed) cf.BeginInvoke((Action)cf.OpenWelcome); cf.StartUpdateChecks(); cf.ShowWhatsNewIfUpdated(); cf.TrimMemorySoon(); };
                     // trình cài / gỡ cài đặt báo bản đang chạy thoát
                     using (var quit = new EventWaitHandle(false, EventResetMode.AutoReset, Installer.QuitEventName))
                     {
@@ -222,6 +222,14 @@ namespace MeoGoPhim
         [DllImport("gdi32.dll")] public static extern bool DeleteDC(IntPtr dc);
         [DllImport("gdi32.dll")] public static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
         [DllImport("gdi32.dll")] public static extern bool DeleteObject(IntPtr obj);
+        [StructLayout(LayoutKind.Sequential)]
+        public struct BITMAPINFOHEADER
+        {
+            public int biSize, biWidth, biHeight; public short biPlanes, biBitCount;
+            public int biCompression, biSizeImage, biXPelsPerMeter, biYPelsPerMeter, biClrUsed, biClrImportant;
+        }
+        [DllImport("gdi32.dll")] public static extern IntPtr CreateDIBSection(IntPtr dc, ref BITMAPINFOHEADER bmi, uint usage, out IntPtr bits, IntPtr section, uint offset);
+        [DllImport("kernel32.dll")] public static extern bool SetProcessWorkingSetSize(IntPtr proc, IntPtr min, IntPtr max);
         [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
         [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
         [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT r);
@@ -430,6 +438,8 @@ namespace MeoGoPhim
         public string LeftClick = "pet";                   // bấm chuột trái vào mèo: pet, settings, feed, yarn, sound, stats, none
         public bool ShowHelp = false;                      // Cài đặt: hiện đủ dòng giải thích (mặc định gọn, giải thích nằm trong ⓘ)
         public string Ach = "", WpmHist = "";              // thành tựu đã mở (id,id,…); tốc độ tốt nhất từng ngày (yyyy-MM-dd:wpm;…)
+        public string SeenVer = "";  // phiên bản đã xem "Có gì mới" (để sau khi cập nhật hiện ghi chú một lần)
+        public bool Notify = true; public string NotifyOff = "";  // thông báo dưới khay: bật/tắt tất cả, các loại đã tắt ("goal,break")
         public bool ExprOn = true; public string Faces = "";  // biểu cảm theo sự kiện: bật/tắt, mặt riêng ("save:12;copy:-1;…", -1 = không đổi mặt)
         public bool Frozen;                                // đang nhập cài đặt từ file: không ghi đè file nữa
 
@@ -502,7 +512,7 @@ namespace MeoGoPhim
         }
 
         // Thứ không mang theo khi nhập cài đặt từ file: số liệu, thành tựu, vị trí trên màn hình của máy này
-        static readonly string[] PersonalKeys = { "x", "y", "today", "date", "admin", "screen", "relx", "rely", "welcomed", "goaldone", "seasongreet",
+        static readonly string[] PersonalKeys = { "x", "y", "today", "date", "admin", "screen", "relx", "rely", "welcomed", "goaldone", "seasongreet", "seenver",
             "treatsused", "fed", "pets", "lifts", "relaxes", "swats", "bestcombo", "goalhits", "breaks", "wpmbest", "ach", "wpmhist" };
 
         // Xuất: chép file thiết lập (đã lưu mới nhất) ra chỗ người dùng chọn
@@ -606,6 +616,9 @@ namespace MeoGoPhim
                         case "k_texture": s.KTexture = Int(v, 0, 5, 0); break;
                         case "k_fade": s.KFade = v == "1"; break;
                         case "expron": s.ExprOn = v != "0"; break;
+                        case "notify": s.Notify = v != "0"; break;
+                        case "seenver": s.SeenVer = v; break;
+                        case "notifyoff": s.NotifyOff = v; break;
                         case "faces": s.Faces = v; break;
                         case "k_mouseshape": s.KMouseShape = Int(v, 0, Desk.MouseShapeCount - 1, 0); break;
                         case "fx_type": s.TypeFx = v; break;
@@ -696,7 +709,8 @@ namespace MeoGoPhim
                     "bestcombo=" + BestCombo, "goalhits=" + GoalHits, "breaks=" + Breaks, "wpmbest=" + WpmBest, "ach=" + Ach, "wpmhist=" + WpmHist,
                     "combofmt=" + ComboFmt, "combomsgs=" + ComboMsgs, "combocol=" + ComboCol, "breakmsg=" + BreakMsg, "comboscale=" + ComboScale,
                     "combomsgon=" + (ComboMsgOn ? "1" : "0"), "leftclick=" + LeftClick, "showhelp=" + (ShowHelp ? "1" : "0"),
-                    "k_fade=" + (KFade ? "1" : "0"), "expron=" + (ExprOn ? "1" : "0"), "faces=" + Faces });
+                    "k_fade=" + (KFade ? "1" : "0"), "expron=" + (ExprOn ? "1" : "0"), "faces=" + Faces,
+                    "notify=" + (Notify ? "1" : "0"), "notifyoff=" + NotifyOff, "seenver=" + SeenVer });
             }
             catch { }
         }
@@ -1096,8 +1110,8 @@ namespace MeoGoPhim
             cfg.ClickThrough = on;
             cfg.Save();
             ApplyClickThrough();
-            if (on && tray != null)
-                tray.ShowBalloonTip(5000, L.T("Đã khoá nhân vật", "Character locked"),
+            if (on)
+                Balloon("tips", 5000, L.T("Đã khoá nhân vật", "Character locked"),
                     L.T("Chuột giờ bấm xuyên qua nhân vật. Để mở khoá: chuột phải biểu tượng dưới khay → bỏ chọn \"Khoá\".",
                         "Clicks now pass through the character. To unlock: right-click the tray icon → untick \"Lock\"."), ToolTipIcon.Info);
             NotifySettings();
@@ -1549,6 +1563,7 @@ namespace MeoGoPhim
                 return;
             }
             settingsForm = new SettingsForm(this, 0, true);
+            settingsForm.FormClosed += delegate { TrimMemorySoon(); };
             settingsForm.Show();
             settingsForm.Activate();
         }
@@ -1559,7 +1574,7 @@ namespace MeoGoPhim
             cfg.Welcomed = true; cfg.Save();
             try
             {
-                tray.ShowBalloonTip(5000, L.T("Mèo đã sẵn sàng!", "Your cat is ready!"),
+                Balloon("tips", 5000, L.T("Mèo đã sẵn sàng!", "Your cat is ready!"),
                     L.T("Gõ thử vài phím xem. Chuột phải vào mèo để mở Cài đặt bất cứ lúc nào.", "Type a few keys. Right-click the cat to open Settings any time."), ToolTipIcon.Info);
             }
             catch { }
@@ -1571,6 +1586,7 @@ namespace MeoGoPhim
             if (settingsForm == null || settingsForm.IsDisposed)
             {
                 settingsForm = new SettingsForm(this, page);
+                settingsForm.FormClosed += delegate { TrimMemorySoon(); };
                 settingsForm.Show();
             }
             else
@@ -1579,6 +1595,115 @@ namespace MeoGoPhim
                 if (settingsForm.WindowState == FormWindowState.Minimized) settingsForm.WindowState = FormWindowState.Normal;
                 settingsForm.Activate();
             }
+        }
+
+        // Đóng Cài đặt xong (hoặc vừa khởi động xong): dọn bộ nhớ của cửa sổ đã đóng và trả RAM không dùng cho Windows.
+        // Mèo chạy cả ngày nên giữ lại vài chục MB cho cửa sổ đã đóng là phí.
+        System.Windows.Forms.Timer trimTimer;
+        public void TrimMemorySoon()
+        {
+            if (trimTimer == null)
+            {
+                trimTimer = new System.Windows.Forms.Timer { Interval = 1500 };
+                trimTimer.Tick += delegate { trimTimer.Stop(); TrimMemory(); };
+            }
+            trimTimer.Stop(); trimTimer.Start();
+        }
+        static void TrimMemory()
+        {
+            try
+            {
+                GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+                Native.SetProcessWorkingSetSize(System.Diagnostics.Process.GetCurrentProcess().Handle, (IntPtr)(-1), (IntPtr)(-1));
+            }
+            catch { }
+        }
+
+        // ---------- Ghi chú cập nhật ----------
+        Icon TrayIcon { get { return tray != null ? tray.Icon : null; } }
+        NotesForm notesForm;
+        void ShowNotes(NotesForm nf)
+        {
+            if (notesForm != null && !notesForm.IsDisposed) notesForm.Close();
+            notesForm = nf;
+            nf.Show();
+            nf.Activate();
+        }
+        // Toàn bộ lịch sử cập nhật (Cài đặt › Chung)
+        public void ShowNotesHistory()
+        {
+            ShowNotes(new NotesForm(L.T("Ghi chú cập nhật", "Release notes"),
+                L.T("Những gì đã thay đổi qua từng phiên bản. Bạn đang dùng v" + Updater.Current + ".",
+                    "What changed in each version. You have v" + Updater.Current + "."),
+                Notes.History(), true, null, null, TrayIcon));
+        }
+        // Mở app lần đầu sau khi cập nhật: hiện những gì mới (một lần). Cài mới thì chỉ ghi nhận phiên bản.
+        public void ShowWhatsNewIfUpdated()
+        {
+            var cur = Updater.Current;
+            var seen = Updater.Parse(cfg.SeenVer);
+            bool fresh = cfg.SeenVer.Length == 0 && !cfg.Welcomed;
+            if (seen != null && seen >= cur) return;
+            cfg.SeenVer = cur.ToString(); cfg.Save();
+            if (fresh || !NotifyOn("update")) return;
+            var list = Notes.Between(seen, cur);
+            if (list.Count == 0) return;
+            ShowNotes(new NotesForm(L.T("Đã cập nhật lên v" + cur, "Updated to v" + cur),
+                L.T("Mèo vừa lên phiên bản mới. Đây là những gì mới:", "The cat just got an update. Here's what's new:"),
+                list, true, null, L.T("Tuyệt!", "Nice!"), TrayIcon));
+        }
+
+        // ---------- Thông báo dưới khay ----------
+        // Các loại tắt được trong Cài đặt › Chung. Báo lỗi / kết quả của việc bạn vừa bấm thì luôn hiện.
+        public static readonly string[] NotifyIds = { "update", "goal", "break", "ach", "season", "admin", "tips" };
+        public static string NotifyName(string id)
+        {
+            switch (id)
+            {
+                case "update": return L.T("Có bản mới", "New version");
+                case "goal": return L.T("Đạt mục tiêu hôm nay", "Daily goal reached");
+                case "break": return L.T("Nhắc nghỉ mắt", "Eye break reminder");
+                case "ach": return L.T("Mở khoá phụ kiện", "Accessory unlocked");
+                case "season": return L.T("Chúc mừng dịp lễ", "Holiday greetings");
+                case "admin": return L.T("Không nghe được phím (app Admin)", "Can't hear keys (Admin app)");
+                default: return L.T("Mẹo & hướng dẫn", "Tips & hints");
+            }
+        }
+        public static string NotifyTip(string id)
+        {
+            switch (id)
+            {
+                case "update": return L.T("Báo khi có phiên bản mới để cập nhật. Tắt thì vẫn thấy trong menu chuột phải.", "Tells you when an update is out. When off, it still shows in the right-click menu.");
+                case "goal": return L.T("Báo khi bạn gõ đủ số phím mục tiêu trong ngày.", "When you reach your daily key goal.");
+                case "break": return L.T("Báo nghỉ mắt khi mèo đang ẩn (lúc mèo hiện thì mèo tự nhắc).", "Eye break reminder while the cat is hidden (when visible, the cat reminds you itself).");
+                case "ach": return L.T("Báo khi một thành tựu mở khoá phụ kiện mới cho mèo.", "When an achievement unlocks a new accessory.");
+                case "season": return L.T("Lời chúc Tết, Trung thu, Giáng sinh… vào đúng ngày.", "Greetings on Lunar New Year, Mid-Autumn, Christmas…");
+                case "admin": return L.T("Báo khi một app/game chạy quyền Admin nên mèo không nghe được phím trong đó.", "When an app or game runs as Admin so the cat can't hear keys there.");
+                default: return L.T("Lời chào lúc mới cài, cách mở khoá khi khoá nhân vật.", "Welcome note after install, how to unlock a locked character.");
+            }
+        }
+        public bool NotifyOn(string id) { return cfg.Notify && ("," + cfg.NotifyOff + ",").IndexOf("," + id + ",", StringComparison.Ordinal) < 0; }
+        public bool NotifyTypeOn(string id) { return ("," + cfg.NotifyOff + ",").IndexOf("," + id + ",", StringComparison.Ordinal) < 0; }
+        public void SetNotify(bool on) { cfg.Notify = on; cfg.Save(); NotifySettings(); }
+        public void SetNotifyType(string id, bool on)
+        {
+            var off = new List<string>();
+            foreach (var x in cfg.NotifyOff.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)) if (x != id && Array.IndexOf(NotifyIds, x) >= 0) off.Add(x);
+            if (!on) off.Add(id);
+            cfg.NotifyOff = string.Join(",", off.ToArray());
+            if (on && !cfg.Notify) cfg.Notify = true; // bật một loại mà đang tắt hết thì bật lại thông báo
+            cfg.Save(); NotifySettings();
+        }
+        public void TestNotify()
+        {
+            if (tray == null) return;
+            try { tray.ShowBalloonTip(5000, L.T("Mèo Gõ Phím", "Typing Cat"), L.T("Thông báo sẽ hiện ở đây. Meo~", "Notifications show up here. Meow~"), ToolTipIcon.Info); } catch { }
+        }
+        // id = null: luôn hiện (báo lỗi, kết quả việc vừa bấm)
+        public bool Balloon(string id, int ms, string title, string text, ToolTipIcon icon)
+        {
+            if (tray == null || (id != null && !NotifyOn(id))) return false;
+            try { tray.ShowBalloonTip(ms, title, text, icon); return true; } catch { return false; }
         }
 
         void NotifySettings() { if (settingsForm != null && !settingsForm.IsDisposed) settingsForm.Sync(); }
@@ -1613,8 +1738,30 @@ namespace MeoGoPhim
         {
             int bw = (int)Math.Ceiling(W * S), bh = (int)Math.Ceiling(H * S);
             Size = new Size(bw, bh);
-            if (frame != null) frame.Dispose();
-            frame = new Bitmap(bw, bh, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            FreeFrame();
+            // Vẽ thẳng vào một ảnh GDI giữ suốt đời cửa sổ (đã nhân sẵn độ trong), khỏi tạo / chép ảnh mới mỗi khung hình
+            var bi = new Native.BITMAPINFOHEADER { biSize = 40, biWidth = bw, biHeight = -bh, biPlanes = 1, biBitCount = 32 };
+            IntPtr bits;
+            frameBmp = Native.CreateDIBSection(IntPtr.Zero, ref bi, 0, out bits, IntPtr.Zero, 0);
+            if (frameBmp != IntPtr.Zero && bits != IntPtr.Zero)
+            {
+                frameDc = Native.CreateCompatibleDC(IntPtr.Zero);
+                frameOld = Native.SelectObject(frameDc, frameBmp);
+                frame = new Bitmap(bw, bh, bw * 4, System.Drawing.Imaging.PixelFormat.Format32bppPArgb, bits);
+            }
+            else
+            {
+                if (frameBmp != IntPtr.Zero) { Native.DeleteObject(frameBmp); frameBmp = IntPtr.Zero; }
+                frame = new Bitmap(bw, bh, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            }
+        }
+
+        IntPtr frameBmp, frameDc, frameOld;
+        void FreeFrame()
+        {
+            if (frame != null) { frame.Dispose(); frame = null; }
+            if (frameDc != IntPtr.Zero) { Native.SelectObject(frameDc, frameOld); Native.DeleteDC(frameDc); frameDc = IntPtr.Zero; }
+            if (frameBmp != IntPtr.Zero) { Native.DeleteObject(frameBmp); frameBmp = IntPtr.Zero; }
         }
 
         void PlaceWindow()
@@ -1992,8 +2139,8 @@ namespace MeoGoPhim
             updNotified = info.Tag;
             try
             {
-                updBalloon = true;
-                tray.ShowBalloonTip(10000, L.T("Có bản mới v" + info.Ver, "New version v" + info.Ver),
+                updBalloon = NotifyOn("update");
+                Balloon("update", 10000, L.T("Có bản mới v" + info.Ver, "New version v" + info.Ver),
                     L.T("Bấm vào đây (hoặc chuột phải vào mèo) để cập nhật. Thiết lập và số phím được giữ nguyên.",
                         "Click here (or right-click the cat) to update. Your settings and key counts are kept."), ToolTipIcon.Info);
             }
@@ -2003,13 +2150,16 @@ namespace MeoGoPhim
         public void AskInstall()
         {
             if (update == null || updBusy) return;
-            string notes = Updater.ShortNotes(update, 10, 700);
-            if (notes.Length > 0) notes = "\n\n" + L.T("Có gì mới:", "What's new:") + "\n" + notes;
-            var r = MessageBox.Show(
-                L.T("Cập nhật từ v" + Updater.Current + " lên v" + update.Ver + "?", "Update from v" + Updater.Current + " to v" + update.Ver + "?") + notes + "\n\n" +
-                L.T("App sẽ tải bản mới, rồi tự mở lại. Thiết lập và số phím được giữ nguyên.", "The app will download it and reopen itself. Your settings and key counts are kept."),
-                Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-            if (r != DialogResult.Yes) return;
+            DialogResult r;
+            using (var nf = new NotesForm(L.T("Có bản mới v" + update.Ver, "New version v" + update.Ver),
+                L.T("Bạn đang dùng v" + Updater.Current + ". Bản mới có những thay đổi dưới đây. Cập nhật xong app tự mở lại, thiết lập và số phím được giữ nguyên.",
+                    "You have v" + Updater.Current + ". Here's what the new version brings. After updating, the app reopens by itself; your settings and key counts are kept."),
+                Notes.FromRelease(update, L.En), false, L.T("Cập nhật ngay", "Update now"), L.T("Để sau", "Later"), TrayIcon))
+            {
+                nf.TopMost = true;
+                r = nf.ShowDialog();
+            }
+            if (r != DialogResult.OK) return;
             updBusy = true;
             var info = update;
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
@@ -2114,7 +2264,7 @@ namespace MeoGoPhim
             if (!fgBlocked) return;
             try { fgName = Process.GetProcessById(pid).ProcessName; } catch { fgName = L.T("ứng dụng này", "this app"); }
             if (warnedPids.Add(pid))
-                tray.ShowBalloonTip(8000, L.T("Mèo không nghe được phím trong " + fgName, "The cat can't hear keys in " + fgName),
+                Balloon("admin", 8000, L.T("Mèo không nghe được phím trong " + fgName, "The cat can't hear keys in " + fgName),
                     L.T(fgName + " đang chạy quyền Admin. Chuột phải vào mèo → \"Chạy với quyền Admin (nhận phím trong game)\".",
                         fgName + " is running as Admin. Right-click the cat → \"Run as Admin (catch keys in games)\"."),
                     ToolTipIcon.Info);
@@ -2508,7 +2658,7 @@ namespace MeoGoPhim
             if (cfg.Sound) KeySound.Ding(2);
             try
             {
-                tray.ShowBalloonTip(6000, L.T("Đạt mục tiêu hôm nay! 🎉", "Daily goal reached! 🎉"),
+                Balloon("goal", 6000, L.T("Đạt mục tiêu hôm nay! 🎉", "Daily goal reached! 🎉"),
                     L.T("Bạn đã gõ " + L.N(cfg.Today) + " phím hôm nay. Mèo tự hào về bạn!", "You've typed " + L.N(cfg.Today) + " keys today. The cat is proud of you!"), ToolTipIcon.Info);
             }
             catch { }
@@ -2733,7 +2883,8 @@ namespace MeoGoPhim
             if (countDirty && t > nextSave) { nextSave = t + 60; SaveAll(); } // lưu số phím mỗi phút, phòng khi tắt máy đột ngột
             frameNo++;
             if (!Visible) return;
-            if (busy || frameNo % 3 == 0) Render();
+            // không có gì chuyển động nhanh: chỉ vẽ 15 khung/giây (mèo thở, chớp mắt, bụi bay vẫn mượt)
+            if (busy || frameNo % 4 == 0) Render();
         }
 
         // ---------- Tiết kiệm pin ----------
@@ -2759,7 +2910,7 @@ namespace MeoGoPhim
             cfg.SeasonGreet = key; cfg.Save();
             SetMood(MiniCat.FaceHappy, 2.5f);
             SpawnHeart();
-            try { tray.ShowBalloonTip(6000, L.T("Mèo Gõ Phím", "Typing Cat"), Season.Greeting(id), ToolTipIcon.Info); } catch { }
+            Balloon("season", 6000, L.T("Mèo Gõ Phím", "Typing Cat"), Season.Greeting(id), ToolTipIcon.Info);
         }
         public void SetSeasonal(bool on) { cfg.Seasonal = on; cfg.Save(); ResolveLook(); Render(); NotifySettings(); }
 
@@ -3409,6 +3560,15 @@ namespace MeoGoPhim
 
         void Present()
         {
+            if (frameDc != IntPtr.Zero)
+            {
+                var size = new Native.SIZE(frame.Width, frame.Height);
+                var src = new Native.POINT(0, 0);
+                var dst = new Native.POINT(Left, Top);
+                var blend = new Native.BLENDFUNCTION { BlendOp = 0, BlendFlags = 0, SourceConstantAlpha = (byte)(255 * Gfx.Clamp(cfg.Opacity, 0.2f, 1f)), AlphaFormat = 1 };
+                Native.UpdateLayeredWindow(Handle, IntPtr.Zero, ref dst, ref size, frameDc, ref src, 0, ref blend, 2 /*ULW_ALPHA*/);
+                return;
+            }
             IntPtr screenDc = Native.GetDC(IntPtr.Zero);
             IntPtr memDc = Native.CreateCompatibleDC(screenDc);
             IntPtr hBmp = IntPtr.Zero, old = IntPtr.Zero;

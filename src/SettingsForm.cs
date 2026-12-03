@@ -3234,10 +3234,39 @@ namespace MeoGoPhim
                      : L.T("Đang chạy bản portable. Cài vào máy để có lối tắt trong Start Menu và gỡ được trong Settings › Apps.",
                            "You're running the portable copy. Install it to get a Start Menu shortcut and uninstall from Settings › Apps."),
                 instChip);
+            var notesChip = new Chip(L.T("Xem", "View"), fBody);
+            notesChip.Click += delegate { cat.ShowNotesHistory(); };
+            Row(p, ref y, L.T("Ghi chú cập nhật", "Release notes"),
+                L.T("Xem từng phiên bản đã thêm gì, từ v1.5.0 tới giờ.", "See what each version added, from v1.5.0 until now."), notesChip);
             var again = new Chip(L.T("Mở lại", "Open"), fBody);
             again.Click += delegate { cat.OpenWelcome(); };
             Row(p, ref y, L.T("Màn hình chào mừng", "Welcome screen"),
                 L.T("Các bước chỉnh nhanh lúc mới cài: chọn mèo, bàn phím, kiểu chơi.", "The quick setup shown after install: cat, keyboard, play style."), again);
+
+            Section(p, ref y, L.T("Thông báo", "Notifications"),
+                L.T("Chọn những thông báo mèo được hiện ở góc màn hình. Báo lỗi khi bạn vừa bấm gì đó thì vẫn luôn hiện.",
+                    "Choose which notifications the cat may show in the corner of the screen. Errors about something you just did always show."));
+            Row(p, ref y, L.T("Hiện thông báo", "Show notifications"),
+                L.T("Tắt: mèo không hiện thông báo nào ở góc màn hình.", "Off: the cat shows no notifications in the corner of the screen."),
+                MakeToggle(delegate { return cat.Cfg.Notify; }, delegate(bool on) { cat.SetNotify(on); }));
+            {
+                var ids = CatForm.NotifyIds;
+                var nNames = new string[ids.Length]; var nTips = new string[ids.Length];
+                var nGets = new Func<bool>[ids.Length]; var nSets = new Action<bool>[ids.Length];
+                string[] nGlyph = { "\uE896", "\uE734", "\uE7B3", "\uE735", "\uEB51", "\uEA18", "\uE82F" };
+                for (int i = 0; i < ids.Length; i++)
+                {
+                    string id = ids[i];
+                    nNames[i] = CatForm.NotifyName(id); nTips[i] = CatForm.NotifyTip(id);
+                    nGets[i] = delegate { return cat.Cfg.Notify && cat.NotifyTypeOn(id); };
+                    nSets[i] = delegate(bool on) { cat.SetNotifyType(id, on); };
+                }
+                ToggleGrid(p, ref y, nNames, nGlyph, nTips, nGets, nSets);
+            }
+            var testChip = new Chip(L.T("Xem thử", "Try it"), fBody);
+            testChip.Click += delegate { cat.TestNotify(); };
+            Row(p, ref y, L.T("Thông báo thử", "Test notification"),
+                L.T("Hiện một thông báo mẫu để xem nó trông thế nào.", "Shows a sample notification so you can see how it looks."), testChip);
 
             Section(p, ref y, L.T("Sao lưu cài đặt", "Back up settings"),
                 L.T("Cài đặt và thống kê nằm ngay cạnh file app, trong thư mục " + Settings.DataFolder + ". Xuất ra một file để giữ lại hoặc mang sang máy khác.",

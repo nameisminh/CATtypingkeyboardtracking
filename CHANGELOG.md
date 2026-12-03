@@ -1,0 +1,182 @@
+# Ghi chú cập nhật · Changelog
+
+Mèo Gõ Phím (Typing Cat). Mỗi phiên bản có phần tiếng Việt và tiếng Anh; app đọc file này để hiện mục "Có gì mới".
+Each version has a Vietnamese and an English part; the app reads this file for its "What's new" window.
+
+## v3.1.1 · 2026-12-03
+### Tiếng Việt
+- **Nhẹ máy hơn nhiều:** bàn phím được vẽ sẵn một lần thay vì vẽ lại cả trăm phím mỗi khung hình, ảnh mèo đưa lên màn hình không còn tạo ảnh mới mỗi lần. CPU giảm khoảng 3 lần, RAM còn khoảng một nửa.
+- **Dọn bộ nhớ:** đóng Cài đặt xong mèo trả lại RAM không dùng cho Windows; lúc rảnh chỉ vẽ 15 khung/giây.
+- **3 bố cục bàn phím mới:** 40% (4 hàng, có 4 phím mũi tên), 75% (84 phím) và 89 / TKL (bỏ bàn số).
+- **Tiếng mèo kêu thật:** mèo kêu bằng tiếng meo thu từ mèo thật thay cho tiếng tổng hợp, mỗi lần cao thấp hơi khác; tiếng kêu ngắn khi bị nhấc lên hay chọc thì cao và nhanh hơn như mèo con.
+- **Tuỳ chỉnh thông báo:** tắt hết bằng một công tắc hoặc tắt từng loại (bản mới, đạt mục tiêu, nghỉ mắt, mở khoá phụ kiện, chúc dịp lễ, cảnh báo app Admin, mẹo), có nút xem thử.
+- **Ghi chú cập nhật:** có bản mới thì xem được bản đó có gì trước khi cập nhật; cập nhật xong mèo cho xem có gì mới; xem lại toàn bộ lịch sử trong Cài đặt › Chung.
+### English
+- **Much lighter:** the keyboard is drawn once and reused instead of redrawing every key each frame, and frames go to the screen without making a new image each time. About 3× less CPU and roughly half the RAM.
+- **Memory cleanup:** after you close Settings the cat gives unused RAM back to Windows; when idle it draws 15 frames per second.
+- **3 new keyboard layouts:** 40% (4 rows with 4 arrow keys), 75% (84 keys) and 89 / TKL (no number pad).
+- **Real cat meow:** the cat now meows with a recording of a real cat instead of a synthesized sound, with a slightly different pitch each time; the short call when you pick it up or poke it is higher and quicker, like a kitten.
+- **Notification settings:** turn them all off with one switch or turn off each kind (new version, daily goal, eye break, accessory unlocked, holiday greetings, Admin-app warning, tips), with a test button.
+- **Release notes:** see what a new version brings before updating, see what's new right after an update, and read the whole history in Settings › General.
+
+## v3.1.0 · 2026-12-03
+### Tiếng Việt
+- **29 loại mèo:** thêm báo Bengal, mướp bạc, đồi mồi, cam trắng, xám trắng, Anh lông ngắn, Ragdoll, sô-cô-la, Abyssinian, không lông (Sphynx), trắng mắt xanh, bạc hà, oải hương.
+- **38 mẫu bàn phím:** phím chuyển màu, chất liệu sợi carbon và cẩm thạch, nhiều phối màu mới.
+- **8 kiểu chuột vẽ lại:** cổ điển, công thái học, esports, tai mèo, tròn, bi xoay, mỏng du lịch, tổ ong.
+- **Biểu cảm tuỳ chỉnh:** 29 sự kiện đều chọn được nét mặt, Ngẫu nhiên hoặc Không đổi mặt; có công tắc tắt biểu cảm.
+- **Bảng chọn màu mới:** ô màu + dải sắc màu, màu gợi ý, màu vừa dùng, pha màu theo giọt, hoàn tác.
+- **Khởi động cùng Windows / với quyền Admin:** hai công tắc ngay trang Tổng quan.
+- **Cài đặt dạng thẻ bật/tắt** đơn giản như trang Tổng quan.
+- **Dữ liệu nằm cạnh app** trong thư mục MeoGoPhim-data (tự chép dữ liệu cũ, vẫn giữ bản dự phòng trong %APPDATA%).
+- **Xuất / nhập cài đặt** ra file (không kèm số phím, thành tựu).
+- Bỏ tiếng rừ rừ.
+### English
+- **29 cat breeds:** new Bengal, silver tabby, tortoiseshell, orange & white, grey & white, British Shorthair, Ragdoll, Havana brown, Abyssinian, Sphynx, white with blue eyes, mint and lavender.
+- **38 keyboard styles:** gradient keycaps, carbon fiber and marble materials, lots of new color sets.
+- **8 redrawn mouse shapes:** classic, ergonomic, esports, cat ears, round, trackball, slim travel, honeycomb.
+- **Custom expressions:** pick the face for each of 29 events, or Random / No change; a switch turns expressions off.
+- **New color picker:** color square and hue bar, suggested and recent colors, paint mixing by drops, undo.
+- **Start with Windows / as Admin:** two switches right on the Overview page.
+- **Simple on/off cards** on every settings page, like Overview.
+- **Data next to the app** in a MeoGoPhim-data folder (old data copied over, with a backup kept in %APPDATA%).
+- **Export / import settings** to a file (key counts and achievements stay out).
+- The purr sound is gone.
+
+## v3.0.0 · gộp trong v3.1.0 / included in v3.1.0
+### Tiếng Việt
+- **Trang Tổng quan mới:** mèo 3D to, số liệu hôm nay, kiểu có sẵn và 8 công tắc hay dùng.
+- **Xem trước 3D:** kéo khung xem trước để xoay bàn phím và mèo, có tự xoay nhẹ.
+- **Chế độ gọn:** lời giải thích ẩn sau dấu ⓘ, Cài đặt có 9 trang.
+- **Tự viết chữ combo và lời khen**, chọn màu, cỡ chữ; tự viết câu nhắc nghỉ mắt.
+- **Chọn việc khi bấm chuột trái** vào mèo.
+- **Menu gọn hơn:** chuột phải vào mèo chỉ còn Cài đặt, kích thước, âm lượng, tải lại (thanh kéo ngắn lại); menu dưới khay riêng để hiện/ẩn, khoá, thoát.
+### English
+- **New Overview page:** a big 3D cat, today's numbers, presets and 8 quick switches.
+- **3D preview:** drag the preview to turn the keyboard and cat, with a gentle auto-turn.
+- **Tidy mode:** explanations hide behind ⓘ; Settings has 9 pages.
+- **Write your own combo text and praise**, pick their color and size; write your own eye-break message.
+- **Choose what a left click** on the cat does.
+- **Simpler menus:** right-clicking the cat shows only Settings, size, volume and reload (with shorter sliders); the tray menu has show/hide, lock and quit.
+
+## v2.5.0 · gộp trong v3.1.0 / included in v3.1.0
+### Tiếng Việt
+- **Chơi với mèo:** cuộn len để mèo vờn, cho mèo ăn (mỗi 500 phím được 1 con cá), mèo kêu meo.
+- **Nhắc nghỉ mắt** sau một khoảng thời gian làm việc liền.
+- **Tốc độ gõ (WPM)** và kỷ lục mỗi ngày.
+- **Chế độ họp:** micro đang được dùng thì mèo im lặng.
+- **12 thành tựu**, 4 phụ kiện thưởng mở khoá khi đạt; thẻ tổng kết tuần lưu ra ảnh PNG.
+- **Cài đặt chia lại** thành 8 trang có thanh "trên trang này"; màn hình chào mừng làm lại.
+### English
+- **Play with the cat:** a yarn ball to chase, feeding (1 fish per 500 keys), and meows.
+- **Eye-break reminder** after a stretch of work.
+- **Typing speed (WPM)** with a daily best.
+- **Meeting mode:** the cat stays quiet while your microphone is in use.
+- **12 achievements**, 4 reward accessories that unlock when you earn them; a weekly summary card saved as PNG.
+- **Settings reorganized** into 8 pages with an "on this page" bar; the welcome screen was redone.
+
+## v2.4.1 · gộp trong v3.1.0 / included in v3.1.0
+### Tiếng Việt
+- **Mèo thò chân lên chuột** khi bạn dùng chuột.
+- **Nhấc mèo lên:** kéo để xách gáy, đung đưa rồi thả xuống.
+- **Vuốt ve:** rê chuột qua lại trên mèo để mèo thư giãn.
+- Sửa lỗi hình khi đổi kiểu chuột.
+### English
+- **The cat puts its paw on the mouse** while you use it.
+- **Pick the cat up:** drag it by the scruff, swing it, drop it.
+- **Petting:** stroke the cat with the cursor to relax it.
+- Fixed a drawing glitch when changing the mouse shape.
+
+## v2.4.0 · 2026-12-02
+### Tiếng Việt
+- **Tự cập nhật:** app tự báo khi có bản mới, bấm một lần là cập nhật (có kiểm tra SHA-256).
+- **Cài vào máy:** có lối tắt Start Menu, gỡ được trong Settings › Apps.
+- **Mục tiêu số phím mỗi ngày**, mèo ăn mừng khi đạt.
+- **Xuất thống kê ra CSV** (Excel / Google Sheets).
+- **Tiết kiệm pin** khi laptop chạy pin.
+- **Mèo diện đồ dịp lễ:** Tết, Giáng sinh, Năm mới, Valentine, Halloween.
+- Sửa rò rỉ biểu tượng khay.
+### English
+- **Auto-update:** the app tells you when a new version is out and updates in one click (SHA-256 verified).
+- **Install:** Start Menu shortcut, uninstall from Settings › Apps.
+- **Daily key goal**, and the cat celebrates when you reach it.
+- **Export stats to CSV** (Excel / Google Sheets).
+- **Battery saver** when the laptop is on battery.
+- **Holiday outfits:** Lunar New Year, Christmas, New Year, Valentine's, Halloween.
+- Fixed a tray icon leak.
+
+## v2.3.0 · 2026-12-02
+### Tiếng Việt
+- **Tiếng gõ phím thật:** thay toàn bộ bằng 7 gói thu từ bàn phím thật (AULA F65, Attack Shark X68 HE, Knob Keyboard, Velvet Moss, Custom Creamy, YUNZII C75, Womier SK75 TMR), có sẵn trong app.
+- Vẫn nạp được gói Mechvibes của bạn.
+### English
+- **Real key sounds:** all sounds replaced by 7 packs recorded from real keyboards (AULA F65, Attack Shark X68 HE, Knob Keyboard, Velvet Moss, Custom Creamy, YUNZII C75, Womier SK75 TMR), built into the app.
+- Your own Mechvibes packs still work.
+
+## v2.2.0 · 2026-12-02
+### Tiếng Việt
+- **Tiếng gõ phím** có cả tiếng nhấn và nhả; nạp được gói âm thanh Mechvibes (.ogg, .wav, .mp3).
+- **Combo:** đếm số phím gõ liên tục, tới mốc thì bàn phím loé sáng, kêu "ting" và mèo phấn khích.
+- **22 biểu cảm:** thêm cười lớn, khóc, ngại, ngầu, ngáp, tập trung; nhập mật khẩu thì mèo lấy đuôi che mắt.
+- **Trang Hiệu ứng:** hiệu ứng khi gõ (sao, tim, bong bóng, pháo giấy, tuyết, nốt nhạc), đèn bàn phím (gợn sóng, phím nảy, sóng màu, nhịp thở, mưa đèn).
+- **Tuỳ chỉnh thêm:** nghiêng bàn phím, đổi kiểu / màu / đèn / dây chuột, nút Random phối đồ.
+- **Màn hình chào mừng** 5 bước lúc mới mở app.
+- **Cài đặt kiểu Windows 11:** ô tìm kiếm (Ctrl+F), khung xem trước phóng to / kéo / xoay được.
+### English
+- **Key sounds** with both press and release; load Mechvibes sound packs (.ogg, .wav, .mp3).
+- **Combo:** counts keys typed in a row; at milestones the keyboard flashes, a "ding" plays and the cat cheers.
+- **22 expressions:** new laugh, cry, shy, cool, yawn and focus faces; on password fields the cat covers its eyes with its tail.
+- **Effects page:** typing effects (stars, hearts, bubbles, confetti, snow, notes) and keyboard lights (ripple, bounce, wave, breathing, rain).
+- **More customization:** keyboard tilt, mouse shape / color / light / cable, a Random outfit button.
+- **5-step welcome screen** on first launch.
+- **Windows 11-style Settings:** search (Ctrl+F), a preview you can zoom, pan and rotate.
+
+## v2.1.0 · 2026-12-02
+### Tiếng Việt
+- **Mèo mới:** chú mèo nhỏ nằm trên bàn phím, chạy tới đúng phím bạn bấm, dùng chuột thì vươn đuôi ra.
+- **6 mẫu màu** (trắng, xám, cam, kem, đen, hồng) hoặc tự chọn màu lông, màu sọc.
+- **Hiệu ứng:** bụi khi mèo chạy, lấp lánh khi gõ phím.
+- **16 biểu cảm theo tình huống:** gõ nhanh thì mắt sao, Ctrl+Z thì toát mồ hôi, Ctrl+S thì tự hào, lắc chuột mạnh thì chóng mặt, để chuột trên đầu thì mắt trái tim…
+- Hết khựng chuột và bàn phím khi tải lại hoặc thoát app.
+### English
+- **New cat:** a small cat lying on the keyboard that runs to each key you press and stretches its tail to the mouse.
+- **6 color presets** (white, grey, orange, cream, black, pink) or your own fur and stripe colors.
+- **Effects:** dust when the cat runs, sparkles on each key press.
+- **16 expressions:** star eyes when typing fast, sweat on Ctrl+Z, proud on Ctrl+S, dizzy when you shake the mouse, heart eyes when the cursor rests on its head…
+- No more mouse/keyboard stutter when reloading or closing the app.
+
+## v2.0.0 · 2026-12-02
+### Tiếng Việt
+- **Mèo vẽ lại** với 7 mẫu màu hoặc tự chọn màu lông, yếm, mắt, tai, hoạ tiết; vẫn dùng được ảnh PNG của bạn.
+- **6 bố cục bàn phím** (60%, 65%, 98, 108, 108 có màn hình và núm xoay, Mac) và 22 mẫu.
+- **Tên phím hiện trong ô keycap nhỏ**; gõ tiếng Việt bằng Unikey, EVKey hiện đúng chữ có dấu.
+- **Tay trái cầm chuột** khi bạn di chuột; nút trái / giữa / phải sáng mỗi nút một màu.
+- **Mèo ngủ** khi bạn không dùng máy, khoá màn hình hay máy ngủ; nháy đúp để nằm / dậy.
+- **Cửa sổ:** kích thước 30–300%, độ đậm, khoá click xuyên qua, ghim theo màn hình.
+- **Cài đặt** có xem trước mèo trực tiếp, giao diện tối / sáng / theo Windows.
+### English
+- **Redrawn cat** with 7 color presets or your own fur, chest, eye, ear and pattern colors; your own PNG still works.
+- **6 keyboard layouts** (60%, 65%, 98, 108, 108 with screen and knob, Mac) and 22 styles.
+- **Key names pop up in a little keycap**; Vietnamese typing with Unikey / EVKey shows the real accented letter.
+- **The left paw holds the mouse** while you move it; left / middle / right clicks light up in their own colors.
+- **The cat sleeps** when you're away, lock the screen or the PC sleeps; double-click to lie down / get up.
+- **Window:** size 30–300%, opacity, click-through lock, pin to a display.
+- **Settings** with a live cat preview and a dark / light / follow-Windows theme.
+
+## v1.5.0 · 2026-11-30
+### Tiếng Việt
+- **Bản đầu tiên phát hành:** thú cưng nhỏ trên desktop Windows gõ phím theo bạn.
+- **6 nhân vật** (mèo, cún, thỏ, gấu, gấu trúc, cáo) hoặc nhân vật từ ảnh PNG của bạn.
+- **20 mẫu bàn phím + chuột**, tự chọn màu bằng mã hex hoặc bảng màu.
+- **Cửa sổ Cài đặt**, giao diện Anh / Việt.
+- **Thống kê số phím** từng ngày kèm biểu đồ.
+- **Chế độ Admin** để nhận phím trong game chạy quyền Admin.
+- **Riêng tư:** không ghi lại, không lưu, không gửi phím nào; chỉ đếm tổng số lần bấm mỗi ngày.
+### English
+- **First public release:** a tiny Windows desktop pet that types along with you.
+- **6 characters** (cat, puppy, bunny, bear, panda, fox) or your own PNG character.
+- **20 keyboard + mouse styles**, custom colors by hex code or color picker.
+- **Settings window**, English / Vietnamese interface.
+- **Daily key statistics** with charts.
+- **Admin mode** to catch keys in games running as administrator.
+- **Privacy:** keys are never recorded, stored or sent; only a daily count is kept.
