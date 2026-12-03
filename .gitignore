@@ -15,3 +15,6 @@ Desktop.ini
 
 # Data folder the app creates next to the exe
 MeoGoPhim-data/
+
+# Rust build output (core/ builds meogo_core.dll, embedded in the exe)
+core/target/

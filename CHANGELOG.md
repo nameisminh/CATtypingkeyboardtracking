@@ -3,6 +3,21 @@
 Mèo Gõ Phím (Typing Cat). Mỗi phiên bản có phần tiếng Việt và tiếng Anh; app đọc file này để hiện mục "Có gì mới".
 Each version has a Vietnamese and an English part; the app reads this file for its "What's new" window.
 
+## v3.3.0 · 2026-12-03
+### Tiếng Việt
+- **Tiếng mèo mới, chọn được:** Cài đặt › Âm thanh có 3 tiếng mèo thật mới ("Meo 1" đến "Meo 3", mặc định "Meo 1"), "Meo cũ" hoặc "File của bạn" (chọn file .wav, .mp3, .ogg, .m4a, .flac). Bấm chọn là mèo kêu thử một tiếng. Bỏ tiếng mèo tổng hợp.
+- **Tiếng mèo phát nguyên bản:** không còn đổi cao độ hay tốc độ mỗi lần kêu. Chỉ theo thanh âm lượng: 100% là to đúng bằng file gốc.
+- **Tự chọn và xếp thứ tự nút trong menu chuột phải:** chuột phải vào mèo › "Tuỳ chỉnh menu này…" (hoặc Cài đặt › Chung › Menu chuột phải). Thêm, bỏ và kéo thả (hoặc bấm ↑ ↓) để đổi thứ tự các nút: kích thước, âm lượng, tải lại, số phím hôm nay, âm thanh, mèo kêu meo, tên phím, combo, chơi với mèo, thống kê, ảnh nhân vật, luôn nằm trên cùng, khoá mèo, ẩn mèo, giao diện sáng / tối, ngôn ngữ, khởi động cùng Windows, thoát.
+- **Menu gọn hơn:** kích thước và âm lượng giờ là một dòng "Kích thước: 100%" / "Âm lượng: 70%", bấm vào mới hiện thanh kéo.
+- **Đọc file âm thanh bằng Rust:** gói tiếng gõ và tiếng mèo (MP3, OGG, WAV, FLAC, M4A) giờ được đọc bằng một phần viết bằng Rust, nhanh hơn và không còn cần Media Foundation của Windows. Máy nào phần này lỗi thì app tự dùng cách cũ.
+- Các tiếng "Meo 1" đến "Meo 3" lấy từ Pixabay (miễn phí).
+### English
+- **New, selectable cat sounds:** Settings › Sound now has 3 new real meows ("Meow 1" to "Meow 3", "Meow 1" by default), "Old meow" or "Your file" (pick a .wav, .mp3, .ogg, .m4a or .flac). Picking one plays it once. The synthesized meow is gone.
+- **Cat sounds play as recorded:** no more pitch or speed changes on each meow. Only the volume slider applies: 100% is exactly as loud as the file.
+- **Pick and order the right-click menu:** right-click the cat › "Customize this menu…" (or Settings › General › Right-click menu). Add, remove and drag (or use ↑ ↓) to reorder: size, volume, reload, keys typed today, sound, cat meows, key names, combo, play with the cat, statistics, character image, always on top, lock cat, hide cat, light / dark theme, language, start with Windows, exit.
+- **Tidier menu:** size and volume are now one line each ("Size: 100%" / "Volume: 70%") that opens its slider when clicked.
+- **Audio files read by Rust:** key sound packs and cat sounds (MP3, OGG, WAV, FLAC, M4A) are now read by a part written in Rust: faster, and no longer needs Windows Media Foundation. If it fails on some PC, the app falls back to the old way.
+- "Meow 1" to "Meow 3" are from Pixabay (free).
 ## v3.2.2 · 2026-12-03
 ### Tiếng Việt
 - **Sửa lỗi bật mãi không có tiếng gõ phím:** cài mới là có sẵn tiếng gõ (AULA F65). Bật "Âm thanh" khi chưa chọn kiểu tiếng thì mèo tự chọn F65. Chỗ chọn "Kiểu tiếng" trong Cài đặt › Âm thanh luôn hiện, không còn bị gập.

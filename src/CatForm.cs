@@ -143,6 +143,7 @@ namespace MeoGoPhim
         ToolStripMenuItem miCombo; ToolStripMenuItem miLabels, miTop, miStartup, miShow, miAdmin;
         ToolStripMenuItem miLang, miLangVi, miLangEn, miExit, miReload, miSettings, miStats, miChar, miLock, miSound, miAutoLock, miMore;
         ToolStripMenuItem miUpdate; ToolStripSeparator miUpdateSep;
+        ToolStripMenuItem miCount, miLockCat, miHideCat, miExitCat, miMeow, miEditMenu, miSize, miVol;
         readonly bool elevated = Elevation.IsElevated();
         readonly HashSet<int> warnedPids = new HashSet<int>();
         double nextFgCheck, nextFsCheck; int lastFgPid; bool fgBlocked; string fgName = "";

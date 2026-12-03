@@ -111,7 +111,7 @@ namespace MeoGoPhim
                 L.T("Đếm số phím gõ liên tục (nghỉ quá 1,3 giây là về 0). Mốc 10, 25, 50, 100… thì bàn phím loé sáng và mèo phấn khích. Tiếng \"ting\" chỉnh ở trang Âm thanh.",
                     "Counts keys typed in a row (a pause over 1.3 s resets it). At 10, 25, 50, 100… the keyboard flashes and the cat gets excited. The \"ding\" is on the Sound page."));
             Row(p, ref y, L.T("Hiện combo", "Show combo"),
-                L.T("Chữ \"Combo ×N\" kèm thanh thời gian giữ combo. Bật tắt nhanh trong menu chuột phải.", "\"Combo ×N\" with a bar showing time left. Also in the right-click menu."),
+                L.T("Chữ \"Combo ×N\" kèm thanh thời gian giữ combo. Thêm được vào menu chuột phải (Cài đặt › Chung).", "\"Combo ×N\" with a bar showing time left. Can be added to the right-click menu (Settings › General)."),
                 MakeToggle(delegate { return cfg.Combo; }, delegate(bool on) { cat.SetCombo(false, on); }));
             var posNames = new string[CatForm.ComboPosIds.Length];
             for (int i = 0; i < posNames.Length; i++) posNames[i] = CatForm.ComboPosName(CatForm.ComboPosIds[i]);
@@ -303,6 +303,18 @@ namespace MeoGoPhim
                 L.T("Tắt: Cài đặt gọn, chỉ có tiêu đề; trỏ vào ⓘ để đọc giải thích. Bật: hiện đủ chữ dưới mỗi mục.",
                     "Off: a tidy Settings with titles only; hover ⓘ to read more. On: full text under every item."),
                 MakeToggle(delegate { return cat.Cfg.ShowHelp; }, delegate(bool on) { if (on != cat.Cfg.ShowHelp) { cat.SetShowHelp(on); BeginInvoke((Action)BuildAll); } }));
+
+            // Chọn nút và xếp thứ tự cho menu chuột phải trên mèo
+            Section(p, ref y, L.T("Menu chuột phải", "Right-click menu"),
+                L.T("Chọn nút nào hiện khi chuột phải vào mèo và xếp thứ tự: kéo thả hoặc bấm ↑ ↓. \"Cài đặt…\" luôn ở đầu, \"Tuỳ chỉnh menu này…\" luôn ở cuối. Kích thước và âm lượng bấm vào mới hiện thanh kéo.",
+                    "Pick which buttons show when you right-click the cat and put them in order: drag them or use ↑ ↓. \"Settings…\" is always first and \"Customize this menu…\" always last. Size and volume open a slider when clicked."));
+            menuSection = lastSection;
+            var orderList = new MenuOrderList(CatForm.MenuOptIds, CatForm.MenuOptName, cat.MenuOptGlyph,
+                cat.MenuShown, cat.SetMenuShown, fBody, fSmallBold, PageW) { Location = new Point(X0, y) };
+            p.Controls.Add(orderList);
+            syncers.Add(delegate { orderList.Invalidate(); });
+            foreach (var id in CatForm.MenuOptIds) AddLabel(p, CatForm.MenuOptName(id), fSmall, UI.Sub, 0, 0).Visible = false; // cho ô tìm kiếm
+            y += orderList.Height + UI.D(22);
 
             Section(p, ref y, L.T("Khởi động & quyền", "Startup & permissions"));
             Row(p, ref y, L.T("Khởi động cùng Windows", "Start with Windows"),

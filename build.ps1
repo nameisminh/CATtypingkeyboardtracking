@@ -21,6 +21,16 @@ $wpf = Join-Path (Split-Path $csc) "WPF"
 $res = @(Get-ChildItem sounds -Recurse -File | ForEach-Object { "/resource:$($_.FullName),snd/$($_.Directory.Name)/$($_.Name)" })
 # Ghi chú cập nhật hiện trong app (cửa sổ "Có gì mới")
 $res += "/resource:$((Resolve-Path CHANGELOG.md).Path),CHANGELOG.md"
+# Phần Rust (core\, đọc file âm thanh): build ra meogo_core.dll rồi nhúng vào exe. App tự giải nén ra khi chạy.
+# Máy không có Rust thì bỏ qua: app vẫn chạy, đọc âm thanh bằng cách cũ.
+if (Get-Command cargo -ErrorAction SilentlyContinue) {
+    Push-Location core
+    & cargo build --release --quiet
+    $cargoOk = $LASTEXITCODE -eq 0
+    Pop-Location
+    if (-not $cargoOk) { throw "Rust build failed (core\)." }
+    $res += "/resource:$((Resolve-Path core\target\release\meogo_core.dll).Path),meogo_core.dll"
+} else { Write-Host "cargo not found: building without meogo_core.dll" }
 # Biên dịch mọi file .cs trong src\ (mã chia theo phần, xem bảng file trong README)
 & $csc /nologo /target:winexe /codepage:65001 /optimize+ /out:build\MeoGoPhim.exe /lib:"$wpf" @res /win32icon:assets\app.ico `
     /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:UIAutomationClient.dll /r:UIAutomationTypes.dll /r:WindowsBase.dll /r:System.Web.Extensions.dll `

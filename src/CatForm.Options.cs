@@ -162,6 +162,26 @@ namespace MeoGoPhim
             KeySound.Volume = cfg.Volume;
             if (KeySound.Use(cfg.Sound ? cfg.KeySnd : "", cfg.KeyPack) != null && cfg.KeySnd == "pack")
                 KeySound.Use(KeySound.DefaultId, "");   // gói của bạn bị xoá/hỏng: dùng tạm gói có sẵn
+            if (KeySound.UseMeow(cfg.MeowSnd, cfg.MeowFile) != null)
+                KeySound.UseMeow(KeySound.DefaultMeow, ""); // file tiếng mèo của bạn bị xoá/hỏng: dùng tạm tiếng có sẵn
+        }
+        // Chọn tiếng mèo rồi kêu thử một tiếng
+        public void SetMeowSound(string id)
+        {
+            if (KeySound.UseMeow(id, cfg.MeowFile) != null) return;
+            cfg.MeowSnd = id; cfg.Meow = true;
+            cfg.Save(); NotifySettings();
+            lastMeow = -10; Meow(0);
+        }
+        // Dùng một file âm thanh của bạn làm tiếng mèo. Trả về lời báo lỗi, null nếu được.
+        public string SetMeowFile(string path)
+        {
+            string err = KeySound.UseMeow("file", path);
+            if (err != null) return err;
+            cfg.MeowFile = path; cfg.MeowSnd = "file"; cfg.Meow = true;
+            cfg.Save(); NotifySettings();
+            lastMeow = -10; Meow(0);
+            return null;
         }
         public void SetKeySound(string id)
         {
@@ -543,6 +563,14 @@ namespace MeoGoPhim
                 if (settingsForm.WindowState == FormWindowState.Minimized) settingsForm.WindowState = FormWindowState.Normal;
                 settingsForm.Activate();
             }
+        }
+
+        // Mở Cài đặt ngay chỗ chọn nút cho menu chuột phải
+        public void OpenMenuEditor()
+        {
+            OpenSettings(SettingsForm.PageGeneral);
+            var f = settingsForm;
+            if (f != null && !f.IsDisposed) f.BeginInvoke((Action)f.ShowMenuEditor);
         }
 
         // Đóng Cài đặt xong (hoặc vừa khởi động xong): dọn bộ nhớ của cửa sổ đã đóng và trả RAM không dùng cho Windows.

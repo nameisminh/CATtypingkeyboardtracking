@@ -70,6 +70,7 @@ namespace MeoGoPhim
             foreach (var kv in menuGlyphs) { var old = kv.Key.Image; kv.Key.Image = MenuIcon(kv.Value, icon); if (old != null) old.Dispose(); }
             menu.BackColor = MenuPalette.Bg;
             if (trayMenu != null) { trayMenu.BackColor = MenuPalette.Bg; trayMenu.Invalidate(); }
+            if (miSize != null) { miSize.DropDown.BackColor = MenuPalette.Bg; miVol.DropDown.BackColor = MenuPalette.Bg; }
             foreach (var host in new[] { sizeHost, volHost })
             {
                 host.BackColor = MenuPalette.Bg;
@@ -125,9 +126,15 @@ namespace MeoGoPhim
             miMore.DropDown.Renderer = renderer;
             miMore.DropDown.Opened += delegate { RoundCorners(miMore.DropDown.Handle); };
             miSound = new ToolStripMenuItem("", null, delegate { SetSound(!cfg.Sound); });
+            miMeow = new ToolStripMenuItem("", null, delegate { SetMeow(!cfg.Meow); });
+            miEditMenu = new ToolStripMenuItem("", null, delegate { OpenMenuEditor(); });
             miStartup = new ToolStripMenuItem("", null, delegate { SetStartup(!GetStartup()); });
             miAdmin = new ToolStripMenuItem("", null, delegate { SetAdmin(!AdminOn); });
-            var miCount = new ToolStripMenuItem("") { Enabled = false };
+            miCount = new ToolStripMenuItem("") { Enabled = false };
+            // bản riêng cho menu trên mèo (một mục chỉ nằm được trong một menu; bản gốc ở menu khay)
+            miLockCat = new ToolStripMenuItem("", null, delegate { SetClickThrough(!cfg.ClickThrough); });
+            miHideCat = new ToolStripMenuItem("", null, delegate { ToggleVisible(); });
+            miExitCat = new ToolStripMenuItem("", null, delegate { Close(); });
             miSettings = new ToolStripMenuItem("", null, delegate { OpenSettings(0); });
             miSettings.Font = new Font(menu.Font, FontStyle.Bold);
             miStats = new ToolStripMenuItem("", null, delegate { OpenSettings(SettingsForm.PageStats); });
@@ -154,6 +161,9 @@ namespace MeoGoPhim
             menuGlyphs.Add(miCombo, ""); // tia sét
             menuGlyphs.Add(miMore, "");     // dấu ba chấm
             menuGlyphs.Add(miUpdate, ""); // mũi tên tải xuống
+            menuGlyphs.Add(miMeow, ""); // bong bóng nói
+            menuGlyphs.Add(miEditMenu, ""); // bút chì
+            menuGlyphs.Add(miLockCat, menuGlyphs[miLock]); menuGlyphs.Add(miHideCat, menuGlyphs[miShow]); menuGlyphs.Add(miExitCat, menuGlyphs[miExit]);
             MenuPalette.Apply(LightTheme);
             appliedLight = LightTheme;
             UI.Apply(appliedLight);
@@ -175,11 +185,26 @@ namespace MeoGoPhim
             volSlider.Committed += delegate { SetVolume(volSlider.Value, true); };
             sizeHost = MenuSliderRow(sizeSlider, "", icon);
             volHost = MenuSliderRow(volSlider, "", icon);
+            // Kích thước / âm lượng là nút "Kích thước: 100%", bấm vào mới mở thanh kéo (menu gọn hơn)
+            miSize = new ToolStripMenuItem(""); miVol = new ToolStripMenuItem("");
+            foreach (var pair in new[] { Tuple.Create(miSize, sizeHost, ""), Tuple.Create(miVol, volHost, "") })
+            {
+                var mi = pair.Item1;
+                mi.DropDown.Renderer = renderer;
+                mi.DropDown.BackColor = MenuPalette.Bg;
+                mi.DropDownItems.Add(pair.Item2);
+                var dd = mi.DropDown;
+                dd.Opened += delegate { RoundCorners(dd.Handle); };
+                menuGlyphs.Add(mi, pair.Item3);
+                mi.Image = MenuIcon(pair.Item3, icon);
+            }
+            sizeSlider.Changed += delegate { UpdateSliderItems(); };
+            volSlider.Changed += delegate { UpdateSliderItems(); };
 
             BuildPlayMenu(renderer, icon);
             // Menu chính: chỉ những thứ hay dùng. Phần còn lại nằm trong "Thêm" và cửa sổ Cài đặt.
             // Menu chuột phải trên mèo: thật gọn, chỉ kích thước, âm lượng, tải lại (và lối vào Cài đặt). Mọi thứ khác nằm trong Cài đặt.
-            menu.Items.AddRange(new ToolStripItem[] { miUpdate, miUpdateSep, miSettings, new ToolStripSeparator(), sizeHost, volHost, new ToolStripSeparator(), miReload });
+            LayoutMenu();
             // Menu ở biểu tượng khay: mở Cài đặt, hiện/ẩn, mở khoá (mèo đang khoá thì không chuột phải được) và thoát
             miSettingsTray = new ToolStripMenuItem("", null, delegate { OpenSettings(0); }) { Font = miSettings.Font };
             trayMenu = new ContextMenuStrip { Renderer = renderer, Font = menu.Font, ImageScalingSize = menu.ImageScalingSize, BackColor = MenuPalette.Bg };
@@ -199,9 +224,12 @@ namespace MeoGoPhim
             menu.Opening += delegate
             {
                 RollDay();
+                LayoutMenu();
+                miLockCat.Checked = cfg.ClickThrough;
                 sizeSlider.Value = ScaleToSlider(cfg.Scale);
                 volSlider.Value = cfg.Volume;
                 volSlider.Enabled = cfg.Sound;
+                UpdateSliderItems();
                 miThemeDark.Checked = cfg.UiTheme == "dark";
                 miThemeLight.Checked = cfg.UiTheme == "light";
                 miThemeAuto.Checked = cfg.UiTheme == "auto";
@@ -215,6 +243,7 @@ namespace MeoGoPhim
                 miLock.Checked = cfg.ClickThrough;
                 miAutoLock.Checked = cfg.AutoLock;
                 miSound.Checked = cfg.Sound;
+                miMeow.Checked = cfg.Meow; miMeow.Enabled = cfg.Sound;
                 miAdmin.Checked = AdminOn;
                 miShow.Text = Visible ? L.T("Ẩn mèo", "Hide cat") : L.T("Hiện mèo", "Show cat");
                 miLangVi.Checked = !L.En;
@@ -233,6 +262,92 @@ namespace MeoGoPhim
             ApplyTexts();
         }
 
+        // ---- Menu chuột phải tuỳ chỉnh được (chuột phải › "Tuỳ chỉnh menu này…" hoặc Cài đặt › Chung › Menu chuột phải) ----
+        // "Cài đặt…" luôn ở đầu, "Tuỳ chỉnh menu này…" luôn ở cuối. Ở giữa là các nút bạn chọn, theo đúng thứ tự bạn xếp (cfg.MenuOrder).
+        // Kích thước và âm lượng là nút bấm, bấm vào mới hiện thanh kéo.
+        public static readonly string[] MenuOptIds = { "size", "vol", "reload", "count", "sound", "meow", "labels", "combo", "play", "stats", "char", "top", "lock", "hide", "theme", "lang", "startup", "exit" };
+        public static string MenuOptName(string id)
+        {
+            switch (id)
+            {
+                case "size": return L.T("Kích thước", "Size");
+                case "vol": return L.T("Âm lượng", "Volume");
+                case "reload": return L.T("Tải lại", "Reload");
+                case "count": return L.T("Số phím hôm nay", "Keys typed today");
+                case "sound": return L.T("Âm thanh", "Sound");
+                case "meow": return L.T("Mèo kêu meo", "Cat meows");
+                case "labels": return L.T("Hiện tên phím", "Show key names");
+                case "combo": return L.T("Hiện combo", "Show combo");
+                case "play": return L.T("Chơi với mèo", "Play with the cat");
+                case "stats": return L.T("Thống kê", "Statistics");
+                case "char": return L.T("Chọn ảnh nhân vật", "Character image");
+                case "top": return L.T("Luôn nằm trên cùng", "Always on top");
+                case "lock": return L.T("Khoá mèo", "Lock cat");
+                case "hide": return L.T("Ẩn mèo", "Hide cat");
+                case "theme": return L.T("Giao diện sáng / tối", "Light / dark theme");
+                case "lang": return L.T("Ngôn ngữ", "Language");
+                case "startup": return L.T("Khởi động cùng Windows", "Start with Windows");
+                case "exit": return L.T("Thoát", "Exit");
+            }
+            return id;
+        }
+        ToolStripItem MenuOptItem(string id)
+        {
+            switch (id)
+            {
+                case "size": return miSize; case "vol": return miVol; case "reload": return miReload;
+                case "count": return miCount; case "sound": return miSound; case "meow": return miMeow; case "labels": return miLabels; case "combo": return miCombo;
+                case "play": return miPlay; case "stats": return miStats; case "char": return miChar; case "top": return miTop;
+                case "lock": return miLockCat; case "hide": return miHideCat; case "theme": return miTheme; case "lang": return miLang;
+                case "startup": return miStartup; case "exit": return miExitCat;
+            }
+            return null;
+        }
+        // Biểu tượng của mục (để Cài đặt vẽ cùng biểu tượng với menu)
+        public string MenuOptGlyph(string id)
+        {
+            var mi = MenuOptItem(id) as ToolStripMenuItem; string g;
+            return mi != null && menuGlyphs != null && menuGlyphs.TryGetValue(mi, out g) ? g : null;
+        }
+        // Các nút đang hiện, đúng thứ tự
+        public string[] MenuShown()
+        {
+            var list = new List<string>();
+            foreach (var x in cfg.MenuOrder.Split(','))
+                if (Array.IndexOf(MenuOptIds, x) >= 0 && !list.Contains(x)) list.Add(x);
+            return list.ToArray();
+        }
+        public void SetMenuShown(string[] ids)
+        {
+            cfg.MenuOrder = string.Join(",", ids);
+            cfg.Save(); NotifySettings();
+        }
+
+        ToolStripSeparator menuSep1 = new ToolStripSeparator(), menuSep3 = new ToolStripSeparator();
+        string menuLaid;
+        void LayoutMenu()
+        {
+            if (menuLaid == cfg.MenuOrder) return;
+            menuLaid = cfg.MenuOrder;
+            var items = new List<ToolStripItem> { miUpdate, miUpdateSep, miSettings };
+            var shown = MenuShown();
+            if (shown.Length > 0) items.Add(menuSep1);
+            foreach (var id in shown) items.Add(MenuOptItem(id));
+            items.Add(menuSep3); items.Add(miEditMenu);
+            menu.SuspendLayout();
+            menu.Items.Clear();
+            menu.Items.AddRange(items.ToArray());
+            menu.ResumeLayout();
+        }
+
+        // Chữ trên nút kích thước / âm lượng: kèm số hiện tại
+        void UpdateSliderItems()
+        {
+            if (miSize == null) return;
+            miSize.Text = L.T("Kích thước", "Size") + ": " + Math.Round(cfg.Scale * 100) + "%";
+            miVol.Text = L.T("Âm lượng", "Volume") + ": " + (cfg.Sound ? cfg.Volume + "%" : L.T("tắt", "off"));
+        }
+
         // Đặt lại toàn bộ chữ trên menu theo ngôn ngữ hiện tại
         void ApplyTexts()
         {
@@ -248,15 +363,21 @@ namespace MeoGoPhim
             miAutoLock.Text = L.T("Tự khoá khi toàn màn hình", "Auto-lock in full screen");
             miMore.Text = L.T("Thêm", "More");
             miSound.Text = L.T("Âm thanh", "Sound");
+            miMeow.Text = L.T("Mèo kêu meo", "Cat meows");
+            miEditMenu.Text = L.T("Tuỳ chỉnh menu này…", "Customize this menu…");
             sizeLabel.Text = L.T("Kích thước", "Size");
             miTheme.Text = L.T("Giao diện", "Theme");
             miThemeDark.Text = L.T("Tối", "Dark");
             miThemeLight.Text = L.T("Sáng", "Light");
             miThemeAuto.Text = L.T("Theo Windows", "Follow Windows");
             volLabel.Text = L.T("Âm lượng", "Volume");
+            UpdateSliderItems();
             miStartup.Text = L.T("Khởi động cùng Windows", "Start with Windows");
             miAdmin.Text = L.T("Chạy với quyền Admin (nhận phím trong game)", "Run as Admin (catch keys in games)");
             miExit.Text = L.T("Thoát", "Exit");
+            miExitCat.Text = miExit.Text;
+            miLockCat.Text = L.T("Khoá mèo (chuột bấm xuyên qua)", "Lock cat (clicks pass through)");
+            miHideCat.Text = L.T("Ẩn mèo", "Hide cat");
             miReload.Text = L.T("Tải lại (nạp bản mới)", "Reload (load new build)");
             miSettings.Text = L.T("Cài đặt…", "Settings…");
             if (miSettingsTray != null) miSettingsTray.Text = miSettings.Text;

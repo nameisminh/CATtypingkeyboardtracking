@@ -3,7 +3,7 @@
 > Bản tóm tắt để chuyển dự án sang phiên làm việc, máy hoặc công cụ khác. Đọc file này trước.
 >
 > - **Cập nhật:** 03/12/2026
-> - **Bản đã phát hành mới nhất:** v3.2.2
+> - **Bản đã phát hành mới nhất:** v3.3.0
 > - **Trên máy:** khớp với GitHub (không có thay đổi chưa commit)
 > - **Chi tiết từng bản:** `CHANGELOG.md` · Nhật ký làm app cho người không lập trình: `docs/TONG-QUAN.md`
 
@@ -14,8 +14,8 @@
 Ứng dụng "thú cưng trên desktop" cho Windows: một chú mèo nhỏ nằm trên bàn phím và chuột tí hon ở góc màn hình, chạy tới gõ đúng phím bạn gõ.
 
 - Ý tưởng lấy từ một video TikTok. Mọi hình ảnh đều vẽ lại bằng code, không dùng hình của video gốc.
-- **Công nghệ:** C# WinForms, .NET Framework 4.x. Build bằng `csc.exe` có sẵn trong Windows, không cần Visual Studio hay SDK.
-- **Kết quả:** một file `MeoGoPhim.exe` (~1,3 MB, đã nhúng sẵn gói tiếng gõ phím và tiếng meo), chạy ngay trên Windows 10/11.
+- **Công nghệ:** C# WinForms, .NET Framework 4.x. Build bằng `csc.exe` có sẵn trong Windows, không cần Visual Studio hay SDK. Thêm một phần nhỏ viết bằng Rust (`core/`, đọc file âm thanh), build bằng `cargo` nếu máy có Rust.
+- **Kết quả:** một file `MeoGoPhim.exe` (~3 MB, đã nhúng sẵn gói tiếng gõ phím, tiếng meo và phần Rust `meogo_core.dll`), chạy ngay trên Windows 10/11. Người mới tải trình cài một file `MeoGoPhim-Setup-vX.Y.Z.exe`.
 - **Quyền riêng tư:** app không ghi lại, không lưu, không gửi đi phím nào. Phím bấm chỉ dùng để tạo hoạt ảnh và đếm tổng số phím mỗi ngày.
 
 ---
@@ -26,8 +26,8 @@
 |---|---|
 | Repo trên máy | `C:\Users\ming\Documents\GitHub\typingkeyboardtracking` |
 | Repo GitHub | `https://github.com/nameisminh/CATtypingkeyboardtracking` (**Public**, nhánh `main`) |
-| Bản mới nhất | Release **v3.2.2** (Latest) |
-| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2 |
+| Bản mới nhất | Release **v3.3.0** (Latest) |
+| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2, v3.3.0 |
 | Dữ liệu người dùng | Thư mục `MeoGoPhim-data` cạnh file exe (xem mục 7) |
 
 ---
@@ -50,17 +50,19 @@
 **Bàn phím, hiệu ứng, âm thanh**
 - 9 bố cục (40%, 60%, 65%, 75%, 89/TKL, 98, 108, 108 + núm, Mac), 38 mẫu, 8 kiểu chuột, hoặc tự phối màu và chất liệu.
 - Hạt khi gõ (sao, tim, bong bóng…), đèn bàn phím (đèn lưu, gợn sóng, phím nảy…).
-- 7 gói tiếng gõ phím thu từ bàn phím thật, hoặc nạp gói Mechvibes (có bộ giải mã Ogg Vorbis viết sẵn).
+- 7 gói tiếng gõ phím thu từ bàn phím thật (cài mới mặc định AULA F65), hoặc nạp gói Mechvibes. File âm thanh (MP3, OGG, WAV, FLAC, M4A) đọc bằng phần Rust; không nạp được thì dùng bộ giải mã Ogg Vorbis viết sẵn + Media Foundation.
+- Tiếng mèo chọn được trong Cài đặt › Âm thanh: Meo 1–3 (Pixabay, mặc định Meo 1), Meo cũ, hoặc file của bạn. Phát nguyên bản, chỉ theo thanh âm lượng.
 
 **Chơi với mèo**
 - Cuộn len, cho mèo ăn (500 phím được một con cá), nhấc và đung đưa mèo, vuốt cho mèo thư giãn.
-- Nhắc nghỉ mắt, WPM trực tiếp, chế độ họp (micro đang dùng thì mèo đeo tai nghe, tắt tiếng).
+- Nhắc nghỉ mắt, WPM trực tiếp, chế độ họp: app họp / gọi (Zoom, Teams, Meet, Zalo, Discord…) đang dùng micro thì mèo đeo tai nghe, tắt tiếng, ghi tên app.
 - 12 thành tựu (không điểm danh), mục tiêu số phím mỗi ngày, thẻ tổng kết tuần.
 
 **Cài đặt và hệ thống**
 - Cửa sổ Cài đặt có 9 trang: Tổng quan, Mèo, Bàn phím & chuột, Âm thanh, Hiệu ứng, Chơi với mèo, Thống kê & thành tựu, Cửa sổ mèo, Chung.
 - Mỗi nhóm chỉ hiện công tắc chính, phần chi tiết gập sau "Tuỳ chỉnh ▾".
 - Tìm kiếm Ctrl+F. Xem trước 3D. Giao diện tối / sáng / theo Windows. Tiếng Việt / English.
+- Menu chuột phải tự chọn và xếp thứ tự nút (kéo thả hoặc ↑ ↓): chuột phải › "Tuỳ chỉnh menu này…" hoặc Cài đặt › Chung › Menu chuột phải. Mặc định: Kích thước, Âm lượng, Tải lại. Kích thước / âm lượng bấm vào mới hiện thanh kéo.
 - Bấm một lựa chọn về bàn phím thì mèo gõ thử để thấy hiệu ứng ngay.
 - Màn hình chào mừng 5 bước khi mở lần đầu.
 - Khởi động cùng Windows (có thể chạy với quyền Admin qua Task Scheduler).
@@ -91,6 +93,7 @@
 | v3.2.0 | Gõ nhanh không đơ (hook + âm thanh luồng riêng), không giành bàn phím, hết kẹt Ctrl, che mắt ô mật khẩu, hoạt ảnh mới, Cài đặt gập gọn, nhật ký lỗi, chia nhỏ mã nguồn. |
 | v3.2.1 | Trình cài một file `MeoGoPhim-Setup-vX.Y.Z.exe` (setup/Setup.cs), icon mèo cho exe, gỡ app xoá cả lối tắt Desktop. |
 | v3.2.2 | Sửa "không bật được tiếng gõ": cài mới có sẵn F65, bật âm thanh tự chọn gói, "Kiểu tiếng" luôn hiện; chế độ họp chỉ tính app họp/gọi đang chạy, ghi tên app. Đổi link repo sang CATtypingkeyboardtracking. |
+| v3.3.0 | Chọn tiếng mèo (3 tiếng Pixabay mới, tiếng cũ, file của bạn; phát nguyên bản, bỏ tiếng tổng hợp). Menu chuột phải tự chọn và xếp thứ tự nút, kích thước / âm lượng gọn thành nút bấm. Phần Rust đầu tiên (`core/`): đọc file âm thanh. |
 
 **Chi tiết v3.2.0:**
 - **Gõ nhanh không còn đơ.** Hook phím / chuột chuyển sang luồng riêng.
@@ -140,7 +143,10 @@ src/Popups.cs            Bảng chọn nét mặt, bảng chọn & pha màu, Col
 src/Looks.cs             Vẽ mèo (CharArt, MiniCat), màu lông, phụ kiện, đồ dịp lễ, ảnh PNG
 src/Keyboard.cs          Mẫu bàn phím (KbStyle), bố cục (KeyLayout), vẽ bàn phím + chuột (Desk)
 src/Audio.cs             Tiếng gõ phím (KeySound): gói có sẵn, gói Mechvibes, tiếng meo, ting combo
-src/Vorbis.cs            Bộ giải mã Ogg Vorbis
+src/Vorbis.cs            Bộ giải mã Ogg Vorbis (dự phòng khi không nạp được phần Rust)
+src/RustCore.cs          Giải nén + nạp meogo_core.dll (nhúng trong exe), gọi vào phần Rust
+src/UiMenuOrder.cs       Danh sách kéo thả xếp thứ tự nút menu chuột phải
+core/                    Phần Rust (meogo_core.dll): đọc MP3/OGG/WAV/FLAC/M4A bằng symphonia
 src/Play.cs              Cuộn len, cho ăn, nhắc nghỉ, WPM, chế độ họp, thành tựu, thẻ tổng kết tuần
 src/Notes.cs             Ghi chú cập nhật (CHANGELOG.md nhúng trong exe)
 src/Update.cs            Tự cập nhật
@@ -148,7 +154,7 @@ src/Install.cs           Cài / gỡ cài đặt
 src/ErrorLog.cs          Nhật ký lỗi trên máy (log.txt)
 setup/Setup.cs           Trình cài MeoGoPhim-Setup.exe (chứa sẵn MeoGoPhim.exe; gọi "--install --silent [--desktop]")
 assets/app.ico           Icon của app và trình cài (vẽ từ hình mèo, nhiều cỡ)
-sounds/                  7 gói tiếng gõ phím + cat/meow.wav (nhúng vào exe khi build)
+sounds/                  7 gói tiếng gõ phím + cat/ (meow.wav, meow2–4.mp3) (nhúng vào exe khi build)
 build.ps1                Biên dịch src\*.cs → build\MeoGoPhim.exe
 package.ps1              Build + đóng gói → dist\ (zip, .sha256, manifest winget)
 CHANGELOG.md             Ghi chú từng bản (song ngữ), nhúng trong exe
@@ -197,7 +203,7 @@ LICENSE                  MIT
 
 | File | Nội dung |
 |---|---|
-| `settings.txt` | Dạng `khoá=giá trị`, khoảng 100 khoá. Danh sách đầy đủ ở `Settings.Load` / `Settings.Save`. Màu lưu dạng hex `RRGGBB`; giá trị sai thì tự quay về mặc định. |
+| `settings.txt` | Dạng `khoá=giá trị`, khoảng 100 khoá (có `menuitems=` cho menu chuột phải). Danh sách đầy đủ ở `Settings.Load` / `Settings.Save`. Màu lưu dạng hex `RRGGBB`; giá trị sai thì tự quay về mặc định. |
 | `history.txt` | Mỗi dòng `yyyy-MM-dd=số phím`. Lưu mỗi phút, mỗi 100 phím và khi thoát. |
 | `characters\` | Bản sao ảnh PNG người dùng chọn. |
 | `log.txt` | Nhật ký lỗi (chỉ có khi đã gặp lỗi). |
@@ -212,10 +218,12 @@ Xuất cài đặt bỏ qua các khoá cá nhân (`PersonalKeys`: vị trí cử
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1     # → build\MeoGoPhim.exe
-powershell -ExecutionPolicy Bypass -File .\package.ps1   # → dist\MeoGoPhim-vX.Y.Z-windows.zip + .sha256 + winget
+powershell -ExecutionPolicy Bypass -File .\package.ps1   # → dist\: MeoGoPhim-Setup-vX.Y.Z.exe, MeoGoPhim-vX.Y.Z-windows.zip + .sha256, winget
 ```
 
-Nếu app đang chạy thì build không ghi đè được exe; thoát app trước.
+Nếu app đang chạy thì build không ghi đè được exe; thoát app trước. Máy có Rust (`cargo`) thì `build.ps1` build luôn `core\` ra `meogo_core.dll` và nhúng vào exe; không có thì bỏ qua, app vẫn chạy bằng cách cũ.
+
+**Cài thử lên máy chủ dự án:** chỉ cài **một lần** khi chủ dự án bảo, không cài đi cài lại sau mỗi lần sửa. Dùng `build\MeoGoPhim.exe --install --silent` rồi tự mở `%LOCALAPPDATA%\Programs\MeoGoPhim\MeoGoPhim.exe --relaunch` (không có `--silent` thì hiện hộp thoại chờ bấm OK, mèo chưa mở lại).
 
 **Chụp ảnh để kiểm tra** (chỉ đổi trong bộ nhớ, không ghi đè thiết lập):
 
@@ -262,7 +270,7 @@ Bản v2.3.0 trở về trước không tự cập nhật được.
    - Kết thúc bằng `FoldEnd(p, ref y, f);`.
    - Mã nhóm phải khác nhau, vì được lưu trong `opengroups`.
 7. **Thêm lựa chọn mới về bàn phím:** gọi `Demo()` trong hàm `Set…` tương ứng. Gõ thử đi qua `PressKey(vk, true)`: không đếm phím, không combo, không phát tiếng.
-8. **Git:** máy không có `git` trong PATH. Dùng git của GitHub Desktop: `%LOCALAPPDATA%\GitHubDesktop\app-3.7.1\resources\app\git\cmd\git.exe`. Tên git: `nameisminh`.
+8. **Git:** `git` có trong PATH (`C:\Program Files\Git\cmd\git.exe`); `gh` ở `C:\Program Files\GitHub CLI\gh.exe`. Tên git: `nameisminh`. Remote `origin` trỏ tới tên repo mới `CATtypingkeyboardtracking`.
 9. **Bản quyền:**
    - Mã nguồn theo giấy phép MIT.
    - Mọi hình ảnh tự vẽ bằng code.
@@ -283,11 +291,15 @@ Bản v2.3.0 trở về trước không tự cập nhật được.
   - Cài mới thì tiếng gõ mặc định là "Tắt", và công tắc "Bật âm thanh" không chọn gói. Chỗ chọn "Kiểu tiếng" lại nằm trong phần gập. Đã sửa: cài mới có sẵn F65; bật âm thanh mà chưa có kiểu tiếng thì tự chọn F65; "Kiểu tiếng" luôn hiện.
   - Chế độ họp coi **mọi** app giữ micro là đang họp. Phần mềm tai nghe, NVIDIA Broadcast, Voicemeeter, hoặc app bị tắt ngang để lại dấu "đang dùng", làm mèo im mãi. Đã sửa: chỉ tính app họp/gọi (Zoom, Teams, Skype, Zalo, Discord, trình duyệt…), app đó phải còn chạy, và dấu "đang dùng" không quá 12 giờ. Bóng chữ ghi tên app ("Đang họp (Zoom)"). Bật âm thanh lúc đang họp thì mèo nói vì sao vẫn im.
 
+**Đã thử và bỏ (03/12/2026):** viết phần phát tiếng gõ bằng Rust (WASAPI qua cpal). Đo bằng đồng hồ âm lượng của Windows: Rust trễ ~25 ms, waveOut cũ ~5 ms, nên giữ waveOut. Hook bàn phím đã nhẹ (luồng riêng, gần như không tạo đối tượng mỗi phím), không đáng chuyển sang Rust. Chỉ chuyển sang Rust phần nào đo được là tốt hơn.
+
 **Còn mở** (tìm được khi test 03/12/2026, chưa sửa):
 - Mở / đóng Cài đặt nhiều lần thì bộ nhớ tăng dần (~0,2 MB mỗi lần, 36 lần: 5 → 12 MB managed).
 - Hiệu ứng › Đèn bàn phím: dòng "Màu riêng" nằm trên "Hiệu ứng" và vẫn hiện khi màu là "Theo bàn phím".
 - Mở exe lần hai khi mèo đang chạy thì không làm gì, không báo gì.
-- Chưa test: ô mật khẩu trong trình duyệt, Ctrl+Alt+Del / khoá máy thật, game quyền Admin, đổi màn hình / DPI, ngủ máy, tự cập nhật.
+- Gỡ cài đặt: sau khi bấm OK lần cuối, tiến trình gỡ còn chạy thêm 8–25 giây.
+- Chế độ họp nhận app theo tên tiến trình: app khác trùng tên (ví dụ "Zoom") đang chạy cũng bị tính là đang họp.
+- Chưa test: ô mật khẩu trong trình duyệt, Ctrl+Alt+Del / khoá máy thật, game quyền Admin, đổi màn hình / DPI, ngủ máy, tự cập nhật, chế độ họp với cuộc gọi Zoom / Teams thật, phần Rust trên máy khác (Windows 10, máy không có Media Foundation).
 
 **Việc tiếp theo:**
 1. Sửa các lỗi "Còn mở" ở trên nếu chủ dự án đồng ý (test trước, hỏi rồi mới sửa).

@@ -63,6 +63,10 @@ namespace MeoGoPhim
         public string MouseStyle = "paw";                   // mèo làm gì khi bạn dùng chuột: paw / tail / off
         // v2.5: tiếng meo, nhắc nghỉ mắt, tốc độ gõ, chế độ họp
         public bool Meow = true, BreakOn = true, WpmOn = true, MeetOn = true; public int BreakMin = 50;
+        // v3.3: các nút trong menu chuột phải theo đúng thứ tự (CatForm.MenuOptIds, cách nhau dấu phẩy)
+        public string MenuOrder = "size,vol,reload";
+        // v3.3: tiếng mèo (KeySound.MeowIds) và file tiếng mèo của bạn
+        public string MeowSnd = KeySound.DefaultMeow, MeowFile = "";
         // Bộ đếm cho thành tựu (chỉ cộng dồn, không có điểm danh / chuỗi ngày)
         public int TreatsUsed, Fed, Pets, Lifts, Relaxes, Swats, BestCombo, GoalHits, Breaks, WpmBest;
         // Tuỳ chỉnh chữ: định dạng combo ({n} = số phím), lời khen từng mốc (cách nhau bằng |, để trống = mặc định), màu, cỡ; lời nhắc nghỉ
@@ -285,6 +289,9 @@ namespace MeoGoPhim
                         case "breakmin": s.BreakMin = Int(v, 10, 180, 50); break;
                         case "wpmon": s.WpmOn = v != "0"; break;
                         case "meeton": s.MeetOn = v != "0"; break;
+                        case "menuorder": s.MenuOrder = v; break;
+                        case "meowsnd": s.MeowSnd = Array.IndexOf(KeySound.MeowIds, v) >= 0 ? v : KeySound.DefaultMeow; break;
+                        case "meowfile": s.MeowFile = v; break;
                         case "treatsused": s.TreatsUsed = Int(v, 0, int.MaxValue, 0); break;
                         case "fed": s.Fed = Int(v, 0, int.MaxValue, 0); break;
                         case "pets": s.Pets = Int(v, 0, int.MaxValue, 0); break;
@@ -343,7 +350,7 @@ namespace MeoGoPhim
                     "treatsused=" + TreatsUsed, "fed=" + Fed, "pets=" + Pets, "lifts=" + Lifts, "relaxes=" + Relaxes, "swats=" + Swats,
                     "bestcombo=" + BestCombo, "goalhits=" + GoalHits, "breaks=" + Breaks, "wpmbest=" + WpmBest, "ach=" + Ach, "wpmhist=" + WpmHist,
                     "combofmt=" + ComboFmt, "combomsgs=" + ComboMsgs, "combocol=" + ComboCol, "breakmsg=" + BreakMsg, "comboscale=" + ComboScale,
-                    "combomsgon=" + (ComboMsgOn ? "1" : "0"), "leftclick=" + LeftClick, "showhelp=" + (ShowHelp ? "1" : "0"),
+                    "combomsgon=" + (ComboMsgOn ? "1" : "0"), "leftclick=" + LeftClick, "menuorder=" + MenuOrder, "meowsnd=" + MeowSnd, "meowfile=" + MeowFile, "showhelp=" + (ShowHelp ? "1" : "0"),
                     "k_fade=" + (KFade ? "1" : "0"), "expron=" + (ExprOn ? "1" : "0"), "faces=" + Faces,
                     "notify=" + (Notify ? "1" : "0"), "notifyoff=" + NotifyOff, "seenver=" + SeenVer });
             }

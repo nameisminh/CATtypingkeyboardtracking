@@ -214,6 +214,22 @@ namespace MeoGoPhim
             }
         }
 
+        // Chọn một file âm thanh làm tiếng mèo (phát nguyên bản, không chỉnh gì)
+        void PickMeow()
+        {
+            using (var d = new OpenFileDialog
+            {
+                Title = L.T("Chọn file tiếng mèo", "Choose a cat sound file"),
+                Filter = L.T("Âm thanh", "Audio") + " (wav, mp3, ogg, m4a, flac)|*.wav;*.mp3;*.ogg;*.m4a;*.flac",
+                CheckFileExists = true
+            })
+            {
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                string err = cat.SetMeowFile(d.FileName);
+                if (err != null) MessageBox.Show(this, err, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
         void PickPng(int slot)
         {
             using (var d = new OpenFileDialog
@@ -470,7 +486,7 @@ namespace MeoGoPhim
                 L.T("7 gói tiếng thu từ bàn phím thật, hoặc gói của bạn: tải gói ở mechvibes.com (giải nén ra), bấm \"Chọn gói âm thanh…\" rồi chọn file config.json. Đọc được .wav, .ogg, .mp3.",
                     "7 sound packs recorded from real keyboards, or your own: download one from mechvibes.com (unzip it), click \"Choose a sound pack…\" and pick its config.json. Reads .wav, .ogg and .mp3."));
             Row(p, ref y, L.T("Bật âm thanh", "Sound on"),
-                L.T("Công tắc chung cho mọi âm thanh của app. Bật tắt nhanh trong menu chuột phải.", "Master switch for all of the app's sounds. Also in the right-click menu."),
+                L.T("Công tắc chung cho mọi âm thanh của app. Thêm được vào menu chuột phải (Cài đặt › Chung).", "Master switch for all of the app's sounds. Can be added to the right-click menu (Settings › General)."),
                 MakeToggle(delegate { return cfg.Sound; }, delegate(bool on) { cat.SetSound(on); }));
             var vol = new Slider { Font = fBody };
             vol.Changed += delegate { cat.SetVolume(vol.Value, false); };
@@ -498,6 +514,26 @@ namespace MeoGoPhim
                 L.T("Meo khi được nhấc lên, ăn xong, nhắc bạn nghỉ mắt. Thỉnh thoảng thôi, không ồn.",
                     "Meows when lifted, after eating or when reminding you to rest. Only now and then, never noisy."),
                 MakeToggle(delegate { return cfg.Meow; }, delegate(bool on) { cat.SetMeow(on); }));
+            var meowNames = new string[KeySound.MeowIds.Length];
+            for (int i = 0; i < meowNames.Length; i++) meowNames[i] = KeySound.MeowName(KeySound.MeowIds[i]);
+            var meowBtn = new Chip(L.T("Chọn file tiếng mèo…", "Choose a cat sound…"), fBody);
+            meowBtn.Click += delegate { PickMeow(); };
+            var meowHolder = new Panel { BackColor = UI.Card };
+            meowHolder.Controls.Add(meowBtn);
+            var meowFileLbl = AddLabel(meowHolder, "", fSmall, UI.Sub, meowBtn.Right + UI.D(12), 0, LineW - meowBtn.Width - UI.D(14));
+            meowFileLbl.Top = (meowBtn.Height - meowFileLbl.Height) / 2;
+            syncers.Add(delegate { meowFileLbl.Text = cfg.MeowFile != "" ? System.IO.Path.GetFileName(cfg.MeowFile) : L.T("(chưa có)", "(none)"); });
+            meowHolder.Size = new Size(LineW, meowBtn.Height + 1);
+            FieldCard(p, ref y, new string[0], new Control[0],
+                new[] { L.T("Tiếng mèo", "Cat sound"), L.T("File của bạn", "Your file") },
+                new Control[] {
+                    ChipHolder(UI.Card, meowNames, delegate(int i)
+                        {
+                            if (KeySound.MeowIds[i] == "file" && cfg.MeowFile == "") { PickMeow(); return; }
+                            cat.SetMeowSound(KeySound.MeowIds[i]);
+                        },
+                        delegate { return Array.IndexOf(KeySound.MeowIds, cfg.MeowSnd); }, LineW),
+                    meowHolder });
             Row(p, ref y, L.T("Tiếng \"ting\" khi đạt mốc combo", "\"Ding\" at combo milestones"),
                 L.T("Kêu ting ở mốc 10, 25, 50, 100… phím gõ liền.", "Dings at 10, 25, 50, 100… keys in a row."),
                 MakeToggle(delegate { return cfg.ComboSnd; }, delegate(bool on) { cat.SetCombo(true, on); }));

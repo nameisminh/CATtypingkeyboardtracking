@@ -44,7 +44,8 @@ Requires Windows 10 or 11 (.NET Framework 4.x, already built into Windows).
 - **Welcome screen:** on first launch, a 5-step setup with a large live preview: language, cat, keyboard, a Calm / Balanced / Lively style preset, then window options.
 - **Window:** size 30–300% (Ctrl + scroll over the cat), opacity, click-through lock, pin to a display, always on top, start with Windows.
 - **Customize everything:** your own combo counter text (e.g. "🔥 {n} in a row!"), each milestone praise ("Great!", "Awesome!"…), combo color and size, the eye-break reminder text, and what a **left-click on the cat** does (pet, feed, yarn, mute, open Settings or stats, nothing).
-- **Tidy right-click menu:** only Settings, size, volume and reload. Everything else lives in Settings; the tray icon keeps show/hide, unlock and exit.
+- **Your own right-click menu:** pick which buttons show and drag them into any order (right-click › "Customize this menu…"). By default: size, volume and reload; size and volume open their slider when clicked. The tray icon keeps show/hide, unlock and exit.
+- **Pick the cat's voice:** three real meows, the old meow, or your own sound file (Settings › Sound). Meows play exactly as recorded.
 - **3D preview:** drag the live preview to turn the keyboard and cat in 3D, with a gentle auto-turn.
 - **Easy color picker:** a color square and hue bar, suggested colors, recent colors, and paint mixing: click white, black, red, yellow… to add a drop to the current color, with undo.
 - **Start with Windows as Admin:** two switches on the Overview page: start with Windows, and start as Admin (a Task Scheduler task, so there is no prompt at every boot).
@@ -94,8 +95,11 @@ Uses the `csc.exe` that ships with Windows; no Visual Studio or SDK needed.
 | `src/Notes.cs` | Release notes window (reads the embedded `CHANGELOG.md`) |
 | `src/Play.cs` | Yarn, feeding, meows, eye breaks, WPM, meeting mode, achievements, weekly card |
 | `src/Audio.cs` | Key sounds (built-in + your own Mechvibes packs) and cat sounds |
-| `sounds/` | Built-in sound packs (embedded into the exe at build time). Pack authors: c☆rti (F65, X68, Knob, Creamy, C75), Morg (Velvet Moss), Laika/Raika (SK75 TMR). Cat meow (`sounds/cat/meow.wav`): "Cute Cat Meow" by Dragon Studio |
-| `src/Vorbis.cs` | Built-in Ogg Vorbis decoder for `.ogg` sound packs |
+| `sounds/` | Built-in sound packs (embedded into the exe at build time). Pack authors: c☆rti (F65, X68, Knob, Creamy, C75), Morg (Velvet Moss), Laika/Raika (SK75 TMR). Cat meow (`sounds/cat/meow.wav`): "Cute Cat Meow" by Dragon Studio. `sounds/cat/meow2–4.mp3`: free meows from Pixabay |
+| `src/UiMenuOrder.cs` | Drag-to-reorder list for the right-click menu buttons |
+| `src/Vorbis.cs` | Built-in Ogg Vorbis decoder for `.ogg` sound packs (fallback when the Rust part can't load) |
+| `src/RustCore.cs` | Loads `meogo_core.dll` (embedded in the exe) and calls into it |
+| `core/` | Rust part (`meogo_core.dll`): decodes MP3, OGG, WAV, FLAC and M4A with `symphonia`. `build.ps1` builds it with `cargo` when Rust is installed |
 | `src/Looks.cs` | Cat drawing, fur colors, accessories, holiday outfits, PNG characters |
 | `src/Keyboard.cs` | Keyboard layouts, the 38 keyboard styles and 8 mouse shapes, keyboard/mouse drawing |
 | `src/Update.cs`, `src/Install.cs` | Auto-update and installer |
@@ -144,7 +148,8 @@ Cần Windows 10 hoặc 11 (.NET Framework 4.x, có sẵn trong Windows).
 - **Nhấc mèo:** bấm giữ lên mèo rồi kéo để xách gáy mèo lên; mèo buông thõng bốn chân, đung đưa qua lại theo tay, thả ra là rơi xuống đúng chỗ đó trên bàn phím. Mèo nằm đó một lúc, nhưng thao tác của bạn luôn được ưu tiên: hễ gõ phím hay tiếp tục dùng chuột là mèo chạy lại ngay. Lướt chuột qua lại trên mèo vài lần thì mèo thoải mái, lim dim, thả tim.
 - **Cửa sổ:** kích thước 30–300% (giữ Ctrl + lăn chuột trên mèo), độ đậm, khoá click xuyên qua, ghim theo màn hình, luôn trên cùng, khởi động cùng Windows.
 - **Tuỳ chỉnh mọi thứ:** tự đặt chữ hiện combo (vd "🔥 {n} phím liền!"), từng câu khen ở mỗi mốc ("Tuyệt vời!", "Siêu đỉnh!"…), màu và cỡ chữ combo, câu nhắc nghỉ mắt, và việc mèo làm khi **bấm chuột trái** vào mèo (vuốt, cho ăn, cuộn len, tắt tiếng, mở Cài đặt hay thống kê, không làm gì).
-- **Menu chuột phải gọn:** chỉ còn Cài đặt, kích thước, âm lượng và tải lại. Mọi thứ khác nằm trong Cài đặt; biểu tượng khay vẫn có hiện/ẩn, mở khoá và thoát.
+- **Menu chuột phải theo ý bạn:** chọn nút nào hiện và kéo thả để xếp thứ tự (chuột phải › "Tuỳ chỉnh menu này…"). Mặc định: kích thước, âm lượng, tải lại; kích thước và âm lượng bấm vào mới hiện thanh kéo. Biểu tượng khay vẫn có hiện/ẩn, mở khoá và thoát.
+- **Chọn tiếng mèo:** ba tiếng mèo thật, tiếng meo cũ, hoặc file âm thanh của bạn (Cài đặt › Âm thanh). Tiếng mèo phát đúng như file gốc.
 - **Xem trước 3D:** kéo khung xem trước để xoay bàn phím và mèo theo góc nhìn 3D, có tự xoay nhẹ.
 - **Chọn màu dễ:** ô sáng/đậm + dải sắc màu, màu gợi ý, màu vừa dùng, và **pha màu**: bấm trắng, đen, đỏ, vàng… để nhỏ thêm một giọt vào màu đang có, có hoàn tác.
 - **Khởi động cùng Windows, có quyền Admin:** hai công tắc ngay trang Tổng quan: khởi động cùng Windows, và khởi động với quyền Admin (qua Task Scheduler, không hỏi lại mỗi lần mở máy).

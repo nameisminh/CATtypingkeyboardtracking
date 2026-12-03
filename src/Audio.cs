@@ -85,7 +85,7 @@ namespace MeoGoPhim
         // Đang họp (micro đang được dùng): im lặng hết
         public static bool Muted;
 
-        // Tiếng mèo tự tổng hợp (không cần file): 0 "meo~", 1 "mrrp?" ngắn và cao, 2 tiếng rừ rừ
+        // Tiếng mèo: 0 và 1 = tiếng meo đã chọn (phát y nguyên), 2 = tiếng rừ rừ
         public static void Meow(int kind)
         {
             if (Muted) return;
@@ -109,34 +109,81 @@ namespace MeoGoPhim
                     Mixer.Play(ToPcm(b, 0.55f), Gain * 0.9f);
                     return;
                 }
-                // Tiếng mèo thu thật (sounds\cat\meow.wav, nhúng trong exe). Mỗi lần cao thấp hơi khác cho khỏi nghe như lặp lại;
-                // "mrrp?" ngắn = cùng tiếng đó phát nhanh và cao hơn như mèo con. Không đọc được file thì dùng tiếng tổng hợp.
+                // Tiếng mèo thu thật: phát nguyên bản như file gốc, không đổi cao độ, tốc độ hay độ to.
+                // Chỉ theo thanh âm lượng: 100% = to đúng như file.
                 var smp = MeowSample();
-                if (smp != null)
-                {
-                    double k = kind == 1 ? 1.18 + r.NextDouble() * 0.1 : 0.94 + r.NextDouble() * 0.12;
-                    Mixer.Play(Repitch(smp, k), Gain * 0.45f);
-                    return;
-                }
-                Mixer.Play(ToPcm(SynthMeow(kind, r), 0.5f), Gain * 0.8f);
+                if (smp != null) Mixer.Play(smp, Gain / 1.3f);
             }
             catch { }
         }
 
+        // ---------- Chọn tiếng mèo (Cài đặt › Âm thanh) ----------
+        // Tiếng có sẵn nằm trong sounds\cat\ (nhúng trong exe), file mp3 tải từ Pixabay (miễn phí). "file" = file của bạn.
+        public static readonly string[] MeowIds = { "pixabay", "meow3", "meow4", "old", "file" };
+        public const string DefaultMeow = "pixabay";
+        static string MeowBuiltinFile(string id)
+        {
+            switch (id)
+            {
+                case "pixabay": return "meow2.mp3";
+                case "meow3": return "meow3.mp3";
+                case "meow4": return "meow4.mp3";
+            }
+            return null;
+        }
+        public static string MeowName(string id)
+        {
+            switch (id)
+            {
+                case "pixabay": return L.T("Meo 1", "Meow 1");
+                case "meow3": return L.T("Meo 2", "Meow 2");
+                case "meow4": return L.T("Meo 3", "Meow 3");
+                case "old": return L.T("Meo cũ", "Old meow");
+                case "file": return L.T("File của bạn", "Your file");
+            }
+            return id;
+        }
+        static string meowId = DefaultMeow, meowFile = "", meowKey;
         static short[] meowPcm;
-        static bool meowTried;
+
+        // Đổi tiếng mèo. Trả về lời báo lỗi (file của bạn không đọc được), null nếu được.
+        public static string UseMeow(string id, string file)
+        {
+            if (Array.IndexOf(MeowIds, id) < 0) id = DefaultMeow;
+            if (id == "file")
+            {
+                if (string.IsNullOrEmpty(file) || !File.Exists(file)) return L.T("Không thấy file tiếng mèo.", "Cat sound file not found.");
+                string err;
+                var pcm = ReadAudioRaw(file, out err);   // đọc nguyên bản, không chuẩn hoá âm lượng
+                if (pcm == null) return err;
+                meowId = id; meowFile = file; meowKey = id + "|" + file; meowPcm = pcm;
+                return null;
+            }
+            meowId = id;
+            return null;
+        }
+
         internal static short[] MeowSample()
         {
-            if (meowTried) return meowPcm;
-            meowTried = true;
+            string key = meowId == "file" ? meowId + "|" + meowFile : meowId;
+            if (key == meowKey) return meowPcm;
+            meowKey = key; meowPcm = null;
             try
             {
-                using (var s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("snd/cat/meow.wav"))
-                using (var ms = new MemoryStream())
+                if (meowId == "old")
+                    using (var s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("snd/cat/meow.wav"))
+                    using (var ms = new MemoryStream())
+                    {
+                        if (s == null) return null;
+                        s.CopyTo(ms);
+                        meowPcm = WavBytes(ms.ToArray());
+                    }
+                else
                 {
-                    if (s == null) return null;
-                    s.CopyTo(ms);
-                    meowPcm = WavBytes(ms.ToArray());
+                    // mp3 đọc bằng Media Foundation, cần file thật: giải nén ra %LOCALAPPDATA%\MeoGoPhim\sounds\cat
+                    string fp = meowId == "file" ? meowFile : Path.Combine(BuiltinDir("cat") ?? "", MeowBuiltinFile(meowId));
+                    string err;
+                    if (File.Exists(fp)) meowPcm = ReadAudioRaw(fp, out err);
                 }
             }
             catch { meowPcm = null; }
@@ -172,133 +219,6 @@ namespace MeoGoPhim
             return null;
         }
 
-        // Đổi cao độ bằng cách phát nhanh / chậm (k > 1: cao và ngắn hơn)
-        static short[] Repitch(short[] s, double k)
-        {
-            if (Math.Abs(k - 1) < 0.001) return s;
-            int n = (int)(s.Length / k);
-            var o = new short[n];
-            for (int i = 0; i < n; i++)
-            {
-                double x = i * k; int a = (int)x; double f = x - a;
-                int v0 = s[Math.Min(a, s.Length - 1)], v1 = s[Math.Min(a + 1, s.Length - 1)];
-                o[i] = (short)(v0 + (v1 - v0) * f);
-            }
-            return o;
-        }
-
-        // ---------- Tổng hợp tiếng mèo ----------
-        // Mô hình nguồn-lọc như giọng nói: dây thanh (chuỗi bồi âm, cao độ lên rồi xuống, rung nhẹ, hơi run)
-        // đi qua khoang miệng (3 cộng hưởng formant trượt theo khẩu hình m → i → a → o → u), cộng hơi thở (tiếng ồn lọc qua formant).
-        // kind 0: "meo~" đầy đủ; 1: "mrrp?" ngắn, rung lưỡi rồi lên giọng như hỏi.
-        // Khung khẩu hình: vị trí (0..1), F1, F2, F3 (Hz), độ "ngậm miệng" (âm m, tiếng mũi trầm)
-        static readonly double[,] MeowShape = {
-            { 0.00,  380, 1800, 3300, 1.0 },
-            { 0.10,  520, 2500, 3600, 0.5 },
-            { 0.22,  700, 2700, 3700, 0.0 },
-            { 0.45, 1150, 2000, 3500, 0.0 },
-            { 0.72,  850, 1400, 3200, 0.0 },
-            { 1.00,  520,  950, 3000, 0.3 } };
-        static readonly double[,] ChirpShape = {
-            { 0.00,  420, 1700, 3200, 0.8 },
-            { 0.45,  600, 1900, 3300, 0.3 },
-            { 1.00,  900, 2400, 3500, 0.0 } };
-        // cao độ (tỉ lệ so với cao độ gốc) theo vị trí
-        static readonly double[,] MeowPitch = { { 0, 0.78 }, { 0.18, 0.95 }, { 0.40, 1.08 }, { 0.58, 1.02 }, { 0.85, 0.80 }, { 1, 0.70 } };
-        static readonly double[,] ChirpPitch = { { 0, 0.85 }, { 0.5, 0.92 }, { 0.8, 1.15 }, { 1, 1.30 } };
-
-        static double Smooth(double x) { x = Math.Max(0, Math.Min(1, x)); return x * x * (3 - 2 * x); }
-        static double Curve(double[,] k, int col, double u)
-        {
-            int n = k.GetLength(0);
-            if (u <= k[0, 0]) return k[0, col];
-            for (int i = 1; i < n; i++)
-                if (u <= k[i, 0])
-                {
-                    double s = Smooth((u - k[i - 1, 0]) / (k[i, 0] - k[i - 1, 0]));
-                    return k[i - 1, col] + (k[i, col] - k[i - 1, col]) * s;
-                }
-            return k[n - 1, col];
-        }
-
-        // bộ lọc dải thông (biquad, đỉnh 0 dB) đổi tần số theo từng mẫu, dùng cho hơi thở
-        struct Band
-        {
-            double x1, x2, y1, y2;
-            public double Run(double x, double f, double q)
-            {
-                double w = 2 * Math.PI * Math.Min(f, Rate * 0.45) / Rate, al = Math.Sin(w) / (2 * q), cw = Math.Cos(w), a0 = 1 + al;
-                double y = (al * x - al * x2 + 2 * cw * y1 - (1 - al) * y2) / a0;
-                x2 = x1; x1 = x; y2 = y1; y1 = y;
-                return y;
-            }
-        }
-
-        internal static float[] SynthMeow(int kind, Random r)
-        {
-            bool chirp = kind == 1;
-            var shape = chirp ? ChirpShape : MeowShape;
-            var pitch = chirp ? ChirpPitch : MeowPitch;
-            double dur = chirp ? 0.24 + r.NextDouble() * 0.06 : 0.52 + r.NextDouble() * 0.22;
-            double basePitch = (chirp ? 640 : 700) * (0.88 + r.NextDouble() * 0.28);   // mỗi lần một giọng hơi khác
-            double formScale = 0.94 + r.NextDouble() * 0.12;                           // khoang miệng to nhỏ khác nhau chút
-            double vibRate = 5 + r.NextDouble() * 2, vibDepth = chirp ? 0.006 : 0.012;
-            int len = (int)(Rate * dur);
-            var buf = new float[len];
-            double ph = 0, jitter = 0, shimmer = 0;
-            var n2 = new Band(); var n3 = new Band(); var n1 = new Band();
-            double[] gains = new double[48];
-            int hCount = 0;
-            for (int i = 0; i < len; i++)
-            {
-                double u = i / (double)len, t = i / (double)Rate;
-                // run nhẹ cao độ và độ to (giọng thật không bao giờ đều tăm tắp)
-                jitter += ((r.NextDouble() * 2 - 1) * 0.02 - jitter) * 0.002;
-                shimmer += ((r.NextDouble() * 2 - 1) * 0.15 - shimmer) * 0.003;
-                double f0 = basePitch * Curve(pitch, 1, u) * (1 + vibDepth * Math.Sin(2 * Math.PI * vibRate * t) + jitter);
-                ph += 2 * Math.PI * f0 / Rate;
-                if (ph > 2 * Math.PI * 1000) ph -= 2 * Math.PI * 1000;
-
-                double F1 = Curve(shape, 1, u) * formScale, F2 = Curve(shape, 2, u) * formScale, F3 = Curve(shape, 3, u) * formScale;
-                double nasal = Curve(shape, 4, u);
-                // hệ số từng bồi âm qua khoang miệng: tính lại mỗi 32 mẫu cho nhẹ
-                if ((i & 31) == 0)
-                {
-                    hCount = Math.Min(gains.Length, (int)(9000 / f0));
-                    for (int h = 1; h <= hCount; h++)
-                    {
-                        double f = f0 * h;
-                        double res = 1.0 / (1 + Math.Pow((f - F1) / 150, 2))
-                                   + 0.75 / (1 + Math.Pow((f - F2) / 210, 2))
-                                   + 0.35 / (1 + Math.Pow((f - F3) / 300, 2)) + 0.025;
-                        // ngậm miệng (âm m): chỉ còn tiếng ù trầm qua mũi
-                        double mouth = 1 - nasal * 0.85 * Smooth((f - 500) / 900);
-                        gains[h - 1] = res * mouth / Math.Pow(h, 1.1);
-                    }
-                }
-                double s = 0;
-                for (int h = 1; h <= hCount; h++) s += gains[h - 1] * Math.Sin(ph * h);
-
-                // hơi thở: tiếng ồn qua cộng hưởng F1-F3, rõ hơn ở đầu và cuối tiếng
-                double wn = r.NextDouble() * 2 - 1;
-                double breath = n1.Run(wn, F1, 3) * 0.5 + n2.Run(wn, F2, 5) + n3.Run(wn, F3, 6) * 0.6;
-                double breathAmt = 0.06 + 0.16 * Smooth((u - 0.7) / 0.3) + 0.08 * (1 - Smooth(u / 0.15));
-
-                double env;
-                if (chirp)
-                {
-                    // "rrr": rung lưỡi ~26 lần/giây ở nửa đầu, rồi mở ra thành "p?" lên giọng
-                    double rr = 0.35 + 0.65 * Math.Pow(0.5 + 0.5 * Math.Sin(2 * Math.PI * 26 * t), 2);
-                    double trill = rr + (1 - rr) * Smooth((u - 0.42) / 0.18);   // nhả dần, không cắt đột ngột (khỏi kêu "tách")
-                    env = Smooth(t / 0.025) * trill * (1 - Smooth((u - 0.8) / 0.2));
-                }
-                else
-                    env = Smooth(t / 0.05) * (0.45 + 0.55 * Smooth(u / 0.2)) * (1 - Smooth((u - 0.55) / 0.45) * 0.92) * (1 - Smooth((u - 0.9) / 0.1));
-                env *= 1 + shimmer;
-                buf[i] = (float)((s + breath * breathAmt) * env);
-            }
-            return buf;
-        }
 
         // Tiếng gõ phát ngay trên luồng hook phím. Đang nạp gói âm thanh (luồng giao diện) thì bỏ qua tiếng này,
         // không chờ: hook mà chờ thì cả máy gõ bị khựng.
@@ -647,6 +567,18 @@ namespace MeoGoPhim
             {
                 var w = ReadWav(path);
                 if (w != null) return w;
+            }
+            // Phần Rust (meogo_core.dll) đọc được MP3, OGG, WAV, FLAC, M4A. Không có thì dùng cách cũ ở dưới.
+            {
+                int rr;
+                var rm = RustCore.Decode(path, out rr);
+                if (rm != null && rm.Length > 0 && rr > 0)
+                {
+                    float pk = 0;
+                    foreach (var x in rm) pk = Math.Max(pk, Math.Abs(x));
+                    if (pk > 0.99f) for (int i = 0; i < rm.Length; i++) rm[i] *= 0.99f / pk; // chỉ để khỏi rè khi file bị quá đỉnh
+                    return Resample(rm, rr, Rate);
+                }
             }
             if (path.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase))
             {

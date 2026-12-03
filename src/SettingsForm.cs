@@ -168,6 +168,14 @@ namespace MeoGoPhim
             if (page == PageStats) RefreshStats(true);
         }
 
+        // Mở Chung › Menu chuột phải (từ nút "Tuỳ chỉnh menu này…" trong menu chuột phải)
+        Label menuSection;
+        public void ShowMenuEditor()
+        {
+            if (welcome || menuSection == null || menuSection.IsDisposed) { ShowPage(PageGeneral); return; }
+            GoTo(new SearchHit { Page = PageGeneral, Target = menuSection });
+        }
+
         public void ScrollCurrent(int y) { pages[welcome ? step : page].AutoScrollPosition = new Point(0, y); }
 
         public void ShowPage(int i)

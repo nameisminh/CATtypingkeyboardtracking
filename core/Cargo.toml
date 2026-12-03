@@ -1,0 +1,19 @@
+[package]
+name = "meogo_core"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Phần Rust của Mèo Gõ Phím: giải mã file âm thanh (MP3, OGG, WAV, FLAC, M4A)"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+symphonia = { version = "0.5", default-features = false, features = ["mp3", "vorbis", "ogg", "wav", "pcm", "adpcm", "flac", "aac", "isomp4"] }
+
+# Nhỏ gọn hơn là nhanh hơn: chỉ giải mã lúc nạp tiếng, không chạy liên tục
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
