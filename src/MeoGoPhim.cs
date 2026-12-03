@@ -21,7 +21,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("Meo Go Phim")]
 [assembly: System.Reflection.AssemblyCompany("nameisminh")]
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 nameisminh · github.com/nameisminh/typingkeyboardtracking")]
-[assembly: System.Reflection.AssemblyVersion("3.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("3.2.1.0")]
 
 namespace MeoGoPhim
 {
@@ -77,7 +77,9 @@ namespace MeoGoPhim
                 L.Set(Settings.Load().Lang);
                 try { Native.SetProcessDPIAware(); } catch { }
                 Application.EnableVisualStyles();
-                if (args[0] == "--install") Installer.Install(); else Installer.Uninstall();
+                if (args[0] == "--uninstall") { Installer.Uninstall(); return; }
+                bool ok = Installer.Install(Array.IndexOf(args, "--silent") >= 0, Array.IndexOf(args, "--desktop") >= 0);
+                Environment.ExitCode = ok ? 0 : 1;
                 return;
             }
             // Lỗi bất ngờ: ghi vào nhật ký trên máy (Cài đặt › Chung) thay vì hiện hộp lỗi của .NET; app chạy tiếp

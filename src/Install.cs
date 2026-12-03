@@ -23,6 +23,10 @@ namespace MeoGoPhim
         public static string Exe { get { return Path.Combine(Dir, "MeoGoPhim.exe"); } }
         static string Shortcut { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), L.T("Mèo Gõ Phím", "Typing Cat") + ".lnk"); } }
         static string ShortcutOther { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), L.T("Typing Cat", "Mèo Gõ Phím") + ".lnk"); } }
+        static string DesktopLnk { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), L.T("Mèo Gõ Phím", "Typing Cat") + ".lnk"); } }
+        static string DesktopLnkOther { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), L.T("Typing Cat", "Mèo Gõ Phím") + ".lnk"); } }
+        // Trình cài MeoGoPhim-Setup.exe gọi "--install --silent": không hiện hộp thoại, không tự mở mèo; lỗi ghi vào file này
+        public static string SilentErrorFile { get { return Path.Combine(Path.GetTempPath(), "MeoGoPhim-install-error.txt"); } }
 
         public static bool IsInstalled
         {
@@ -46,11 +50,14 @@ namespace MeoGoPhim
             Thread.Sleep(400); // để tiến trình cũ thoát hẳn, nhả file exe
         }
 
-        public static void Install()
+        // silent: do trình cài gọi (không hộp thoại, không mở mèo). desktop: tạo thêm lối tắt ngoài Desktop.
+        // Trả về true nếu cài được.
+        public static bool Install(bool silent = false, bool desktop = false)
         {
             string self = Application.ExecutablePath;
             try
             {
+                try { File.Delete(SilentErrorFile); } catch { }
                 StopRunning();
                 Directory.CreateDirectory(Dir);
                 if (!IsInstalled)
@@ -68,19 +75,24 @@ namespace MeoGoPhim
                 }
                 MakeShortcut(Shortcut, Exe);
                 try { if (File.Exists(ShortcutOther)) File.Delete(ShortcutOther); } catch { }
+                if (desktop) { MakeShortcut(DesktopLnk, Exe); try { if (File.Exists(DesktopLnkOther)) File.Delete(DesktopLnkOther); } catch { } }
                 Register();
                 // đang bật khởi động cùng Windows ở chỗ cũ → trỏ sang chỗ mới
                 using (var k = Registry.CurrentUser.OpenSubKey(RunKey, true))
                     if (k != null && k.GetValue("MeoGoPhim") != null) k.SetValue("MeoGoPhim", "\"" + Exe + "\"");
+                if (silent) return true;
 
                 MessageBox.Show(L.T("Đã cài Mèo Gõ Phím vào máy.\n\nTìm \"Mèo Gõ Phím\" trong Start Menu để mở. Muốn gỡ thì vào Settings › Apps hoặc Cài đặt › Hệ thống.",
                                     "Typing Cat is installed.\n\nFind \"Typing Cat\" in the Start Menu. To remove it, use Settings › Apps or the app's Settings › System."),
                     L.T("Mèo Gõ Phím", "Typing Cat"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 Process.Start(new ProcessStartInfo(Exe, "--relaunch") { UseShellExecute = true });
+                return true;
             }
             catch (Exception ex)
             {
+                if (silent) { try { File.WriteAllText(SilentErrorFile, ex.Message); } catch { } return false; }
                 MessageBox.Show(L.T("Chưa cài được: ", "Couldn't install: ") + ex.Message, L.T("Mèo Gõ Phím", "Typing Cat"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
             }
         }
 
@@ -96,6 +108,8 @@ namespace MeoGoPhim
             try { if (Elevation.TaskExists()) Elevation.DeleteTask(); } catch { }
             try { if (File.Exists(Shortcut)) File.Delete(Shortcut); } catch { }
             try { if (File.Exists(ShortcutOther)) File.Delete(ShortcutOther); } catch { }
+            try { if (File.Exists(DesktopLnk)) File.Delete(DesktopLnk); } catch { }
+            try { if (File.Exists(DesktopLnkOther)) File.Delete(DesktopLnkOther); } catch { }
             try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false); } catch { }
             if (wipe)
             {

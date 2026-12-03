@@ -22,9 +22,21 @@ $res = @(Get-ChildItem sounds -Recurse -File | ForEach-Object { "/resource:$($_.
 # Ghi chú cập nhật hiện trong app (cửa sổ "Có gì mới")
 $res += "/resource:$((Resolve-Path CHANGELOG.md).Path),CHANGELOG.md"
 # Biên dịch mọi file .cs trong src\ (mã chia theo phần, xem bảng file trong README)
-& $csc /nologo /target:winexe /codepage:65001 /optimize+ /out:build\MeoGoPhim.exe /lib:"$wpf" @res `
+& $csc /nologo /target:winexe /codepage:65001 /optimize+ /out:build\MeoGoPhim.exe /lib:"$wpf" @res /win32icon:assets\app.ico `
     /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:UIAutomationClient.dll /r:UIAutomationTypes.dll /r:WindowsBase.dll /r:System.Web.Extensions.dll `
     /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll `
     src\*.cs
 if ($LASTEXITCODE -ne 0) { throw "Build failed." }
 Write-Host "OK -> build\MeoGoPhim.exe"
+
+# ---- Trình cài: build\MeoGoPhim-Setup.exe (chứa sẵn MeoGoPhim.exe bên trong) ----
+# Số phiên bản của trình cài lấy theo app
+$ver = (Get-Item build\MeoGoPhim.exe).VersionInfo.FileVersion
+$verCs = "build\SetupVersion.cs"
+[IO.File]::WriteAllText((Join-Path $PSScriptRoot $verCs), "[assembly: System.Reflection.AssemblyVersion(`"$ver`")]`r`n[assembly: System.Reflection.AssemblyFileVersion(`"$ver`")]`r`n", (New-Object Text.UTF8Encoding $false))
+& $csc /nologo /target:winexe /codepage:65001 /optimize+ /out:build\MeoGoPhim-Setup.exe /win32icon:assets\app.ico `
+    /resource:build\MeoGoPhim.exe,app.exe /resource:assets\app.ico,app.ico `
+    /r:System.Windows.Forms.dll /r:System.Drawing.dll `
+    setup\Setup.cs $verCs
+if ($LASTEXITCODE -ne 0) { throw "Setup build failed." }
+Write-Host "OK -> build\MeoGoPhim-Setup.exe"

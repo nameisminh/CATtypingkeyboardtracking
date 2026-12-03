@@ -15,8 +15,10 @@ Made by **[nameisminh](https://github.com/nameisminh)** · Làm bởi **nameismi
 
 ### Download
 
-1. Open **[Releases](../../releases/latest)** and download `MeoGoPhim-v…-windows.zip`.
-2. Unzip it anywhere and run `MeoGoPhim.exe`. Nothing to install.
+1. Open **[Releases](../../releases/latest)** and download `MeoGoPhim-Setup-v….exe`.
+2. Double-click it and press **Install**. It installs for your user only (no Admin needed), adds Start Menu and desktop shortcuts, and opens the cat. Remove it any time in Settings › Apps.
+
+Prefer a portable copy? Download `MeoGoPhim-v…-windows.zip` instead, unzip it anywhere and run `MeoGoPhim.exe`.
 
 Requires Windows 10 or 11 (.NET Framework 4.x, already built into Windows).
 
@@ -97,6 +99,8 @@ Uses the `csc.exe` that ships with Windows; no Visual Studio or SDK needed.
 | `src/Looks.cs` | Cat drawing, fur colors, accessories, holiday outfits, PNG characters |
 | `src/Keyboard.cs` | Keyboard layouts, the 38 keyboard styles and 8 mouse shapes, keyboard/mouse drawing |
 | `src/Update.cs`, `src/Install.cs` | Auto-update and installer |
+| `setup/Setup.cs` | `MeoGoPhim-Setup.exe`: one-file installer window (the app exe is embedded inside) |
+| `assets/app.ico` | App and installer icon (generated from the cat drawing) |
 | `docs/TONG-QUAN.md` | Development notes (Vietnamese) |
 
 ### License and content
@@ -111,8 +115,10 @@ Uses the `csc.exe` that ships with Windows; no Visual Studio or SDK needed.
 
 ### Tải về
 
-1. Vào **[Releases](../../releases/latest)**, tải file `MeoGoPhim-v…-windows.zip`.
-2. Giải nén ở đâu cũng được rồi chạy `MeoGoPhim.exe`. Không cần cài đặt.
+1. Vào **[Releases](../../releases/latest)**, tải file `MeoGoPhim-Setup-v….exe`.
+2. Bấm đúp vào file rồi bấm **Cài đặt**. App cài cho riêng tài khoản của bạn (không cần quyền Admin), tạo lối tắt ở Start Menu và Desktop rồi mở mèo. Muốn gỡ thì vào Settings › Apps.
+
+Muốn bản không cần cài (portable)? Tải `MeoGoPhim-v…-windows.zip`, giải nén ở đâu cũng được rồi chạy `MeoGoPhim.exe`.
 
 Cần Windows 10 hoặc 11 (.NET Framework 4.x, có sẵn trong Windows).
 

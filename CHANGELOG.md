@@ -3,6 +3,15 @@
 Mèo Gõ Phím (Typing Cat). Mỗi phiên bản có phần tiếng Việt và tiếng Anh; app đọc file này để hiện mục "Có gì mới".
 Each version has a Vietnamese and an English part; the app reads this file for its "What's new" window.
 
+## v3.2.1 · 2026-12-03
+### Tiếng Việt
+- **Có trình cài đặt:** tải `MeoGoPhim-Setup-v3.2.1.exe`, bấm đúp rồi bấm "Cài đặt" là xong: không cần giải nén, không cần quyền Admin, có lối tắt ở Start Menu và Desktop, gỡ trong Settings › Apps như app bình thường. Máy đã có bản cũ thì trình cài cập nhật và giữ nguyên thiết lập, thống kê.
+- **Icon mèo:** file app và trình cài có icon chú mèo thay cho icon mặc định của Windows.
+- Gỡ app thì xoá luôn lối tắt ngoài Desktop.
+### English
+- **Installer:** download `MeoGoPhim-Setup-v3.2.1.exe`, double-click it and press "Install": no unzipping, no Admin rights, Start Menu and desktop shortcuts, and you remove it in Settings › Apps like any app. If an older version is installed it is updated and your settings and stats are kept.
+- **Cat icon:** the app and the installer now have a cat icon instead of the default Windows one.
+- Uninstalling also removes the desktop shortcut.
 ## v3.2.0 · 2026-12-03
 ### Tiếng Việt
 - **Gõ nhanh không còn đơ máy:** mèo nhận phím và chuột ở một luồng riêng, tiếng gõ phát ở luồng âm thanh riêng. Gõ dồn hay bấm liên tục khi chơi game không còn làm cả máy khựng lại.

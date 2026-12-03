@@ -1,6 +1,7 @@
 # Build and pack a release:
 #   dist\MeoGoPhim-v<version>-windows.zip          (MeoGoPhim.exe, Cai-dat.cmd, README.md, LICENSE)
 #   dist\MeoGoPhim-v<version>-windows.zip.sha256   (checksum the in-app updater requires)
+#   dist\MeoGoPhim-Setup-v<version>.exe             (one-file installer for new users)
 #   dist\winget\...                                 (winget manifests for this version)
 # Optional code signing: set $env:MEO_SIGN_PFX (path to .pfx) and $env:MEO_SIGN_PASS before running.
 $ErrorActionPreference = "Stop"
@@ -35,6 +36,11 @@ Remove-Item -Recurse -Force $stage
 # ---- Mã kiểm tra cho phần tự cập nhật ----
 $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText("$zip.sha256", "$hash  $name.zip`n", [Text.Encoding]::ASCII)
+
+# ---- Trình cài một file (tải về, bấm đúp là cài) ----
+$setup = Join-Path "dist" "MeoGoPhim-Setup-v$version.exe"
+Copy-Item build\MeoGoPhim-Setup.exe $setup -Force
+Write-Host "OK -> $setup"
 
 # ---- winget manifests ----
 $id = "nameisminh.MeoGoPhim"

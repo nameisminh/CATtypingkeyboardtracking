@@ -3,7 +3,7 @@
 > Bản tóm tắt để chuyển dự án sang phiên làm việc, máy hoặc công cụ khác. Đọc file này trước.
 >
 > - **Cập nhật:** 03/12/2026
-> - **Bản đã phát hành mới nhất:** v3.2.0
+> - **Bản đã phát hành mới nhất:** v3.2.1
 > - **Trên máy:** khớp với GitHub (không có thay đổi chưa commit)
 > - **Chi tiết từng bản:** `CHANGELOG.md` · Nhật ký làm app cho người không lập trình: `docs/TONG-QUAN.md`
 
@@ -26,8 +26,8 @@
 |---|---|
 | Repo trên máy | `C:\Users\ming\Documents\GitHub\typingkeyboardtracking` |
 | Repo GitHub | `https://github.com/nameisminh/typingkeyboardtracking` (**Public**, nhánh `main`) |
-| Bản mới nhất | Release **v3.2.0** (Latest), commit `72602b5` |
-| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0 |
+| Bản mới nhất | Release **v3.2.1** (Latest) |
+| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1 |
 | Dữ liệu người dùng | Thư mục `MeoGoPhim-data` cạnh file exe (xem mục 7) |
 
 ---
@@ -89,6 +89,7 @@
 | v3.1.0 | 29 loại mèo, 38 mẫu bàn phím, 8 kiểu chuột, pha màu, biểu cảm tuỳ chỉnh, dữ liệu cạnh exe, xuất / nhập cài đặt. |
 | v3.1.1 | Nhẹ CPU / RAM, bố cục 40 / 75 / 89, tiếng meo thật, tuỳ chỉnh thông báo, ghi chú cập nhật. |
 | v3.2.0 | Gõ nhanh không đơ (hook + âm thanh luồng riêng), không giành bàn phím, hết kẹt Ctrl, che mắt ô mật khẩu, hoạt ảnh mới, Cài đặt gập gọn, nhật ký lỗi, chia nhỏ mã nguồn. |
+| v3.2.1 | Trình cài một file `MeoGoPhim-Setup-vX.Y.Z.exe` (setup/Setup.cs), icon mèo cho exe, gỡ app xoá cả lối tắt Desktop. |
 
 **Chi tiết v3.2.0:**
 - **Gõ nhanh không còn đơ.** Hook phím / chuột chuyển sang luồng riêng.
@@ -144,6 +145,8 @@ src/Notes.cs             Ghi chú cập nhật (CHANGELOG.md nhúng trong exe)
 src/Update.cs            Tự cập nhật
 src/Install.cs           Cài / gỡ cài đặt
 src/ErrorLog.cs          Nhật ký lỗi trên máy (log.txt)
+setup/Setup.cs           Trình cài MeoGoPhim-Setup.exe (chứa sẵn MeoGoPhim.exe; gọi "--install --silent [--desktop]")
+assets/app.ico           Icon của app và trình cài (vẽ từ hình mèo, nhiều cỡ)
 sounds/                  7 gói tiếng gõ phím + cat/meow.wav (nhúng vào exe khi build)
 build.ps1                Biên dịch src\*.cs → build\MeoGoPhim.exe
 package.ps1              Build + đóng gói → dist\ (zip, .sha256, manifest winget)
@@ -232,7 +235,7 @@ Nếu đặt biến môi trường `MEO_SHOT_SEARCH=">từ khoá"`, lệnh `--se
 **Để các bản cũ (từ v2.4.0) tự thấy bản mới:**
 - Release phải ở chế độ **Latest** (không Draft, không Pre-release).
 - Tag lớn hơn bản trước.
-- Đính kèm đủ **2 file**: `MeoGoPhim-vX.Y.Z-windows.zip` và `…zip.sha256`. Thiếu file `.sha256`, hoặc mã không khớp, thì app không cài.
+- Đính kèm **3 file**: `MeoGoPhim-Setup-vX.Y.Z.exe` (cho người mới tải) cùng `MeoGoPhim-vX.Y.Z-windows.zip` và `…zip.sha256` (bắt buộc cho tự cập nhật). Thiếu file `.sha256`, hoặc mã không khớp, thì app không cài.
 
 Bản v2.3.0 trở về trước không tự cập nhật được.
 
