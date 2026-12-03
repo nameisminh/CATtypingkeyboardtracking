@@ -81,9 +81,65 @@ namespace MeoGoPhim
         // Phát tiếng nhả phím (nhỏ hơn, cao hơn), như phím thật bật lên
         public static void Release(int vk) { Sound(vk, true); }
 
+        // Đang họp (micro đang được dùng): im lặng hết
+        public static bool Muted;
+
+        // Tiếng mèo tự tổng hợp (không cần file): 0 "meo~", 1 "mrrp?" ngắn và cao, 2 tiếng rừ rừ
+        public static void Meow(int kind)
+        {
+            if (Muted) return;
+            try
+            {
+                var r = new Random();
+                if (kind == 2)
+                {
+                    // rừ rừ: tiếng ù trầm ~26 nhịp/giây, to nhỏ theo hơi thở
+                    int n = (int)(Rate * 1.3);
+                    var b = new float[n];
+                    float lp = 0;
+                    for (int i = 0; i < n; i++)
+                    {
+                        double t = i / (double)Rate;
+                        double pulse = Math.Pow(Math.Max(0, Math.Sin(Math.PI * 26 * t)), 6);
+                        double breath = 0.55 + 0.45 * Math.Sin(Math.PI * t / 1.3);
+                        lp += ((float)(r.NextDouble() * 2 - 1) - lp) * 0.05f;           // tiếng ồn đã lọc trầm
+                        b[i] = (float)((lp * 3 + Math.Sin(2 * Math.PI * 52 * t) * 0.4) * pulse * breath);
+                    }
+                    Mixer.Play(ToPcm(b, 0.55f), Gain * 0.9f);
+                    return;
+                }
+                double dur = kind == 1 ? 0.2 : 0.42 + r.NextDouble() * 0.12;
+                double f0a = kind == 1 ? 520 : 430 + r.Next(60), f0b = kind == 1 ? 820 : 690 + r.Next(80), f0c = kind == 1 ? 760 : 380 + r.Next(50);
+                int len = (int)(Rate * dur);
+                var buf = new float[len];
+                double ph = 0;
+                for (int i = 0; i < len; i++)
+                {
+                    double u = i / (double)len, t = i / (double)Rate;
+                    // cao độ: lên rồi xuống ("m-e-o"); mrrp thì chỉ lên
+                    double f0 = u < 0.35 ? f0a + (f0b - f0a) * Math.Sin(u / 0.35 * Math.PI / 2) : f0b + (f0c - f0b) * Math.Pow((u - 0.35) / 0.65, 1.2);
+                    f0 *= 1 + 0.012 * Math.Sin(2 * Math.PI * 6 * t);
+                    ph += 2 * Math.PI * f0 / Rate;
+                    // khẩu hình: "i" → "a" → "u" (hai formant trượt)
+                    double F1 = u < 0.4 ? 500 + 450 * u / 0.4 : 950 - 520 * (u - 0.4) / 0.6, F2 = 2000 - 1100 * u;
+                    double s = 0;
+                    for (int h = 1; h <= 14; h++)
+                    {
+                        double f = f0 * h;
+                        double a = 1.0 / h * (1 / (1 + Math.Pow((f - F1) / 160, 2)) + 0.6 / (1 + Math.Pow((f - F2) / 220, 2)));
+                        s += a * Math.Sin(ph * h);
+                    }
+                    double env = Math.Min(1, u / 0.08) * Math.Min(1, (1 - u) / 0.3);
+                    buf[i] = (float)(s * env);
+                }
+                Mixer.Play(ToPcm(buf, 0.5f), Gain * 0.8f);
+            }
+            catch { }
+        }
+
         static void Sound(int vk, bool up)
         {
-            if (Profile == "") return;
+            if (Profile == "" || Muted) return;
             try
             {
                 short[] pcm = up ? PackUpSound(vk) : PackSound(vk);
@@ -115,6 +171,7 @@ namespace MeoGoPhim
         // Tiếng "ting" khi đạt mốc combo; level càng cao càng nhiều nốt
         public static void Ding(int level)
         {
+            if (Muted) return;
             try
             {
                 float[] notes = { 1318.5f, 1568f, 1975.5f, 2637f };

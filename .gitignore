@@ -12,3 +12,6 @@ dist/
 *.user
 Thumbs.db
 Desktop.ini
+
+# Data folder the app creates next to the exe
+MeoGoPhim-data/

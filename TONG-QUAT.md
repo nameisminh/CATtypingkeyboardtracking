@@ -1,9 +1,21 @@
 # Mèo Gõ Phím (Typing Cat): Tổng quát dự án
 
 > Bản tóm tắt toàn bộ dự án để chuyển sang phiên làm việc, máy hoặc công cụ khác.
-> Cập nhật: 02/12/2026 · Phiên bản hiện tại: **v2.4.0**
+> Cập nhật: 03/12/2026 · Phiên bản hiện tại: **v3.1.0**
 >
 > Các mục 4, 5 (lịch sử và tính năng) mới ghi tới v1.5. Từ v2.0 xem thêm `docs/TONG-QUAN.md`, commit và các ghi chú Release trên GitHub.
+>
+> **v3.1.0:** 29 loại mèo (hoạ tiết mới `PatSpots`, `PatTortie`; cờ `BigEars`, `Wrinkles`), 38 mẫu bàn phím (`CapFade` phím chuyển màu, chất liệu 4 carbon / 5 cẩm thạch, `k_fade`), 8 kiểu chuột vẽ lại (`Desk.MouseShapeCount`, `MousePreview`), bảng chọn màu `ColorPopup` (pha màu theo giọt, hoàn tác, màu vừa dùng), biểu cảm tuỳ chỉnh (`CatForm.ExprIds`, `Ex(id, mặc định)`, `cfg.Faces` dạng `save:12;copy:-1`, `ExprOn`), khởi động với quyền Admin trên trang Tổng quan (`SetAdminStartup`, exe tự chạy `--task-on/--task-off` qua UAC), dữ liệu nằm cạnh exe trong `MeoGoPhim-data` (chép từ `%APPDATA%` lần đầu, `Settings.Backup` giữ bản dự phòng), xuất/nhập cài đặt (`Settings.Export/Import`, bỏ qua `PersonalKeys`), thẻ bật/tắt 2 cột từ trang Bàn phím trở xuống (`GridToggleRow`), bỏ tiếng rừ rừ.
+>
+> **v3.0.0:** trang Tổng quan + xem trước 3D (LivePreview chiếu phối cảnh theo lưới ô), chế độ gọn (`ShowHelp`), tuỳ chỉnh chữ combo/lời khen/màu/cỡ, câu nhắc nghỉ, hành động chuột trái (`LeftClick`), menu chuột phải chỉ còn Cài đặt/kích thước/âm lượng/tải lại; menu khay riêng (Cài đặt, hiện/ẩn, khoá, thoát). Cài đặt có 9 trang, `PageOverview = 0`.
+>
+> **v2.5.0** (code mới ở `src/Play.cs`):
+> - Cuộn len, cho mèo ăn (500 phím = 1 cá), tiếng meo, nhắc nghỉ mắt, WPM + kỷ lục mỗi ngày.
+> - Chế độ họp: đọc registry `CapabilityAccessManager\ConsentStore\microphone` (chỉ đọc) để biết micro đang dùng.
+> - 12 thành tựu cộng dồn (không điểm danh), 4 phụ kiện thưởng bị khoá tới khi đạt; thẻ tổng kết tuần PNG.
+> - Cài đặt chia lại 8 trang + thanh "trên trang này"; màn hình chào mừng làm lại (cột trái 300px, kiểu có sẵn).
+>
+> **v2.4.1:** thò chân lên chuột, nhấc/đung đưa/thả mèo, vuốt cho mèo thư giãn, sửa lỗi hình khi đổi kiểu chuột.
 >
 > **v2.4.0:**
 > - Tự cập nhật (kiểm tra SHA-256, hiện ghi chú thay đổi).

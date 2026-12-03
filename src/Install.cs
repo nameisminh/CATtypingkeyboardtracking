@@ -62,6 +62,9 @@ namespace MeoGoPhim
                         try { File.Delete(Exe); } catch { File.Move(Exe, old); } // còn bị khoá thì dời sang bên
                     }
                     File.Copy(self, Exe, true);
+                    // mang thiết lập + thống kê của bản portable theo vào chỗ cài
+                    string data = Path.Combine(Dir, Settings.DataFolder);
+                    if (!File.Exists(Path.Combine(data, "settings.txt")) && File.Exists(Settings.FilePath)) Settings.CopyTree(Settings.Dir, data);
                 }
                 MakeShortcut(Shortcut, Exe);
                 try { if (File.Exists(ShortcutOther)) File.Delete(ShortcutOther); } catch { }
@@ -94,7 +97,12 @@ namespace MeoGoPhim
             try { if (File.Exists(Shortcut)) File.Delete(Shortcut); } catch { }
             try { if (File.Exists(ShortcutOther)) File.Delete(ShortcutOther); } catch { }
             try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false); } catch { }
-            if (wipe) try { if (Directory.Exists(Settings.Dir)) Directory.Delete(Settings.Dir, true); } catch { }
+            if (wipe)
+            {
+                try { if (Directory.Exists(Settings.Dir)) Directory.Delete(Settings.Dir, true); } catch { }
+                try { if (Directory.Exists(Settings.OldDir)) Directory.Delete(Settings.OldDir, true); } catch { }
+            }
+            else Settings.Backup(true); // thư mục cài (có cả dữ liệu) sắp bị xoá: giữ một bản trong %APPDATA% cho lần cài lại
             MessageBox.Show(L.T("Đã gỡ Mèo Gõ Phím. Tạm biệt nhé!", "Typing Cat has been removed. Bye!"), title, MessageBoxButtons.OK, MessageBoxIcon.Information);
             // exe đang chạy không tự xoá được: nhờ cmd xoá thư mục sau khi tiến trình này thoát
             if (Directory.Exists(Dir) && IsInstalled)

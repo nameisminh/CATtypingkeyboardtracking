@@ -21,7 +21,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("Meo Go Phim")]
 [assembly: System.Reflection.AssemblyCompany("nameisminh")]
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 nameisminh · github.com/nameisminh/typingkeyboardtracking")]
-[assembly: System.Reflection.AssemblyVersion("2.4.1.0")]
+[assembly: System.Reflection.AssemblyVersion("3.1.0.0")]
 
 namespace MeoGoPhim
 {
@@ -63,6 +63,13 @@ namespace MeoGoPhim
                 if (args.Length >= 4) int.TryParse(args[3], out pg);
                 if (args.Length >= 5) int.TryParse(args[4], out scroll);
                 CatForm.ExportSettingsShot(args[1], args.Length >= 3 ? args[2] : null, pg, scroll, args.Length >= 6 && args[5] == "light");
+                return;
+            }
+            // --task-on / --task-off: được gọi kèm quyền Admin để bật / tắt khởi động với quyền Admin
+            if (args.Length >= 1 && (args[0] == "--task-on" || args[0] == "--task-off"))
+            {
+                bool ok = args[0] == "--task-on" ? Elevation.CreateTask() : Elevation.DeleteTask();
+                Environment.Exit(ok ? 0 : 1);
                 return;
             }
             if (args.Length >= 1 && (args[0] == "--install" || args[0] == "--uninstall"))
@@ -155,6 +162,19 @@ namespace MeoGoPhim
         }
 
         public static bool TaskExists() { return Schtasks("/Query /TN " + TaskName) == 0; }
+
+        // Chạy chính exe với quyền Admin (hiện hộp UAC) để tạo / xoá tác vụ khởi động, chờ xong
+        public static bool RunElevatedTask(bool create)
+        {
+            try
+            {
+                var psi = new ProcessStartInfo(Application.ExecutablePath, create ? "--task-on" : "--task-off") { UseShellExecute = true, Verb = "runas" };
+                using (var pr = Process.Start(psi)) { if (pr != null) pr.WaitForExit(20000); }
+            }
+            catch (Win32Exception) { return false; } // bấm No ở hộp UAC
+            catch { }
+            return TaskExists() == create;
+        }
         public static bool DeleteTask() { return Schtasks("/Delete /TN " + TaskName + " /F") == 0; }
 
         // Tác vụ Task Scheduler chạy quyền cao lúc đăng nhập, không hiện hộp UAC
@@ -386,7 +406,7 @@ namespace MeoGoPhim
         public string AccHeadCol = "", AccNeckCol = "", AccFaceCol = "", AccFx = ""; // màu riêng (hex, "" = màu gốc) + hiệu ứng phụ kiện
         // Màu tùy chỉnh của bàn phím + chuột
         public string KBody = "2B2D42", KCap = "EDF2F4", KAccent = "EF233C", KPress = "FFD166", KMouse = "EDF2F4";
-        public int KGlow, KTexture, KMouseShape;
+        public int KGlow, KTexture, KMouseShape; public bool KFade;
         // Hiệu ứng khi gõ: kiểu (sao, tim, bong, phao, tuyet, nhac), màu ("" = nhiều màu), số lượng / cỡ (0–2)
         public string TypeFx = "sao", TypeFxCol = ""; public int TypeFxAmt = 1, TypeFxSize = 1;
         // Hiệu ứng đèn bàn phím ("" không, luu, gon, nay, song, tho, mua) + góc nghiêng (độ, âm = xoay trái)
@@ -400,6 +420,18 @@ namespace MeoGoPhim
         public bool BatterySaver = true, Seasonal = true;   // tiết kiệm pin, đồ theo dịp lễ
         public string SeasonGreet = "";                     // ngày đã chúc mừng dịp lễ
         public string MouseStyle = "paw";                   // mèo làm gì khi bạn dùng chuột: paw / tail / off
+        // v2.5: tiếng meo, nhắc nghỉ mắt, tốc độ gõ, chế độ họp
+        public bool Meow = true, BreakOn = true, WpmOn = true, MeetOn = true; public int BreakMin = 50;
+        // Bộ đếm cho thành tựu (chỉ cộng dồn, không có điểm danh / chuỗi ngày)
+        public int TreatsUsed, Fed, Pets, Lifts, Relaxes, Swats, BestCombo, GoalHits, Breaks, WpmBest;
+        // Tuỳ chỉnh chữ: định dạng combo ({n} = số phím), lời khen từng mốc (cách nhau bằng |, để trống = mặc định), màu, cỡ; lời nhắc nghỉ
+        public string ComboFmt = "", ComboMsgs = "", ComboCol = "", BreakMsg = "";
+        public int ComboScale = 100; public bool ComboMsgOn = true;
+        public string LeftClick = "pet";                   // bấm chuột trái vào mèo: pet, settings, feed, yarn, sound, stats, none
+        public bool ShowHelp = false;                      // Cài đặt: hiện đủ dòng giải thích (mặc định gọn, giải thích nằm trong ⓘ)
+        public string Ach = "", WpmHist = "";              // thành tựu đã mở (id,id,…); tốc độ tốt nhất từng ngày (yyyy-MM-dd:wpm;…)
+        public bool ExprOn = true; public string Faces = "";  // biểu cảm theo sự kiện: bật/tắt, mặt riêng ("save:12;copy:-1;…", -1 = không đổi mặt)
+        public bool Frozen;                                // đang nhập cài đặt từ file: không ghi đè file nữa
 
         static string Hex(string v, string def)
         {
@@ -410,8 +442,106 @@ namespace MeoGoPhim
         }
         static int Int(string v, int lo, int hi, int def) { int x; return int.TryParse(v, out x) && x >= lo && x <= hi ? x : def; }
 
-        internal static string Dir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MeoGoPhim"); } }
-        static string FilePath { get { return Path.Combine(Dir, "settings.txt"); } }
+        // Dữ liệu (thiết lập + thống kê) nằm cạnh file exe, trong thư mục "MeoGoPhim-data".
+        // Thư mục exe không ghi được (vd Program Files) thì dùng %APPDATA%\MeoGoPhim như bản cũ.
+        public const string DataFolder = "MeoGoPhim-data";
+        internal static string OldDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MeoGoPhim"); } }
+        static string dir;
+        internal static string Dir { get { if (dir == null) dir = PickDir(); return dir; } }
+        internal static string FilePath { get { return Path.Combine(Dir, "settings.txt"); } }
+        public static bool Portable { get { return !string.Equals(Dir, OldDir, StringComparison.OrdinalIgnoreCase); } }
+
+        static string PickDir()
+        {
+            try
+            {
+                string d = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), DataFolder);
+                Directory.CreateDirectory(d);
+                string probe = Path.Combine(d, ".probe");
+                File.WriteAllText(probe, "1"); File.Delete(probe);
+                // lần đầu chạy bản mới: chép dữ liệu cũ từ %APPDATA% sang (giữ nguyên bản cũ làm dự phòng)
+                if (!File.Exists(Path.Combine(d, "settings.txt")) && File.Exists(Path.Combine(OldDir, "settings.txt"))) CopyTree(OldDir, d);
+                return d;
+            }
+            catch { return OldDir; }
+        }
+
+        public static void CopyTree(string from, string to)
+        {
+            try
+            {
+                Directory.CreateDirectory(to);
+                foreach (var f in Directory.GetFiles(from))
+                {
+                    string t = Path.Combine(to, Path.GetFileName(f));
+                    if (!File.Exists(t)) File.Copy(f, t);
+                }
+                foreach (var sub in Directory.GetDirectories(from))
+                    if (!string.Equals(Path.GetFileName(sub), "sounds", StringComparison.OrdinalIgnoreCase))
+                        CopyTree(sub, Path.Combine(to, Path.GetFileName(sub)));
+            }
+            catch { }
+        }
+
+        // Bản sao dự phòng trong %APPDATA% (khi giải nén đè hay gỡ app mất thư mục cạnh exe, lần sau vẫn lấy lại được)
+        static DateTime lastBackup = DateTime.MinValue;
+        public static void Backup(bool force = false)
+        {
+            if (!Portable || (!force && (DateTime.Now - lastBackup).TotalMinutes < 10)) return;
+            lastBackup = DateTime.Now;
+            try
+            {
+                Directory.CreateDirectory(OldDir);
+                foreach (var n in new[] { "settings.txt", "history.txt" })
+                {
+                    string a = Path.Combine(Dir, n);
+                    if (File.Exists(a)) File.Copy(a, Path.Combine(OldDir, n), true);
+                }
+            }
+            catch { }
+        }
+
+        // Thứ không mang theo khi nhập cài đặt từ file: số liệu, thành tựu, vị trí trên màn hình của máy này
+        static readonly string[] PersonalKeys = { "x", "y", "today", "date", "admin", "screen", "relx", "rely", "welcomed", "goaldone", "seasongreet",
+            "treatsused", "fed", "pets", "lifts", "relaxes", "swats", "bestcombo", "goalhits", "breaks", "wpmbest", "ach", "wpmhist" };
+
+        // Xuất: chép file thiết lập (đã lưu mới nhất) ra chỗ người dùng chọn
+        public void Export(string path)
+        {
+            Save();
+            var lines = new List<string> { "# Mèo Gõ Phím · settings v" + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString(3) };
+            foreach (var line in File.ReadAllLines(FilePath))
+            {
+                int i = line.IndexOf('='); if (i <= 0) continue;
+                if (Array.IndexOf(PersonalKeys, line.Substring(0, i)) < 0) lines.Add(line);
+            }
+            File.WriteAllLines(path, lines.ToArray(), new UTF8Encoding(false));
+        }
+
+        // Nhập: trộn các mục trong file vào thiết lập hiện tại (giữ số liệu, thành tựu, vị trí). Trả về số mục đã nhập, -1 nếu file không hợp lệ.
+        public int Import(string path)
+        {
+            var known = new HashSet<string>();
+            Save();
+            var cur = new List<string>(File.ReadAllLines(FilePath));
+            foreach (var line in cur) { int i = line.IndexOf('='); if (i > 0) known.Add(line.Substring(0, i)); }
+            var pick = new Dictionary<string, string>();
+            foreach (var line in File.ReadAllLines(path))
+            {
+                int i = line.IndexOf('='); if (i <= 0 || line.StartsWith("#")) continue;
+                string k = line.Substring(0, i).Trim();
+                if (known.Contains(k) && Array.IndexOf(PersonalKeys, k) < 0) pick[k] = line.Substring(i + 1).Trim();
+            }
+            if (pick.Count < 3) return -1;
+            for (int j = 0; j < cur.Count; j++)
+            {
+                int i = cur[j].IndexOf('='); if (i <= 0) continue;
+                string v; if (pick.TryGetValue(cur[j].Substring(0, i), out v)) cur[j] = cur[j].Substring(0, i + 1) + v;
+            }
+            Frozen = true; // từ giờ tới lúc mở lại, không lưu đè thiết lập vừa nhập
+            File.WriteAllLines(FilePath, cur.ToArray());
+            return pick.Count;
+        }
 
         public static Settings Load()
         {
@@ -473,8 +603,11 @@ namespace MeoGoPhim
                         case "k_press": s.KPress = Hex(v, s.KPress); break;
                         case "k_mouse": s.KMouse = Hex(v, s.KMouse); break;
                         case "k_glow": s.KGlow = Int(v, 0, 2, 0); break;
-                        case "k_texture": s.KTexture = Int(v, 0, 3, 0); break;
-                        case "k_mouseshape": s.KMouseShape = Int(v, 0, 4, 0); break;
+                        case "k_texture": s.KTexture = Int(v, 0, 5, 0); break;
+                        case "k_fade": s.KFade = v == "1"; break;
+                        case "expron": s.ExprOn = v != "0"; break;
+                        case "faces": s.Faces = v; break;
+                        case "k_mouseshape": s.KMouseShape = Int(v, 0, Desk.MouseShapeCount - 1, 0); break;
                         case "fx_type": s.TypeFx = v; break;
                         case "fx_typecol": s.TypeFxCol = v.Length == 0 ? "" : Hex(v, ""); break;
                         case "fx_typeamt": s.TypeFxAmt = Int(v, 0, 2, 1); break;
@@ -482,7 +615,7 @@ namespace MeoGoPhim
                         case "kb_fx": s.KbFx = v; break;
                         case "kb_fxcol": s.KbFxCol = v == "rainbow" ? v : (v.Length == 0 ? "" : Hex(v, "")); break;
                         case "kb_tilt": s.KbTilt = Int(v, -30, 30, 0); break;
-                        case "m_shape": s.MShape = Int(v, -1, 4, -1); break;
+                        case "m_shape": s.MShape = Int(v, -1, Desk.MouseShapeCount - 1, -1); break;
                         case "m_light": s.MLight = Int(v, 0, 2, 0); break;
                         case "m_col": s.MCol = v.Length == 0 ? "" : Hex(v, ""); break;
                         case "m_wire": s.MWire = v != "0"; break;
@@ -499,6 +632,31 @@ namespace MeoGoPhim
                         case "seasongreet": s.SeasonGreet = v; break;
                         case "mousestyle": s.MouseStyle = Array.IndexOf(CatForm.MouseStyleIds, v) >= 0 ? v : "paw"; break;
                         case "combo_pos": s.ComboPos = Array.IndexOf(CatForm.ComboPosIds, v) >= 0 ? v : "kb"; break;
+                        case "meow": s.Meow = v != "0"; break;
+                        case "breakon": s.BreakOn = v != "0"; break;
+                        case "breakmin": s.BreakMin = Int(v, 10, 180, 50); break;
+                        case "wpmon": s.WpmOn = v != "0"; break;
+                        case "meeton": s.MeetOn = v != "0"; break;
+                        case "treatsused": s.TreatsUsed = Int(v, 0, int.MaxValue, 0); break;
+                        case "fed": s.Fed = Int(v, 0, int.MaxValue, 0); break;
+                        case "pets": s.Pets = Int(v, 0, int.MaxValue, 0); break;
+                        case "lifts": s.Lifts = Int(v, 0, int.MaxValue, 0); break;
+                        case "relaxes": s.Relaxes = Int(v, 0, int.MaxValue, 0); break;
+                        case "swats": s.Swats = Int(v, 0, int.MaxValue, 0); break;
+                        case "bestcombo": s.BestCombo = Int(v, 0, int.MaxValue, 0); break;
+                        case "goalhits": s.GoalHits = Int(v, 0, int.MaxValue, 0); break;
+                        case "breaks": s.Breaks = Int(v, 0, int.MaxValue, 0); break;
+                        case "wpmbest": s.WpmBest = Int(v, 0, 400, 0); break;
+                        case "ach": s.Ach = v; break;
+                        case "wpmhist": s.WpmHist = v; break;
+                        case "combofmt": s.ComboFmt = v; break;
+                        case "combomsgs": s.ComboMsgs = v; break;
+                        case "combocol": s.ComboCol = v.Length == 6 ? v : ""; break;
+                        case "breakmsg": s.BreakMsg = v; break;
+                        case "comboscale": { int n; if (int.TryParse(v, out n)) s.ComboScale = Math.Max(60, Math.Min(200, n)); } break;
+                        case "combomsgon": s.ComboMsgOn = v != "0"; break;
+                        case "leftclick": s.LeftClick = v; break;
+                        case "showhelp": s.ShowHelp = v == "1"; break;
                     }
                 }
                 if (!(s.Scale >= MinScale && s.Scale <= MaxScale)) s.Scale = 1f;
@@ -512,6 +670,7 @@ namespace MeoGoPhim
 
         public void Save()
         {
+            if (Frozen) return;
             try
             {
                 Directory.CreateDirectory(Dir);
@@ -531,14 +690,20 @@ namespace MeoGoPhim
                     "fx_type=" + TypeFx, "fx_typecol=" + TypeFxCol, "fx_typeamt=" + TypeFxAmt, "fx_typesize=" + TypeFxSize,
                     "kb_fx=" + KbFx, "kb_fxcol=" + KbFxCol, "kb_tilt=" + KbTilt, "m_shape=" + MShape, "m_light=" + MLight, "m_col=" + MCol, "m_wire=" + (MWire ? "1" : "0"),
                     "keysnd=" + KeySnd, "keypack=" + KeyPack, "combo=" + (Combo ? "1" : "0"), "combosnd=" + (ComboSnd ? "1" : "0"), "combo_pos=" + ComboPos, "welcomed=" + (Welcomed ? "1" : "0"), "updcheck=" + (UpdCheck ? "1" : "0"),
-                    "goal=" + Goal, "goaldone=" + GoalDone, "battery=" + (BatterySaver ? "1" : "0"), "seasonal=" + (Seasonal ? "1" : "0"), "seasongreet=" + SeasonGreet, "mousestyle=" + MouseStyle });
+                    "goal=" + Goal, "goaldone=" + GoalDone, "battery=" + (BatterySaver ? "1" : "0"), "seasonal=" + (Seasonal ? "1" : "0"), "seasongreet=" + SeasonGreet, "mousestyle=" + MouseStyle,
+                    "meow=" + (Meow ? "1" : "0"), "breakon=" + (BreakOn ? "1" : "0"), "breakmin=" + BreakMin, "wpmon=" + (WpmOn ? "1" : "0"), "meeton=" + (MeetOn ? "1" : "0"),
+                    "treatsused=" + TreatsUsed, "fed=" + Fed, "pets=" + Pets, "lifts=" + Lifts, "relaxes=" + Relaxes, "swats=" + Swats,
+                    "bestcombo=" + BestCombo, "goalhits=" + GoalHits, "breaks=" + Breaks, "wpmbest=" + WpmBest, "ach=" + Ach, "wpmhist=" + WpmHist,
+                    "combofmt=" + ComboFmt, "combomsgs=" + ComboMsgs, "combocol=" + ComboCol, "breakmsg=" + BreakMsg, "comboscale=" + ComboScale,
+                    "combomsgon=" + (ComboMsgOn ? "1" : "0"), "leftclick=" + LeftClick, "showhelp=" + (ShowHelp ? "1" : "0"),
+                    "k_fade=" + (KFade ? "1" : "0"), "expron=" + (ExprOn ? "1" : "0"), "faces=" + Faces });
             }
             catch { }
         }
     }
 
     // ================= Lịch sử số phím từng ngày =================
-    // %APPDATA%\MeoGoPhim\history.txt, mỗi dòng "yyyy-MM-dd=số phím". Chỉ lưu con số, không lưu phím nào.
+    // MeoGoPhim-data\history.txt (cạnh exe), mỗi dòng "yyyy-MM-dd=số phím". Chỉ lưu con số, không lưu phím nào.
     static class History
     {
         static string FilePath { get { return Path.Combine(Settings.Dir, "history.txt"); } }
@@ -579,7 +744,7 @@ namespace MeoGoPhim
     }
 
     // ================= Cửa sổ mèo =================
-    class CatForm : Form
+    partial class CatForm : Form
     {
         const float W = 300f, H = 320f;
         float KX { get { return layout.KX; } }
@@ -651,7 +816,7 @@ namespace MeoGoPhim
         int mood, forceFace = -1; float moodT;
         float hoverT, loveHeartT, shake, lineKeys;
         readonly Queue<double> keyTimes = new Queue<double>(), backTimes = new Queue<double>();
-        void SetMood(int face, float sec) { mood = face; moodT = sec; pawMood = false; }
+        void SetMood(int face, float sec) { if (face < 0) return; mood = face; moodT = sec; pawMood = false; }
 
         // ---------- Biểu cảm khi mèo đang khều chuột (kiểu "Thò chân") ----------
         // Chỉ đè lên biểu cảm do chính chuột gây ra; phản ứng với phím, vuốt đầu… vẫn được ưu tiên.
@@ -660,7 +825,7 @@ namespace MeoGoPhim
         static readonly int[] PawClickFaces = { MiniCat.FaceHappy, MiniCat.FaceWink, MiniCat.FaceExcited, MiniCat.FaceSmug };
         void PawMood(int face, float sec)
         {
-            if (angryT > 0 || happyT > 0 || (moodT > 0 && !pawMood)) return;
+            if (face < 0 || angryT > 0 || happyT > 0 || (moodT > 0 && !pawMood)) return;
             mood = face; moodT = sec; pawMood = true;
         }
         // kind: 0 chuột trái, 1 chuột phải, 2 nút giữa, 3 cuộn
@@ -670,16 +835,16 @@ namespace MeoGoPhim
             switch (kind)
             {
                 case 0:
-                    if (t - lastPawLeft < 0.35) PawMood(MiniCat.FaceLaugh, 1.1f);                    // bấm đúp: cười tít
-                    else PawMood(PawClickFaces[rng.Next(PawClickFaces.Length)], 0.6f);              // bấm: vui, nháy mắt, phấn khích, đắc ý
+                    if (t - lastPawLeft < 0.35) PawMood(Ex("dblclick", MiniCat.FaceLaugh), 1.1f);                    // bấm đúp: cười tít
+                    else PawMood(Ex("lclick", PawClickFaces[rng.Next(PawClickFaces.Length)]), 0.6f);              // bấm: vui, nháy mắt, phấn khích, đắc ý
                     lastPawLeft = t;
                     break;
-                case 1: PawMood(MiniCat.FaceSurprised, 0.75f); break;                              // chuột phải: ngạc nhiên vì có menu bật ra
-                case 2: PawMood(MiniCat.FaceCool, 0.9f); break;                                    // nút giữa: ngầu
+                case 1: PawMood(Ex("rclick", MiniCat.FaceSurprised), 0.75f); break;                              // chuột phải: ngạc nhiên vì có menu bật ra
+                case 2: PawMood(Ex("mclick", MiniCat.FaceCool), 0.9f); break;                                    // nút giữa: ngầu
                 case 3:
                     wheelBurst = t - lastWheel < 0.25 ? wheelBurst + 1 : 1; lastWheel = t;
-                    if (wheelBurst >= 14) { PawMood(MiniCat.FaceDizzy, 1.4f); wheelBurst = 0; }    // cuộn liên tục: chóng mặt
-                    else PawMood(MiniCat.FaceCurious, 0.5f);                                       // cuộn: tò mò xem trang chạy
+                    if (wheelBurst >= 14) { PawMood(Ex("scrollfast", MiniCat.FaceDizzy), 1.4f); wheelBurst = 0; }    // cuộn liên tục: chóng mặt
+                    else PawMood(Ex("scroll", MiniCat.FaceCurious), 0.5f);                                       // cuộn: tò mò xem trang chạy
                     break;
             }
         }
@@ -699,7 +864,8 @@ namespace MeoGoPhim
         Native.HookProc kbProc, msProc; // giữ tham chiếu để GC không thu hồi
 
         NotifyIcon tray;
-        ContextMenuStrip menu;
+        ContextMenuStrip menu, trayMenu;
+        ToolStripMenuItem miSettingsTray;
         ToolStripMenuItem miCombo; ToolStripMenuItem miLabels, miTop, miStartup, miShow, miAdmin;
         ToolStripMenuItem miLang, miLangVi, miLangEn, miExit, miReload, miSettings, miStats, miChar, miLock, miSound, miAutoLock, miMore;
         ToolStripMenuItem miUpdate; ToolStripSeparator miUpdateSep;
@@ -737,6 +903,7 @@ namespace MeoGoPhim
             msProc = MouseHook;
             timer.Interval = 16;
             timer.Tick += OnTick;
+            PlayInit();
         }
 
         // ---------- Đếm phím theo ngày ----------
@@ -758,7 +925,7 @@ namespace MeoGoPhim
             history[cfg.Date] = Math.Max(old, cfg.Today);
         }
 
-        void SaveAll() { Record(); History.Save(history); cfg.Save(); countDirty = false; }
+        void SaveAll() { Record(); History.Save(history); cfg.Save(); countDirty = false; Settings.Backup(); }
 
         // Số phím mỗi ngày (gồm cả hôm nay), khoá "yyyy-MM-dd"
         public Dictionary<string, int> DailyCounts()
@@ -854,6 +1021,7 @@ namespace MeoGoPhim
         public CatAcc CurrentAcc { get { return catAcc; } }
         public void SetAccessory(int slot, string id)
         {
+            if (CatAcc.IsLocked(id)) return; // phần thưởng chưa mở khoá
             if (slot == 0) cfg.AccHead = id; else if (slot == 1) cfg.AccNeck = id; else cfg.AccFace = id;
             LookChanged();
             if (id != "") SpawnHeart();
@@ -1231,6 +1399,7 @@ namespace MeoGoPhim
                 case "k_glow": cfg.KGlow = v; cfg.KbStyleId = "custom"; break;
                 case "k_texture": cfg.KTexture = v; cfg.KbStyleId = "custom"; break;
                 case "k_mouseshape": cfg.KMouseShape = v; cfg.KbStyleId = "custom"; break;
+                case "k_fade": cfg.KFade = v != 0; cfg.KbStyleId = "custom"; break;
                 default: return;
             }
             LookChanged();
@@ -1275,11 +1444,12 @@ namespace MeoGoPhim
                 cfg.AccHeadCol = R(2) == 0 ? "" : pastel();
                 cfg.AccNeckCol = R(2) == 0 ? "" : pastel();
                 cfg.AccFaceCol = R(3) == 0 ? pastel() : "";
+                if (CatAcc.IsLocked(cfg.AccHead)) cfg.AccHead = ""; if (CatAcc.IsLocked(cfg.AccNeck)) cfg.AccNeck = ""; if (CatAcc.IsLocked(cfg.AccFace)) cfg.AccFace = ""; // món chưa mở khoá thì thôi
             }
             if ((what & 4) != 0)
             {
                 cfg.KbStyleId = KbStyle.All[R(KbStyle.All.Length)].Id;
-                cfg.MShape = R(6) - 1; cfg.MLight = R(3); cfg.MWire = R(2) == 0; cfg.MCol = R(3) == 0 ? pastel() : "";
+                cfg.MShape = R(Desk.MouseShapeCount + 1) - 1; cfg.MLight = R(3); cfg.MWire = R(2) == 0; cfg.MCol = R(3) == 0 ? pastel() : "";
             }
             if ((what & 8) != 0)
             {
@@ -1328,7 +1498,40 @@ namespace MeoGoPhim
         public float DpiScale { get { return dpi; } }
         public bool Elevated { get { return elevated; } }
         public bool AdminOn { get { return elevated && cfg.Admin; } }
-        public bool StartupOn { get { return GetStartup(); } }
+        public bool StartupOn { get { return HasRunKey() || AdminStartupOn; } }
+
+        // Có tác vụ Task Scheduler mở app quyền Admin lúc đăng nhập không (hỏi schtasks tốn ~0,1 giây nên nhớ tạm 30 giây)
+        bool taskOn; DateTime taskAt = DateTime.MinValue;
+        public bool AdminStartupOn
+        {
+            get
+            {
+                if ((DateTime.Now - taskAt).TotalSeconds > 30) { taskOn = Elevation.TaskExists(); taskAt = DateTime.Now; }
+                return taskOn;
+            }
+        }
+
+        // Khởi động cùng Windows với quyền Admin: tạo tác vụ chạy quyền cao nhất lúc đăng nhập (không hỏi UAC mỗi lần mở máy).
+        // Tạo tác vụ cần quyền Admin: app chưa có thì hỏi UAC một lần.
+        public void SetAdminStartup(bool on)
+        {
+            bool ok;
+            if (on)
+            {
+                ok = elevated ? Elevation.CreateTask() : Elevation.RunElevatedTask(true);
+                if (ok) SetRunKey(false); // tác vụ đã lo việc khởi động
+            }
+            else
+            {
+                ok = Elevation.DeleteTask() || !Elevation.TaskExists() || Elevation.RunElevatedTask(false);
+                if (ok) SetRunKey(true);  // vẫn khởi động cùng Windows, chỉ là quyền thường
+            }
+            taskAt = DateTime.MinValue;
+            if (!ok)
+                tray.ShowBalloonTip(5000, L.T("Chưa đổi được", "Could not change it"),
+                    L.T("Cần bấm Yes ở hộp hỏi quyền Admin của Windows.", "Windows needs you to click Yes in the Admin prompt."), ToolTipIcon.Warning);
+            NotifySettings();
+        }
 
         public void SetLabels(bool on) { cfg.Labels = on; cfg.Save(); NotifySettings(); }
         public void SetLabelSeconds(float s) { cfg.LabelSec = (float)Math.Round(Gfx.Clamp(s, 0.3f, 10f), 1); cfg.Save(); NotifySettings(); }
@@ -1466,12 +1669,12 @@ namespace MeoGoPhim
         ToolStripControlHost MenuSliderRow(Slider s, string glyph, int icon)
         {
             var bg = MenuPalette.Bg;
-            var panel = new Panel { BackColor = bg, Size = new Size(UI.D(270), UI.D(54)), Margin = Padding.Empty };
-            var pic = new PictureBox { Image = MenuIcon(glyph, icon), Size = new Size(icon, icon), Location = new Point(UI.D(8), UI.D(6)), BackColor = bg, Tag = glyph };
-            var lbl = new Label { AutoSize = true, ForeColor = MenuPalette.Text, BackColor = bg, Font = menu.Font, Location = new Point(UI.D(8) + icon + UI.D(10), UI.D(6)) };
+            var panel = new Panel { BackColor = bg, Size = new Size(UI.D(200), UI.D(46)), Margin = Padding.Empty };
+            var pic = new PictureBox { Image = MenuIcon(glyph, icon), Size = new Size(icon, icon), Location = new Point(UI.D(8), UI.D(4)), BackColor = bg, Tag = glyph };
+            var lbl = new Label { AutoSize = true, ForeColor = MenuPalette.Text, BackColor = bg, Font = menu.Font, Location = new Point(UI.D(8) + icon + UI.D(10), UI.D(4)) };
             s.BackColor = bg;
             s.TextColor = MenuPalette.Text;
-            s.Bounds = new Rectangle(UI.D(8) + icon + UI.D(4), UI.D(26), UI.D(250) - icon, UI.D(26));
+            s.Bounds = new Rectangle(UI.D(8) + icon + UI.D(4), UI.D(22), UI.D(184) - icon, UI.D(22));
             panel.Controls.Add(pic); panel.Controls.Add(lbl); panel.Controls.Add(s);
             if (s == sizeSlider) sizeLabel = lbl; else volLabel = lbl;
             return new ToolStripControlHost(panel) { AutoSize = false, Size = panel.Size, Margin = new Padding(0, 2, 0, 2), BackColor = bg };
@@ -1488,6 +1691,7 @@ namespace MeoGoPhim
             int icon = menu.ImageScalingSize.Width;
             foreach (var kv in menuGlyphs) { var old = kv.Key.Image; kv.Key.Image = MenuIcon(kv.Value, icon); if (old != null) old.Dispose(); }
             menu.BackColor = MenuPalette.Bg;
+            if (trayMenu != null) { trayMenu.BackColor = MenuPalette.Bg; trayMenu.Invalidate(); }
             foreach (var host in new[] { sizeHost, volHost })
             {
                 host.BackColor = MenuPalette.Bg;
@@ -1594,11 +1798,22 @@ namespace MeoGoPhim
             sizeHost = MenuSliderRow(sizeSlider, "", icon);
             volHost = MenuSliderRow(volSlider, "", icon);
 
+            BuildPlayMenu(renderer, icon);
             // Menu chính: chỉ những thứ hay dùng. Phần còn lại nằm trong "Thêm" và cửa sổ Cài đặt.
-            miMore.DropDownItems.AddRange(new ToolStripItem[] { miStats, miChar, miTheme, miLang, new ToolStripSeparator(),
-                miLabels, miTop, miStartup, miAdmin, new ToolStripSeparator(), miReload });
-            menu.Items.AddRange(new ToolStripItem[] { miUpdate, miUpdateSep, miCount, miSettings, new ToolStripSeparator(), sizeHost, volHost, new ToolStripSeparator(),
-                miShow, miLock, miAutoLock, miSound, miCombo, new ToolStripSeparator(), miMore, miExit });
+            // Menu chuột phải trên mèo: thật gọn, chỉ kích thước, âm lượng, tải lại (và lối vào Cài đặt). Mọi thứ khác nằm trong Cài đặt.
+            menu.Items.AddRange(new ToolStripItem[] { miUpdate, miUpdateSep, miSettings, new ToolStripSeparator(), sizeHost, volHost, new ToolStripSeparator(), miReload });
+            // Menu ở biểu tượng khay: mở Cài đặt, hiện/ẩn, mở khoá (mèo đang khoá thì không chuột phải được) và thoát
+            miSettingsTray = new ToolStripMenuItem("", null, delegate { OpenSettings(0); }) { Font = miSettings.Font };
+            trayMenu = new ContextMenuStrip { Renderer = renderer, Font = menu.Font, ImageScalingSize = menu.ImageScalingSize, BackColor = MenuPalette.Bg };
+            trayMenu.Items.AddRange(new ToolStripItem[] { miSettingsTray, new ToolStripSeparator(), miShow, miLock, new ToolStripSeparator(), miExit });
+            menuGlyphs.Add(miSettingsTray, menuGlyphs[miSettings]);
+            miSettingsTray.Image = MenuIcon(menuGlyphs[miSettings], icon);
+            trayMenu.Opened += delegate { RoundCorners(trayMenu.Handle); };
+            trayMenu.Opening += delegate
+            {
+                miLock.Checked = cfg.ClickThrough;
+                miShow.Text = Visible ? L.T("Ẩn mèo", "Hide cat") : L.T("Hiện mèo", "Show cat");
+            };
             menu.BackColor = MenuPalette.Bg;
             menu.Opened += delegate { RoundCorners(menu.Handle); };
             miLang.DropDown.Opened += delegate { RoundCorners(miLang.DropDown.Handle); };
@@ -1626,12 +1841,13 @@ namespace MeoGoPhim
                 miShow.Text = Visible ? L.T("Ẩn mèo", "Hide cat") : L.T("Hiện mèo", "Show cat");
                 miLangVi.Checked = !L.En;
                 miLangEn.Checked = L.En;
+                UpdatePlayMenu();
             };
 
             tray = new NotifyIcon();
             tray.Icon = MakeTrayIcon();
             UpdateTrayText();
-            tray.ContextMenuStrip = menu;
+            tray.ContextMenuStrip = trayMenu;
             tray.Visible = true;
             tray.MouseDoubleClick += delegate { OpenSettings(0); };
             tray.BalloonTipClicked += delegate { if (updBalloon) { updBalloon = false; AskInstall(); } };
@@ -1665,7 +1881,9 @@ namespace MeoGoPhim
             miExit.Text = L.T("Thoát", "Exit");
             miReload.Text = L.T("Tải lại (nạp bản mới)", "Reload (load new build)");
             miSettings.Text = L.T("Cài đặt…", "Settings…");
+            if (miSettingsTray != null) miSettingsTray.Text = miSettings.Text;
             miStats.Text = L.T("Thống kê số phím…", "Typing statistics…");
+            PlayTexts();
             if (update != null) miUpdate.Text = L.T("Có bản mới v" + update.Ver + " · bấm để cập nhật", "New version v" + update.Ver + " · click to update");
         }
 
@@ -1699,11 +1917,20 @@ namespace MeoGoPhim
 
         // Mở lại chính file exe (nạp bản vừa build) rồi thoát bản đang chạy.
         // Đang chạy quyền Admin thì bản mới cũng thừa hưởng quyền Admin, không hỏi UAC lại.
+        // Nhập cài đặt từ file đã xuất: trộn vào thiết lập rồi mở lại app để áp dụng. -1: file không hợp lệ
+        public int ImportSettings(string path)
+        {
+            int n = cfg.Import(path);
+            if (n > 0) BeginInvoke((Action)Reload);
+            return n;
+        }
+
         void Reload()
         {
             Unhook();   // bản mới sẽ tự cắm hook; bản cũ nhả ra ngay để chuột/phím không bị giữ
             SavePos();
             SaveAll();  // lưu trước để bản mới đọc đúng số phím
+            Settings.Backup(true);
             if (Elevation.Relaunch(false)) Close();
         }
 
@@ -1852,7 +2079,7 @@ namespace MeoGoPhim
             }
             catch { }
         }
-        static bool GetStartup() { return HasRunKey() || Elevation.TaskExists(); }
+        bool GetStartup() { return StartupOn; }
 
         public void SetStartup(bool on)
         {
@@ -1861,11 +2088,13 @@ namespace MeoGoPhim
                 // Đang chạy quyền Admin → dùng Task Scheduler để lúc đăng nhập mở thẳng quyền Admin, không hỏi UAC
                 if (elevated && cfg.Admin && Elevation.CreateTask()) SetRunKey(false);
                 else SetRunKey(true);
+                taskAt = DateTime.MinValue;
             }
             else
             {
                 SetRunKey(false);
-                if (Elevation.TaskExists() && !Elevation.DeleteTask())
+                taskAt = DateTime.MinValue;
+                if (Elevation.TaskExists() && !Elevation.DeleteTask() && !Elevation.RunElevatedTask(false))
                     tray.ShowBalloonTip(5000, L.T("Chưa tắt được", "Couldn't turn it off"),
                         L.T("Hãy bật \"Chạy với quyền Admin\" rồi thử tắt lại.", "Turn on \"Run as Admin\", then try turning it off again."),
                         ToolTipIcon.Warning);
@@ -1955,6 +2184,7 @@ namespace MeoGoPhim
             if (settingsForm != null && !settingsForm.IsDisposed) settingsForm.Close();
             SavePos();
             SaveAll();
+            Settings.Backup(true);
             if (tray != null) { tray.Visible = false; tray.Dispose(); }
             base.OnFormClosing(e);
         }
@@ -1962,6 +2192,7 @@ namespace MeoGoPhim
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
+            if (e.Button == MouseButtons.Left && HitYarn(e.Location)) { FlickYarn(ToScene(e.Location).X); return; } // hất cuộn len
             if (e.Button == MouseButtons.Left && HitCat(e.Location))
             {
                 // bấm lên mèo: thả tay ngay là vuốt, kéo đi là nhấc mèo lên
@@ -1973,7 +2204,7 @@ namespace MeoGoPhim
                 var before = Location;
                 Native.ReleaseCapture();
                 Native.SendMessage(Handle, 0xA1 /*WM_NCLBUTTONDOWN*/, (IntPtr)2 /*HTCAPTION*/, IntPtr.Zero);
-                if (Location == before) Pet();
+                if (Location == before) LeftAction();
                 else { SavePos(); }
             }
             else if (e.Button == MouseButtons.Right)
@@ -1991,7 +2222,7 @@ namespace MeoGoPhim
                 if (holdMode == 0 && mdx * mdx + mdy * mdy > 25 * dpi * dpi) StartHold();
                 return;
             }
-            Cursor want = HitCat(e.Location) ? Cursors.Hand : Cursors.Default;
+            Cursor want = HitCat(e.Location) || HitYarn(e.Location) ? Cursors.Hand : Cursors.Default;
             if (Cursor != want) Cursor = want;
         }
 
@@ -2001,7 +2232,7 @@ namespace MeoGoPhim
             if (!downOnCat) return;
             downOnCat = false;
             Capture = false;
-            if (holdMode == 1) DropCat(); else Pet();
+            if (holdMode == 1) DropCat(); else LeftAction();
         }
 
         protected override void OnMouseCaptureChanged(EventArgs e)
@@ -2035,7 +2266,9 @@ namespace MeoGoPhim
             holdVX = holdVXs = 0; swingA = swingV = 0;
             catWalking = false; catTargetX = catX; tapT = 0;
             lastInput = t;
-            SetMood(MiniCat.FaceSurprised, 0.5f); // "ơ!" bị nhấc bổng lên
+            SetMood(Ex("lift", MiniCat.FaceSurprised), 0.5f); // "ơ!" bị nhấc bổng lên
+            cfg.Lifts++; countDirty = true; napT = 0; feedT = 0;
+            Meow(1);
             Cursor = Cursors.Hand;
         }
 
@@ -2094,7 +2327,8 @@ namespace MeoGoPhim
             stayPut = landX != PawSeatX; // thả ngay cạnh chuột thì vẫn thò chân như thường
             landedAt = t;
             landT = 0.3f;
-            SetMood(MiniCat.FaceHappy, 0.7f);
+            SetMood(Ex("land", MiniCat.FaceHappy), 0.7f);
+            if (rng.NextDouble() < 0.4) Meow(0);
             // "phịch": mấy phím dưới bụng sáng lên, bụi bay hai bên
             foreach (var c in keys) if (Math.Abs(c.CX - catX) < 26 && c.CY < KY + KH * 0.6f) c.Glow = Math.Max(c.Glow, 0.7f);
             if (!lowPower)
@@ -2121,6 +2355,8 @@ namespace MeoGoPhim
             }
             if (angryT > 0) return; // đang giận thì không vui ngay
             happyT = 1.1f;
+            cfg.Pets++; countDirty = true;
+            if (rng.NextDouble() < 0.3) Meow(0);
             if (cfg.PetName.Length > 0) nameT = 1.8f; // hiện tên nhân vật trên đầu
             for (int i = 0; i < 2; i++) SpawnHeart();
         }
@@ -2215,7 +2451,7 @@ namespace MeoGoPhim
             cap.Glow = 1f;
 
             // mèo quay đầu về phía phím rồi chạy tới, đặt chân trước lên đúng phím
-            if (holdMode == 0) // đang bị nhấc lên thì chỉ ngọ nguậy, không chạy đi được
+            if (holdMode == 0 && !meeting) // đang họp thì nằm yên; đang bị nhấc lên thì chỉ ngọ nguậy, không chạy đi được
             {
                 float dxKey = cap.CX - catX;
                 if (Math.Abs(dxKey) > 18) catFacing = dxKey < 0 ? -1 : 1;
@@ -2249,6 +2485,7 @@ namespace MeoGoPhim
             countDirty = true;
             if (cfg.Today % 100 == 0) { SpawnHeart(); SaveAll(); }
             CheckGoal();
+            PlayOnKey(vk);
         }
 
         // ---------- Mục tiêu số phím mỗi ngày ----------
@@ -2264,8 +2501,9 @@ namespace MeoGoPhim
         {
             if (cfg.Goal <= 0 || cfg.Today < cfg.Goal || cfg.GoalDone == cfg.Date) return;
             cfg.GoalDone = cfg.Date;
+            cfg.GoalHits++;
             SaveAll();
-            SetMood(MiniCat.FaceLove, 3f);
+            SetMood(Ex("goal", MiniCat.FaceLove), 3f);
             for (int i = 0; i < 6; i++) SpawnHeart();
             if (cfg.Sound) KeySound.Ding(2);
             try
@@ -2308,16 +2546,16 @@ namespace MeoGoPhim
         void ReactToKey(int vk, bool wasAsleep)
         {
             hoverT = 0;
-            if (wasAsleep) { SetMood(MiniCat.FaceSurprised, 1.2f); return; } // đang ngủ bị đánh thức: giật mình
+            if (wasAsleep) { SetMood(Ex("wake", MiniCat.FaceSurprised), 1.2f); return; } // đang ngủ bị đánh thức: giật mình
             bool ctrl = CtrlDown;
-            if (ctrl && vk == 'S') { SetMood(MiniCat.FaceSmug, 1.8f); return; }                     // lưu bài: tự hào
-            if (ctrl && (vk == 'C' || vk == 'V')) { SetMood(MiniCat.FaceWink, 1.0f); return; }    // chép / dán: nháy mắt
-            if (ctrl && vk == 'Z') { SetMood(MiniCat.FaceNervous, 1.2f); return; }                 // hoàn tác: toát mồ hôi
-            if (vk == 0x1B) { SetMood(MiniCat.FaceSurprised, 0.8f); return; }                      // Esc: giật mình
+            if (ctrl && vk == 'S') { SetMood(Ex("save", MiniCat.FaceSmug), 1.8f); return; }                     // lưu bài: tự hào
+            if (ctrl && (vk == 'C' || vk == 'V')) { SetMood(Ex("copy", MiniCat.FaceWink), 1.0f); return; }    // chép / dán: nháy mắt
+            if (ctrl && vk == 'Z') { SetMood(Ex("undo", MiniCat.FaceNervous), 1.2f); return; }                 // hoàn tác: toát mồ hôi
+            if (vk == 0x1B) { SetMood(Ex("esc", MiniCat.FaceSurprised), 0.8f); return; }                      // Esc: giật mình
             if (vk == 0x0D)
             {
                 // Enter sau một dòng dài: hài lòng
-                if (lineKeys >= 25) SetMood(MiniCat.FaceSmug, 1.2f);
+                if (lineKeys >= 25) SetMood(Ex("enter", MiniCat.FaceSmug), 1.2f);
                 lineKeys = 0;
                 return;
             }
@@ -2329,9 +2567,9 @@ namespace MeoGoPhim
                 typedTail += (char)vk;
                 if (typedTail.Length > 8) typedTail = typedTail.Substring(typedTail.Length - 8);
                 foreach (var w in new[] { "HAHA", "HIHI", "HEHE", "KKKK", "LOL", "XD", "HJHJ" })
-                    if (typedTail.EndsWith(w)) { SetMood(MiniCat.FaceLaugh, 1.8f); typedTail = ""; return; }
+                    if (typedTail.EndsWith(w)) { SetMood(Ex("laugh", MiniCat.FaceLaugh), 1.8f); typedTail = ""; return; }
                 foreach (var w in new[] { "HUHU", "HICHIC", "HIC", "TT" })
-                    if (typedTail.EndsWith(w) && (w != "HIC" || typedTail.Length >= 3)) { SetMood(MiniCat.FaceCry, 2f); typedTail = ""; return; }
+                    if (typedTail.EndsWith(w) && (w != "HIC" || typedTail.Length >= 3)) { SetMood(Ex("cry", MiniCat.FaceCry), 2f); typedTail = ""; return; }
             }
             else if (vk == 0x20 || vk == 0x0D) typedTail = "";
 
@@ -2340,15 +2578,16 @@ namespace MeoGoPhim
             {
                 backLong.Enqueue(t);
                 while (backLong.Count > 0 && t - backLong.Peek() > 4) backLong.Dequeue();
-                if (backLong.Count >= 14) { SetMood(MiniCat.FaceCry, 2f); backLong.Clear(); return; }
+                if (backLong.Count >= 14) { SetMood(Ex("backlong", MiniCat.FaceCry), 2f); backLong.Clear(); return; }
                 backTimes.Enqueue(t);
                 while (backTimes.Count > 0 && t - backTimes.Peek() > 2) backTimes.Dequeue();
-                if (backTimes.Count >= 5) { SetMood(MiniCat.FaceNervous, 1.5f); return; }
+                if (backTimes.Count >= 5) { SetMood(Ex("backspace", MiniCat.FaceNervous), 1.5f); return; }
             }
             // gõ nhanh (≥ 9 phím trong 1,5 giây): mắt sao, hát nghêu ngao
             keyTimes.Enqueue(t);
             while (keyTimes.Count > 0 && t - keyTimes.Peek() > 1.5) keyTimes.Dequeue();
-            if (keyTimes.Count >= 9 && (moodT <= 0 || mood == MiniCat.FaceExcited)) SetMood(MiniCat.FaceExcited, 0.9f);
+            if (keyTimes.Count >= 9 && moodT <= 0) SetMood(Ex("fast", MiniCat.FaceExcited), 0.9f);
+            else if (keyTimes.Count >= 9 && mood == Ex("fast", MiniCat.FaceExcited)) moodT = Math.Max(moodT, 0.9f);
         }
 
         // Combo gõ liên tục: tăng mỗi phím, mốc 10 / 25 / 50 / 100… thì loé sáng, kêu "ting"
@@ -2358,12 +2597,11 @@ namespace MeoGoPhim
             if (!cfg.Combo) { combo = 0; return; }
             if (comboT <= 0) { combo = 0; comboStart = t; }
             combo++; comboT = 1.3f; comboPop = 1f;
+            if (combo > cfg.BestCombo) cfg.BestCombo = combo;
             int lvl = Array.IndexOf(ComboMarks, combo);
             if (lvl < 0 && combo > 1000 && combo % 500 == 0) lvl = ComboMarks.Length;
             if (lvl < 0) return;
-            string[] msgs = { L.T("Khởi động!", "Warming up!"), L.T("Tốt lắm!", "Nice!"), L.T("Tuyệt vời!", "Great!"), L.T("Siêu đỉnh!", "Awesome!"),
-                L.T("Thần tốc!", "Lightning!"), L.T("Không thể cản!", "Unstoppable!"), L.T("Huyền thoại!", "Legendary!"), L.T("Bậc thầy gõ phím!", "Typing master!"), L.T("Vô đối!", "Godlike!") };
-            comboMsg = msgs[Math.Min(lvl, msgs.Length - 1)]; comboMsgT = 1.6f;
+            comboMsg = ComboMsgFor(lvl); comboMsgT = cfg.ComboMsgOn ? 1.6f : 0;
             if (cfg.ComboSnd && cfg.Sound) KeySound.Ding(Math.Min(2, lvl / 2));
             for (int k = 0; k < 1 + Math.Min(3, lvl); k++)
             {
@@ -2371,7 +2609,7 @@ namespace MeoGoPhim
                 kc.Glow = 1f;
                 if (cfg.FxSpark) SpawnTypeFx(kc.CX, kc.CY);
             }
-            SetMood(combo >= 50 ? MiniCat.FaceCool : MiniCat.FaceExcited, 1.6f);
+            SetMood(Ex("combo", combo >= 50 ? MiniCat.FaceCool : MiniCat.FaceExcited), 1.6f);
         }
 
         // Chữ "Combo ×N" (vị trí theo cài đặt), nảy lên mỗi phím; thanh nhỏ là thời gian còn lại để giữ combo
@@ -2379,7 +2617,7 @@ namespace MeoGoPhim
         {
             if (!cfg.Combo || combo < 5 || comboT <= 0) return;
             float a = Math.Min(1f, comboT / 0.3f);
-            Color col = combo >= 100 ? Gfx.Hsv((float)t * 0.3f % 1f, 0.6f, 1f) : combo >= 50 ? Gfx.C("FF9F43") : combo >= 25 ? Gfx.C("FFD84A") : Gfx.C("9AD0FF");
+            Color col = cfg.ComboCol.Length == 6 ? Gfx.C(cfg.ComboCol) : combo >= 100 ? Gfx.Hsv((float)t * 0.3f % 1f, 0.6f, 1f) : combo >= 50 ? Gfx.C("FF9F43") : combo >= 25 ? Gfx.C("FFD84A") : Gfx.C("9AD0FF");
             // điểm neo + canh lề: 0 trái, 1 giữa, 2 phải
             float ax, ay; int al;
             switch (cfg.ComboPos)
@@ -2393,8 +2631,8 @@ namespace MeoGoPhim
                 default: ax = KX + KW - 4; ay = KY - 52; al = 2; break;
             }
             var align = al == 0 ? StringAlignment.Near : al == 1 ? StringAlignment.Center : StringAlignment.Far;
-            float sc = 1f + 0.35f * comboPop;
-            string txt = "Combo ×" + combo;
+            float sc = (1f + 0.35f * comboPop) * cfg.ComboScale / 100f;
+            string txt = ComboText(combo);
             var st = g.Save();
             g.TranslateTransform(ax, ay);
             g.ScaleTransform(sc, sc);
@@ -2447,7 +2685,7 @@ namespace MeoGoPhim
 
         void OnClick(bool isLeft)
         {
-            if (Sleeping) SetMood(MiniCat.FaceSurprised, 1.2f);
+            if (Sleeping) SetMood(Ex("wake", MiniCat.FaceSurprised), 1.2f);
             lastInput = t;
             if (isLeft) clickL = 1f; else clickR = 1f;
             mouseT = t; // bấm chuột: tay trái đặt lên chuột (xem Step)
@@ -2543,14 +2781,14 @@ namespace MeoGoPhim
             shake *= (float)Math.Exp(-dt * 3);
             // khều chuột đi nhanh: mắt sáng rỡ đuổi theo
             pawMove *= (float)Math.Exp(-dt * 6);
-            if (pawMove > 700 * dpi && PawActive && moodT <= 0) PawMood(MiniCat.FaceExcited, 0.5f);
-            if (shake > 2200 * dpi && !Sleeping && pngIdle == null) { shake = 0; SetMood(MiniCat.FaceDizzy, 2.2f); }
+            if (pawMove > 700 * dpi && PawActive && moodT <= 0) PawMood(Ex("chase", MiniCat.FaceExcited), 0.5f);
+            if (shake > 2200 * dpi && !Sleeping && pngIdle == null) { shake = 0; SetMood(Ex("shake", MiniCat.FaceDizzy), 2.2f); }
             if (moodT > 0) { moodT -= dt; busy = true; }
             if (comboT > 0) { comboT -= dt; busy = true; if (comboT <= 0) combo = 0; }
             if (comboPop > 0) comboPop = Math.Max(0, comboPop - dt * 6);
             if (comboMsgT > 0) comboMsgT -= dt;
             // buồn ngủ thì thỉnh thoảng ngáp
-            if (Dozy && moodT <= 0 && t > nextYawn) { nextYawn = t + 9 + rng.NextDouble() * 8; SetMood(MiniCat.FaceYawn, 2f); }
+            if (Dozy && moodT <= 0 && t > nextYawn) { nextYawn = t + 9 + rng.NextDouble() * 8; SetMood(Ex("yawn", MiniCat.FaceYawn), 2f); }
 
             // chuột đậu trên đầu mèo: tò mò rồi mắt trái tim, thả tim
             if (pngIdle == null && Visible && !Sleeping && holdMode == 0)
@@ -2584,7 +2822,7 @@ namespace MeoGoPhim
                 while (strokes.Count > 0 && t - strokes.Peek() > 4) strokes.Dequeue();
                 if (strokes.Count >= 3 && angryT <= 0)
                 {
-                    if (relaxT <= 0) { SpawnHeart(); purrT = 0.8f; }
+                    if (relaxT <= 0) { SpawnHeart(); purrT = 0.8f; cfg.Relaxes++; countDirty = true; }
                     relaxT = 3.5f; lastInput = t;
                 }
             }
@@ -2626,7 +2864,7 @@ namespace MeoGoPhim
                 // Thao tác thật luôn được ưu tiên hơn trêu mèo.
                 if (stayPut && usingMouse && !overCat && t - landedAt > 2.0) stayPut = false;
                 // Thò chân: chạy ra mép bàn phím gần chuột nhất, quay mặt về phía chuột (đang vờn mèo thì mèo nằm yên cho vuốt)
-                if (ms == "paw" && usingMouse && tapT <= 0 && holdMode == 0 && !stayPut && !overCat && tailK < 0.05f) // vừa đổi từ vươn đuôi: rút đuôi xong mới chạy
+                if (ms == "paw" && usingMouse && tapT <= 0 && holdMode == 0 && !stayPut && !overCat && tailK < 0.05f && !Chasing) // vừa đổi từ vươn đuôi: rút đuôi xong mới chạy
                 {
                     catTargetX = mx < KX + KW / 2 ? PawSeatX : KX + KW - 20;
                     if (!catWalking && tailK < 0.05f) catFacing = mx < catX ? -1 : 1; // đuôi rút hẳn rồi mới quay
@@ -2634,14 +2872,15 @@ namespace MeoGoPhim
                 // Không thò chân: về lại trong bàn phím (góc thò chân nằm lấn ra mép), nhưng chỉ khi chân đã rút hẳn
                 if (ms != "paw" && holdMode == 0 && pawK < 0.05f) catTargetX = ClampCat(catTargetX);
                 // Vươn đuôi: quay lưng về phía chuột (chân rút hẳn rồi mới quay, kẻo chân bị kéo dài sang phía bên kia)
-                if (ms == "tail" && usingMouse && !catWalking && tapT <= 0 && holdMode == 0 && pawK < 0.05f) catFacing = mx < catX ? 1 : -1;
-                float tailGoal = ms == "tail" && usingMouse && holdMode == 0 && pawK < 0.05f ? 1f : 0f;
+                if (ms == "tail" && usingMouse && !catWalking && tapT <= 0 && holdMode == 0 && pawK < 0.05f && !Chasing) catFacing = mx < catX ? 1 : -1;
+                float tailGoal = ms == "tail" && usingMouse && holdMode == 0 && pawK < 0.05f && !Chasing && feedT <= 0 ? 1f : 0f;
                 if (Math.Abs(tailK - tailGoal) > 0.001f) { tailK = tailGoal > tailK ? Math.Min(1, tailK + dt * 5f) : Math.Max(0, tailK - dt * 3f); busy = true; }
                 bool atSeat = Math.Abs(catX - PawSeatX) < 1.5f || Math.Abs(catX - (KX + KW - 20)) < 1.5f; // chỉ thò chân khi đã nằm sát chuột, không vươn dài qua bàn phím
-                float pawGoal = ms == "paw" && usingMouse && !catWalking && tapT <= 0 && holdMode == 0 && !stayPut && atSeat && tailK < 0.05f ? 1f : 0f;
+                float pawGoal = ms == "paw" && usingMouse && !catWalking && tapT <= 0 && holdMode == 0 && !stayPut && atSeat && tailK < 0.05f && !Chasing && feedT <= 0 ? 1f : 0f;
                 if (Math.Abs(pawK - pawGoal) > 0.001f) { pawK = pawGoal > pawK ? Math.Min(1, pawK + dt * 6f) : Math.Max(0, pawK - dt * 5f); busy = true; }
                 if (tapT > 0) { tapT -= dt; busy = true; }
             }
+            if (PlayStep(dt)) busy = true; // cuộn len, cho ăn, nhắc nghỉ, WPM, họp, thành tựu
 
             foreach (var p in new[] { left, right })
             {
@@ -2752,15 +2991,17 @@ namespace MeoGoPhim
             if (pngIdle != null) DrawPngCharacter(g, tt);
 
             Desk.Paint(g, kb, layout, tt, clickL, clickR, clickM, MDX, MDY);
-            if (pngIdle == null) DrawMiniCat(g, tt);
+            if (pngIdle == null) { DrawYarn(g); DrawMiniCat(g, tt); DrawFeed(g); }
+            DrawWpm(g);
             DrawArms(g);
             DrawFx(g);
             DrawPopups(g);
             DrawCombo(g);
             DrawHearts(g);
-            if (Sleeping) DrawZzz(g, tt);
+            if (Sleeping || napT > 0) DrawZzz(g, tt);
             if (zoomT > 0) DrawBubble(g, Math.Round(cfg.Scale * 100) + "%", Gfx.C("9AD0FF"), Math.Min(1f, zoomT / 0.3f));
             else if (fgBlocked) DrawBubble(g, L.T("Cần quyền Admin để nghe phím", "Needs Admin to hear keys"), Gfx.C("FFD36B"), 1f);
+            else if (sayT > 0) DrawBubble(g, sayMsg, sayCol, Math.Min(1f, sayT / 0.3f));
             else if (nameT > 0) DrawBubble(g, cfg.PetName, Gfx.C("FF9EC0"), Math.Min(1f, nameT / 0.3f));
         }
 
@@ -2815,7 +3056,7 @@ namespace MeoGoPhim
                     var hp = new RectangleF(hcx - catFacing * 27 - 6 + sway, hcy - 1, 12, 8);
                     g.FillEllipse(fur, hp); g.DrawEllipse(ol, hp);
                 }
-                MiniCat.DrawBody(g, catLook, hcx, hcy, catFacing, eyes, false, 0, 0, false, breath, lookX, lookY, tt, catAcc);
+                MiniCat.DrawBody(g, catLook, hcx, hcy, catFacing, eyes, false, 0, 0, false, breath, lookX, lookY, tt, AccNow);
                 g.Restore(hs);
                 return;
             }
@@ -2828,7 +3069,7 @@ namespace MeoGoPhim
             }
             if (!passwordFocus) MiniCat.DrawTail(g, catLook, catX, y, catFacing, tailK, Desk.MouseX + MDX, Desk.MouseY - 4 + MDY, tt); // nhập mật khẩu: đuôi đang che mắt
             MiniCat.DrawBody(g, catLook, catX, y, catFacing, eyes, catWalking, catWalk, Gfx.Clamp(tapT / 0.22f, 0, 1),
-                passwordFocus, breath, lookX, lookY, tt, catAcc,
+                passwordFocus, breath, lookX, lookY, tt, AccNow,
                 passwordFocus ? 0 : pawK, Desk.MouseX + MDX, Desk.MouseY - 5 + MDY, Math.Max(clickL, Math.Max(clickR, clickM))); // thò chân lên chuột
             g.Restore(ls);
         }
@@ -2842,6 +3083,7 @@ namespace MeoGoPhim
             if (moodT > 0) return mood;                               // phản ứng với phím tắt, gõ nhanh, lắc chuột…
             if (holdMode == 1) return Math.Abs(swingV) > 2.2f ? MiniCat.FaceExcited : MiniCat.FaceHappy; // bị xách đung đưa: khoái chí
             if (holdMode == 2) return MiniCat.FaceSurprised;          // đang rơi
+            if (napT > 0) return MiniCat.FaceSleep;                   // ăn no rồi ngủ một giấc
             if (relaxT > 0) return MiniCat.FaceRelax;                 // được vuốt qua vuốt lại: lim dim, rừ rừ
             if (comboT > 0 && combo >= 60) return MiniCat.FaceFocus;  // gõ một mạch thật dài: tập trung cao độ
             if (fgBlocked) return MiniCat.FaceSad;                    // không nghe được phím trong app quyền Admin
@@ -3196,7 +3438,42 @@ namespace MeoGoPhim
             var f = new CatForm();
             if (lang != null) L.Set(lang);
             bool png = mode != null && mode.StartsWith("png:");
-            if (mode == "breeds")
+            if (mode == "popups")
+            {
+                // bảng chọn màu + bảng chọn nét mặt (để kiểm tra giao diện)
+                var cp = new ColorPopup(Gfx.C("F28C28")) { Location = new Point(-3000, -3000) };
+                var fp = new FacePopup(f, "save", delegate(int? x) { }) { Location = new Point(-3000, -3000) };
+                using (var sheet = new Bitmap(cp.Width + fp.Width + 30, Math.Max(cp.Height, fp.Height) + 20))
+                using (var g = Graphics.FromImage(sheet))
+                using (var a = new Bitmap(cp.Width, cp.Height))
+                using (var b = new Bitmap(fp.Width, fp.Height))
+                {
+                    g.Clear(Gfx.C("808080"));
+                    cp.DrawToBitmap(a, new Rectangle(0, 0, cp.Width, cp.Height));
+                    fp.DrawToBitmap(b, new Rectangle(0, 0, fp.Width, fp.Height));
+                    g.DrawImage(a, 10, 10); g.DrawImage(b, cp.Width + 20, 10);
+                    sheet.Save(path);
+                }
+                cp.Dispose(); fp.Dispose();
+                f.tray.Visible = false; f.tray.Dispose();
+                return;
+            }            if (mode == "mice")
+            {
+                // mọi kiểu chuột, mỗi hàng một màu
+                string[] styles = { "inkwhite", "rgb", "carbon", "milkpink" };
+                const int cs = 180;
+                using (var sheet = new Bitmap(cs * Desk.MouseShapeCount, cs * styles.Length))
+                using (var g = Graphics.FromImage(sheet))
+                {
+                    g.Clear(Gfx.C("EEF1F6"));
+                    for (int r = 0; r < styles.Length; r++)
+                        for (int i = 0; i < Desk.MouseShapeCount; i++)
+                            using (var b = Desk.MousePreview(KbStyle.Find(styles[r]), i, cs)) g.DrawImage(b, i * cs, r * cs);
+                    sheet.Save(path);
+                }
+                f.tray.Visible = false; f.tray.Dispose();
+                return;
+            }            if (mode == "breeds")
             {
                 // tất cả loại mèo, phóng to
                 f.cfg.Png1 = ""; f.LoadPngs(); f.layout = new KeyLayout("60"); f.SetupPaws();

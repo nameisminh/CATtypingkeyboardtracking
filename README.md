@@ -25,19 +25,28 @@ Requires Windows 10 or 11 (.NET Framework 4.x, already built into Windows).
 
 ### Features
 
-- **The cat:** a small kawaii cat lying on the keyboard. It **runs to every key you press** and taps it, and when you use the mouse it turns around and **stretches its tail to the mouse**. 16 breeds: white, grey, orange, cream, black with gold eyes, pink, tabby, ginger tabby, calico, tuxedo, Siamese, cow cat, Russian Blue, Scottish Fold, Persian and Maine Coon, each with its own pattern, ears and eye color. Or pick your own fur and stripe colors. Effects: dust when it runs and sparkles on each key (each can be turned off). Or use **your own PNG image** instead (for example an anime character), with an optional "typing" pose and two little tapping hands.
-- **Keyboards:** 6 layouts (60%, 65%, 98, 108, 108 with a clock screen and knob, Mac) and 22 styles, or mix your own body, keycap, accent, press-light and mouse colors with underglow, material and mouse shape.
+- **The cat:** a small kawaii cat lying on the keyboard. It **runs to every key you press** and taps it, and when you use the mouse it turns around and **stretches its tail to the mouse**. 29 breeds: white, grey, orange, cream, black with gold eyes, pink, tabby, ginger tabby, calico, tuxedo, Siamese, cow cat, Russian Blue, Scottish Fold, Persian, Maine Coon, Bengal, silver tabby, tortoiseshell, orange & white, grey & white, British Shorthair, Ragdoll, Havana brown, Abyssinian, Sphynx, white with blue eyes, mint and lavender, each with its own pattern, ears and eye color. Or pick your own fur and stripe colors. Effects: dust when it runs and sparkles on each key (each can be turned off). Or use **your own PNG image** instead (for example an anime character), with an optional "typing" pose and two little tapping hands.
+- **Keyboards:** 6 layouts (60%, 65%, 98, 108, 108 with a clock screen and knob, Mac) and 38 styles (including gradient keycaps, carbon fiber and marble), or mix your own body, keycap, accent, press-light and mouse colors with underglow, material (plain, wood, clear, aluminum, carbon, marble), gradient keycaps and 8 redrawn mouse shapes (classic, ergonomic, esports, cat ears, round, trackball, slim travel, honeycomb).
 - **Typing:** the paw presses the key you hit, the key lights up and its name pops up in a little keycap (0.3–10 s). Vietnamese input methods (Unikey, EVKey) show the real accented letter.
 - **Mouse:** the left paw grabs the mouse while you move it and lets go when you stop; left / middle / right clicks light up in their own colors.
-- **Pick up the cat:** press on the cat and drag to lift it by the scruff; it dangles and swings as you move, then drops onto the keyboard wherever you let go. It naps there for a moment, but your work comes first: as soon as you type or keep using the mouse, it runs back. Sweep the cursor back and forth over the cat a few times and it gets comfy: sleepy eyes, purring, little hearts.
-- **23 expressions:** eyes follow the cursor; happy when petted, shy when petted for a long time, angry when clicked too much, star eyes and a little ♪ when you type fast, sweating when you keep deleting or press Ctrl+Z, proud on Ctrl+S, a wink on Ctrl+C / Ctrl+V, startled when woken up or on Esc, dizzy when you shake the mouse, curious and then heart eyes when the cursor rests on its head, sad when it can't hear keys, and sleepy / asleep when idle (sooner late at night), yawning when drowsy. Laughs when you type "haha", "hihi", "lol"…, cries on "huhu" or a long run of deletes, looks cool and then focused during long combos.
+- **Pick up the cat:** press on the cat and drag to lift it by the scruff; it dangles and swings as you move, then drops onto the keyboard wherever you let go. It naps there for a moment, but your work comes first: as soon as you type or keep using the mouse, it runs back. Sweep the cursor back and forth over the cat a few times and it gets comfy: sleepy eyes and little hearts.
+- **23 expressions:** eyes follow the cursor; happy when petted, shy when petted for a long time, angry when clicked too much, star eyes and a little ♪ when you type fast, sweating when you keep deleting or press Ctrl+Z, proud on Ctrl+S, a wink on Ctrl+C / Ctrl+V, startled when woken up or on Esc, dizzy when you shake the mouse, curious and then heart eyes when the cursor rests on its head, sad when it can't hear keys, and sleepy / asleep when idle (sooner late at night), yawning when drowsy. Laughs when you type "haha", "hihi", "lol"…, cries on "huhu" or a long run of deletes, looks cool and then focused during long combos. **Every reaction is customizable:** pick another face, Random, or No change for 29 events (clicks, scrolling, shortcuts, typing "haha", combos, being lifted, fed…), or turn expressions off.
 - **Privacy:** when you type in a password field the cat **covers its eyes with its tail** and no key names are shown.
 - **Key sounds:** 7 built-in sound packs recorded from real keyboards (AULA F65, Attack Shark X68 HE, Knob Keyboard, Velvet Moss, Custom Creamy, YUNZII C75, Womier SK75 TMR), or load your own a **Mechvibes sound pack** (old and new `config.json` formats; `.ogg`, `.wav`, `.mp3`; the Ogg Vorbis decoder is built in).
 - **Combo:** counts keys typed in a row; at 10, 25, 50, 100… the keyboard flashes, a "ding" plays and the cat cheers. Pick where the counter shows, or turn it off from the right-click menu.
 - **Effects:** typing effects (stars, hearts, bubbles, confetti, snow, notes) with color, amount and size; keyboard light effects (afterglow, ripple, bounce, wave, breathing, rain) with their own color or rainbow; accessories (hats, scarves, glasses…) with colors and effects; keyboard tilt; mouse shape, color, light and cable; "Random outfit".
-- **Welcome screen:** on first launch, a 5-step setup to pick the cat, keyboard, sounds and effects before you start.
+- **Play with the cat:** a ball of yarn to flick around (the cat chases it while you are not typing), a fish treat for every 500 keys you type (the cat eats, then naps), meows, an eye-break reminder after long stretches of work, and a live **WPM** counter with your best speed per day.
+- **Meeting mode:** while your microphone is in use (Zoom, Meet, Teams…) the cat mutes key sounds, puts on headphones and keeps still. It only checks whether Windows reports the mic as in use; it never listens.
+- **Gentle achievements:** 12 achievements that unlock as you type and play, no daily check-ins or streaks. Some unlock new accessories (conical hat, laurel wreath, fish charm, hero mask). Save a **weekly summary card** as a PNG.
+- **Welcome screen:** on first launch, a 5-step setup with a large live preview: language, cat, keyboard, a Calm / Balanced / Lively style preset, then window options.
 - **Window:** size 30–300% (Ctrl + scroll over the cat), opacity, click-through lock, pin to a display, always on top, start with Windows.
-- **Settings window** in a Windows 11 style, with **search (Ctrl+F)**, a live preview you can zoom, pan and rotate, **dark / light / follow Windows** theme, sliders with number boxes, and a quick right-click menu with sliders for size and volume.
+- **Customize everything:** your own combo counter text (e.g. "🔥 {n} in a row!"), each milestone praise ("Great!", "Awesome!"…), combo color and size, the eye-break reminder text, and what a **left-click on the cat** does (pet, feed, yarn, mute, open Settings or stats, nothing).
+- **Tidy right-click menu:** only Settings, size, volume and reload. Everything else lives in Settings; the tray icon keeps show/hide, unlock and exit.
+- **3D preview:** drag the live preview to turn the keyboard and cat in 3D, with a gentle auto-turn.
+- **Easy color picker:** a color square and hue bar, suggested colors, recent colors, and paint mixing: click white, black, red, yellow… to add a drop to the current color, with undo.
+- **Start with Windows as Admin:** two switches on the Overview page: start with Windows, and start as Admin (a Task Scheduler task, so there is no prompt at every boot).
+- **Back up settings:** export your setup to a file and import it on another PC (key counts and achievements stay out).
+- **Settings window** in a Windows 11 style with an **Overview** page (big 3D preview, today's numbers, presets, 8 quick switches and startup switches), simple on/off cards on every page, a tidy mode where explanations hide behind ⓘ, and 8 more pages (Cat, Keyboard & mouse, Sound, Effects, Play, Stats & achievements, Cat window, General), an "on this page" jump bar, **search (Ctrl+F)**, a live preview you can zoom, pan and rotate, **dark / light / follow Windows** theme, sliders with number boxes, and a quick right-click menu with sliders for size and volume.
 - **Typing statistics:** keys typed per day, with a 7/30/90-day chart and a day-by-day table.
 - **English / Vietnamese** interface.
 - **Games:** "Run as Admin" option so the pet can hear keys in games that run as administrator (Windows blocks this otherwise). Use Borderless/Windowed mode so the pet stays visible.
@@ -48,7 +57,7 @@ Requires Windows 10 or 11 (.NET Framework 4.x, already built into Windows).
 
 ### Privacy
 
-The app **never records, stores or sends the keys you type**. Key events are only used to animate the pet and to count how many keys you press per day. Everything stays on your PC in `%APPDATA%\MeoGoPhim\`:
+The app **never records, stores or sends the keys you type**. Key events are only used to animate the pet and to count how many keys you press per day. Everything stays on your PC, in a `MeoGoPhim-data` folder **next to `MeoGoPhim.exe`** (if that folder can't be written, `%APPDATA%\MeoGoPhim\` is used; a backup copy of the two text files is also kept there):
 
 | File | Content |
 |---|---|
@@ -71,10 +80,11 @@ Uses the `csc.exe` that ships with Windows; no Visual Studio or SDK needed.
 |---|---|
 | `src/MeoGoPhim.cs` | Main window, animation, hooks, menu, settings and history |
 | `src/SettingsForm.cs` | Settings window, welcome screen, search and statistics page |
-| `src/Audio.cs` | Key sounds (built-in + your own Mechvibes packs) |
+| `src/Play.cs` | Yarn, feeding, meows, eye breaks, WPM, meeting mode, achievements, weekly card |
+| `src/Audio.cs` | Key sounds (built-in + your own Mechvibes packs) and cat sounds |
 | `sounds/` | Built-in sound packs (embedded into the exe at build time). Pack authors: c☆rti (F65, X68, Knob, Creamy, C75), Morg (Velvet Moss), Laika/Raika (SK75 TMR) |
 | `src/Vorbis.cs` | Built-in Ogg Vorbis decoder for `.ogg` sound packs |
-| `src/Looks.cs` | Cat drawing and colors, keyboard layouts, the 22 keyboard/mouse styles, PNG loading |
+| `src/Looks.cs` | Cat drawing and colors, keyboard layouts, the 38 keyboard styles and 8 mouse shapes, PNG loading |
 | `docs/TONG-QUAN.md` | Development notes (Vietnamese) |
 
 ### License and content
@@ -99,26 +109,35 @@ Cần Windows 10 hoặc 11 (.NET Framework 4.x, có sẵn trong Windows).
 
 ### Tính năng
 
-- **Mèo:** chú mèo nhỏ dễ thương nằm trên bàn phím, **chạy tới đúng phím bạn bấm** để gõ, còn khi bạn dùng chuột thì quay lưng lại và **vươn đuôi dài ra cầm chuột**. 16 loại mèo: trắng, xám, cam, kem, mun mắt vàng, hồng, mướp, cam mướp, tam thể, tuxedo, Xiêm, bò sữa, xanh Nga, tai cụp, Ba Tư lông dài, lông xù nâu; mỗi loại có hoạ tiết, dáng tai, màu mắt riêng. Hoặc tự chọn màu lông và màu sọc. Hiệu ứng: bụi khi mèo chạy, lấp lánh khi gõ phím (tắt được). Hoặc dùng **ảnh PNG của bạn** thay cho mèo (ví dụ nhân vật anime), có thể kèm tư thế "đang gõ" và hai bàn tay nhỏ.
-- **Bàn phím:** 6 bố cục (60%, 65%, 98, 108, 108 có màn hình đồng hồ và núm xoay, Mac) và 22 mẫu, hoặc tự phối màu thân, phím, phím điểm nhấn, đèn khi bấm, chuột cùng đèn nền, chất liệu, kiểu chuột.
+- **Mèo:** chú mèo nhỏ dễ thương nằm trên bàn phím, **chạy tới đúng phím bạn bấm** để gõ, còn khi bạn dùng chuột thì quay lưng lại và **vươn đuôi dài ra cầm chuột**. 29 loại mèo: trắng, xám, cam, kem, mun mắt vàng, hồng, mướp, cam mướp, tam thể, tuxedo, Xiêm, bò sữa, xanh Nga, tai cụp, Ba Tư lông dài, lông xù nâu, báo Bengal, mướp bạc, đồi mồi, cam trắng, xám trắng, Anh lông ngắn, Ragdoll, sô-cô-la, Abyssinian, không lông (Sphynx), trắng mắt xanh, bạc hà, oải hương; mỗi loại có hoạ tiết, dáng tai, màu mắt riêng. Hoặc tự chọn màu lông và màu sọc. Hiệu ứng: bụi khi mèo chạy, lấp lánh khi gõ phím (tắt được). Hoặc dùng **ảnh PNG của bạn** thay cho mèo (ví dụ nhân vật anime), có thể kèm tư thế "đang gõ" và hai bàn tay nhỏ.
+- **Bàn phím:** 6 bố cục (60%, 65%, 98, 108, 108 có màn hình đồng hồ và núm xoay, Mac) và 38 mẫu (có phím chuyển màu, sợi carbon, cẩm thạch), hoặc tự phối màu thân, phím, phím điểm nhấn, đèn khi bấm, chuột cùng đèn nền, chất liệu (trơn, gỗ, trong suốt, nhôm, carbon, cẩm thạch), phím chuyển màu và 8 kiểu chuột vẽ lại (cổ điển, công thái học, esports, tai mèo, tròn, bi xoay, mỏng du lịch, tổ ong).
 - **Gõ phím:** tay bấm đúng phím bạn gõ, phím sáng lên, tên phím hiện trong một ô keycap nhỏ (0,3–10 giây). Gõ tiếng Việt bằng Unikey, EVKey hiện đúng chữ có dấu.
 - **Chuột:** tay trái cầm chuột khi bạn di chuột và buông ra khi ngừng; nút trái / giữa / phải sáng mỗi nút một màu.
-- **23 biểu cảm:** mắt nhìn theo con trỏ; vuốt thì vui, vuốt lâu thì ngại, bấm dồn dập thì giận, gõ nhanh thì mắt sao và hát ♪, xoá liên tục hay Ctrl+Z thì toát mồ hôi, Ctrl+S thì tự hào, Ctrl+C / Ctrl+V thì nháy mắt, bị đánh thức hay bấm Esc thì giật mình, lắc chuột mạnh thì chóng mặt, để chuột trên đầu thì tò mò rồi mắt trái tim, không nghe được phím thì buồn, để lâu thì lim dim, ngáp rồi ngủ (khuya thì buồn ngủ sớm hơn). Gõ "haha", "hihi", "lol"… thì cười lớn, gõ "huhu" hay xoá liên tục thì khóc, combo dài thì ngầu rồi tập trung.
+- **23 biểu cảm:** mắt nhìn theo con trỏ; vuốt thì vui, vuốt lâu thì ngại, bấm dồn dập thì giận, gõ nhanh thì mắt sao và hát ♪, xoá liên tục hay Ctrl+Z thì toát mồ hôi, Ctrl+S thì tự hào, Ctrl+C / Ctrl+V thì nháy mắt, bị đánh thức hay bấm Esc thì giật mình, lắc chuột mạnh thì chóng mặt, để chuột trên đầu thì tò mò rồi mắt trái tim, không nghe được phím thì buồn, để lâu thì lim dim, ngáp rồi ngủ (khuya thì buồn ngủ sớm hơn). Gõ "haha", "hihi", "lol"… thì cười lớn, gõ "huhu" hay xoá liên tục thì khóc, combo dài thì ngầu rồi tập trung. **Tuỳ chỉnh được hết:** 29 sự kiện (bấm chuột, cuộn, phím tắt, gõ "haha", combo, bị nhấc, được cho ăn…) đều chọn được nét mặt khác, Ngẫu nhiên hoặc Không đổi mặt; hoặc tắt biểu cảm.
 - **Riêng tư:** gõ vào ô mật khẩu thì mèo **lấy đuôi che mắt**, không hiện tên phím.
 - **Tiếng gõ phím:** 7 gói tiếng có sẵn thu từ bàn phím thật (AULA F65, Attack Shark X68 HE, Knob Keyboard, Velvet Moss, Custom Creamy, YUNZII C75, Womier SK75 TMR), hoặc nạp **gói âm thanh Mechvibes** (config cũ lẫn mới; `.ogg`, `.wav`, `.mp3`; bộ giải mã Ogg Vorbis viết sẵn trong app).
 - **Combo:** đếm số phím gõ liên tục; mốc 10, 25, 50, 100… thì bàn phím loé sáng, kêu "ting" và mèo phấn khích. Chọn được vị trí hiện combo, bật tắt nhanh trong menu chuột phải.
 - **Hiệu ứng:** hiệu ứng khi gõ (sao, tim, bong bóng, pháo giấy, tuyết, nốt nhạc) chỉnh màu, số lượng, cỡ; đèn bàn phím (đèn lưu, gợn sóng, phím nảy, sóng màu, nhịp thở, mưa đèn) theo màu riêng hoặc cầu vồng; phụ kiện (mũ, khăn, kính…) đổi màu và có hiệu ứng; nghiêng bàn phím; tuỳ chỉnh chuột; "Random phối đồ".
-- **Màn hình chào mừng:** lần đầu mở app có 5 bước chỉnh trước mèo, bàn phím, âm thanh và hiệu ứng.
-- **Nhấc mèo:** bấm giữ lên mèo rồi kéo để xách gáy mèo lên; mèo buông thõng bốn chân, đung đưa qua lại theo tay, thả ra là rơi xuống đúng chỗ đó trên bàn phím. Mèo nằm đó một lúc, nhưng thao tác của bạn luôn được ưu tiên: hễ gõ phím hay tiếp tục dùng chuột là mèo chạy lại ngay. Lướt chuột qua lại trên mèo vài lần thì mèo thoải mái, lim dim, rừ rừ, thả tim.
+- **Chơi với mèo:** cuộn len để hất qua hất lại (lúc bạn không gõ thì mèo chạy theo vờn), cứ 500 phím được một con cá để cho mèo ăn (ăn xong mèo ngủ một giấc), tiếng meo, nhắc nghỉ mắt khi làm liền lâu, và **WPM** (từ/phút) hiện trực tiếp kèm kỷ lục mỗi ngày.
+- **Chế độ họp:** khi micro đang được dùng (Zoom, Meet, Teams…), mèo tắt tiếng gõ phím, đeo tai nghe và nằm yên. App chỉ xem Windows báo micro có đang bật không, không nghe micro.
+- **Thành tựu nhẹ nhàng:** 12 thành tựu mở dần khi bạn gõ và chơi với mèo, không điểm danh, không chuỗi ngày. Vài thành tựu tặng phụ kiện mới (nón lá, vòng nguyệt quế, bùa cá, mặt nạ siêu mèo). Lưu **thẻ tổng kết tuần** thành ảnh PNG.
+- **Màn hình chào mừng:** lần đầu mở app có 5 bước với khung xem mèo thật to: ngôn ngữ, chọn mèo, bàn phím, kiểu có sẵn Yên tĩnh / Vừa phải / Sôi động, rồi tuỳ chọn cửa sổ.
+- **Nhấc mèo:** bấm giữ lên mèo rồi kéo để xách gáy mèo lên; mèo buông thõng bốn chân, đung đưa qua lại theo tay, thả ra là rơi xuống đúng chỗ đó trên bàn phím. Mèo nằm đó một lúc, nhưng thao tác của bạn luôn được ưu tiên: hễ gõ phím hay tiếp tục dùng chuột là mèo chạy lại ngay. Lướt chuột qua lại trên mèo vài lần thì mèo thoải mái, lim dim, thả tim.
 - **Cửa sổ:** kích thước 30–300% (giữ Ctrl + lăn chuột trên mèo), độ đậm, khoá click xuyên qua, ghim theo màn hình, luôn trên cùng, khởi động cùng Windows.
-- **Cửa sổ Cài đặt** kiểu Windows 11, có **ô tìm kiếm (Ctrl+F)**, khung xem trước mèo trực tiếp (phóng to, kéo, xoay được), giao diện **tối / sáng / theo Windows**, thanh trượt kèm ô nhập số; menu chuột phải có sẵn thanh trượt kích thước và âm lượng.
+- **Tuỳ chỉnh mọi thứ:** tự đặt chữ hiện combo (vd "🔥 {n} phím liền!"), từng câu khen ở mỗi mốc ("Tuyệt vời!", "Siêu đỉnh!"…), màu và cỡ chữ combo, câu nhắc nghỉ mắt, và việc mèo làm khi **bấm chuột trái** vào mèo (vuốt, cho ăn, cuộn len, tắt tiếng, mở Cài đặt hay thống kê, không làm gì).
+- **Menu chuột phải gọn:** chỉ còn Cài đặt, kích thước, âm lượng và tải lại. Mọi thứ khác nằm trong Cài đặt; biểu tượng khay vẫn có hiện/ẩn, mở khoá và thoát.
+- **Xem trước 3D:** kéo khung xem trước để xoay bàn phím và mèo theo góc nhìn 3D, có tự xoay nhẹ.
+- **Chọn màu dễ:** ô sáng/đậm + dải sắc màu, màu gợi ý, màu vừa dùng, và **pha màu**: bấm trắng, đen, đỏ, vàng… để nhỏ thêm một giọt vào màu đang có, có hoàn tác.
+- **Khởi động cùng Windows, có quyền Admin:** hai công tắc ngay trang Tổng quan: khởi động cùng Windows, và khởi động với quyền Admin (qua Task Scheduler, không hỏi lại mỗi lần mở máy).
+- **Sao lưu cài đặt:** xuất cài đặt ra file và nhập lại trên máy khác (không kèm số phím, thành tựu).
+- **Cửa sổ Cài đặt** kiểu Windows 11, có trang **Tổng quan** (mèo 3D to, số liệu hôm nay, kiểu có sẵn, 8 công tắc hay dùng và công tắc khởi động), các trang đều dùng thẻ bật/tắt đơn giản, chế độ gọn (giải thích ẩn trong ⓘ), cùng 8 trang (Mèo, Bàn phím & chuột, Âm thanh, Hiệu ứng, Chơi với mèo, Thống kê & thành tựu, Cửa sổ mèo, Chung), có thanh "trên trang này" để nhảy tới từng mục, **ô tìm kiếm (Ctrl+F)**, khung xem trước mèo trực tiếp (phóng to, kéo, xoay được), giao diện **tối / sáng / theo Windows**, thanh trượt kèm ô nhập số; menu chuột phải có sẵn thanh trượt kích thước và âm lượng.
 - **Thống kê:** số phím gõ mỗi ngày, có biểu đồ 7/30/90 ngày và bảng chi tiết từng ngày.
 - **Giao diện tiếng Việt / tiếng Anh.**
 - **Chơi game:** tuỳ chọn "Chạy với quyền Admin" để nhân vật nghe được phím trong game chạy quyền Admin (nếu không Windows sẽ chặn). Để game ở chế độ Borderless/Windowed thì nhân vật mới hiện trên game.
 
 ### Quyền riêng tư
 
-App **không ghi lại, không lưu và không gửi đi phím nào bạn gõ**. Phím bấm chỉ dùng để tạo hoạt ảnh và đếm số lần bấm mỗi ngày. Mọi dữ liệu nằm trên máy bạn, trong `%APPDATA%\MeoGoPhim\`:
+App **không ghi lại, không lưu và không gửi đi phím nào bạn gõ**. Phím bấm chỉ dùng để tạo hoạt ảnh và đếm số lần bấm mỗi ngày. Mọi dữ liệu nằm trên máy bạn, trong thư mục `MeoGoPhim-data` **ngay cạnh file `MeoGoPhim.exe`** (nếu thư mục đó không ghi được thì dùng `%APPDATA%\MeoGoPhim\`; ở đó cũng giữ một bản dự phòng của hai file chữ):
 
 | File | Nội dung |
 |---|---|

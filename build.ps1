@@ -22,6 +22,6 @@ $res = @(Get-ChildItem sounds -Recurse -File | ForEach-Object { "/resource:$($_.
 & $csc /nologo /target:winexe /codepage:65001 /optimize+ /out:build\MeoGoPhim.exe /lib:"$wpf" @res `
     /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:UIAutomationClient.dll /r:UIAutomationTypes.dll /r:WindowsBase.dll /r:System.Web.Extensions.dll `
     /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll `
-    src\MeoGoPhim.cs src\SettingsForm.cs src\Looks.cs src\Audio.cs src\Vorbis.cs src\Update.cs src\Install.cs
+    src\MeoGoPhim.cs src\SettingsForm.cs src\Looks.cs src\Audio.cs src\Vorbis.cs src\Update.cs src\Install.cs src\Play.cs
 if ($LASTEXITCODE -ne 0) { throw "Build failed." }
 Write-Host "OK -> build\MeoGoPhim.exe"
