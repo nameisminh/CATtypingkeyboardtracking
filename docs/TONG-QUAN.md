@@ -114,6 +114,23 @@ Lấy cảm hứng từ một video TikTok: một "thú cưng trên desktop" ng�
 - Ảnh xem trước: `xem-truoc-nhan-vat.png` (6 con vật) và `xem-truoc-ban-phim.png` (20 mẫu bàn phím).
 - Xuất ảnh xem trước: `.\MeoGoPhim.exe --preview anh.png vi chars` (nhân vật), `... vi kb` (bàn phím), `... vi png:C:\duong\dan\anh.png` (thử một ảnh PNG). Chỉ đổi trong bộ nhớ, không ghi đè thiết lập.
 
+### v2.0 – v3.1.1
+
+Chi tiết từng bản xem `CHANGELOG.md` và đầu file `TONG-QUAT.md`.
+
+### Sau v3.1.1 (12/2026, chưa phát hành): gõ nhanh không đơ, Cài đặt gọn
+
+- **Gõ nhanh bị đơ:** nguyên nhân là hook phím chạy chung luồng với phần vẽ mèo. Windows phải đợi app nhận phím xong mới chuyển phím đi, nên khi một khung hình vẽ lâu thì cả máy khựng theo. Hook giờ chạy trên luồng riêng, chỉ phát tiếng và xếp phím vào hàng đợi; phần vẽ lấy ra sau. Gửi 8 phím lúc app bận: 580–600 ms → 160–200 ms. Mỗi khung lúc gõ nhanh nhẹ hơn (4,6 → khoảng 3,6–4 ms) nhờ giới hạn số tên phím, số hạt lấp lánh và lưu sẵn chữ combo.
+- **Mật khẩu:** gõ vào ô mật khẩu ở bất kỳ app nào (kể cả trình duyệt, nhờ UI Automation) thì đuôi mèo vòng lên che mắt; không hiện tên phím, không sáng phím, chỉ đếm số phím.
+- **Tên phím chạy ngang** thành một hàng keycap phía trên bàn phím (giống video gốc), hoặc giữ kiểu bay lên.
+- **Mắt sáng to ra** khi rê chuột.
+- **Chia tay như gõ 10 ngón:** phím bên trái (QWERT, ASDFG…) do chân trái bấm, bên phải (YUIOP, HJKL;' …) do chân phải.
+- **Nhật ký lỗi** trên máy, có nút sao chép để dán lên GitHub khi báo lỗi.
+- **Bớt tốn CPU** khi mèo ngủ, bị che kín hoặc khoá máy.
+- **Cài đặt gọn lại:** mỗi nhóm chỉ hiện công tắc chính; màu, kiểu, số lượng… gập sau "Tuỳ chỉnh ▾", bấm để mở, app nhớ nhóm đang mở. Tìm kiếm tự mở nhóm chứa mục cần tìm. Bỏ thanh "Trên trang này". Mục ít dùng gộp vào nhóm "Nâng cao". Hàng nút tự xuống dòng (trước đây bố cục "108 + núm" và "Mac" bị cắt mất).
+- **Gõ thử:** bấm lựa chọn về bàn phím thì mèo tự gõ vài phím để thấy hiệu ứng ngay, cả trong khung xem trước; lượt gõ thử không tính vào số phím.
+- **Mã nguồn chia nhỏ** từ vài file lớn thành nhiều file theo phần.
+
 ## 4. Lỗi đã biết (chưa sửa)
 
 | Lỗi | Nguyên nhân | Hướng sửa |
@@ -141,10 +158,9 @@ Lấy cảm hứng từ một video TikTok: một "thú cưng trên desktop" ng�
 ## 6. Cấu trúc repo (GitHub)
 
 ```
-src/MeoGoPhim.cs        Mã nguồn chính: nhân vật, hoạt ảnh, menu, lưu thiết lập và lịch sử
-src/SettingsForm.cs     Cửa sổ Cài đặt + trang Thống kê
-src/Looks.cs            Vẽ nhân vật, 20 mẫu bàn phím + chuột, đọc ảnh PNG
-build.ps1               Build ra build\MeoGoPhim.exe (dùng csc.exe có sẵn của Windows)
+src/*.cs                Mã nguồn, chia theo phần (CatForm.*.cs: cửa sổ mèo; SettingsForm.*.cs: Cài đặt;
+                        Looks.cs: vẽ mèo; Keyboard.cs: bàn phím + chuột…). Bảng đầy đủ trong TONG-QUAT.md mục 3
+build.ps1               Build mọi src\*.cs ra build\MeoGoPhim.exe (dùng csc.exe có sẵn của Windows)
 package.ps1             Build + đóng gói dist\MeoGoPhim-v<phiên bản>-windows.zip (exe + README + LICENSE)
 README.md               Hướng dẫn EN/VI
 LICENSE                 Giấy phép MIT

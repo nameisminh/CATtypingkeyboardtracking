@@ -1,79 +1,72 @@
 # Mèo Gõ Phím (Typing Cat): Tổng quát dự án
 
-> Bản tóm tắt toàn bộ dự án để chuyển sang phiên làm việc, máy hoặc công cụ khác.
-> Cập nhật: 03/12/2026 · Phiên bản hiện tại: **v3.1.1**
+> Bản tóm tắt để chuyển dự án sang phiên làm việc, máy hoặc công cụ khác. Đọc file này trước.
 >
-> Các mục 4, 5 (lịch sử và tính năng) mới ghi tới v1.5. Từ v2.0 xem thêm `docs/TONG-QUAN.md`, commit và các ghi chú Release trên GitHub.
->
-> **v3.1.1:** bàn phím lưu sẵn thành ảnh (`Desk.PaintKeyboardCached`, chỉ vẽ lại phím đang sáng), khung hình vẽ thẳng vào DIB giữ suốt đời cửa sổ, rảnh 15 khung/giây, dọn RAM sau khi đóng Cài đặt (`TrimMemory`); bố cục 40 / 75 / 89 (TKL); tiếng mèo thu thật (`sounds/cat/meow.wav` nhúng thành `snd/cat/meow.wav`, `KeySound.MeowSample` + `Repitch` đổi cao độ mỗi lần; `SynthMeow` chỉ dùng khi thiếu file); tuỳ chỉnh thông báo (`CatForm.NotifyIds`, `Balloon(id, …)`, `notify`/`notifyoff`); ghi chú cập nhật (`CHANGELOG.md` nhúng trong exe, `Notes.cs`: cửa sổ `NotesForm` trước khi cập nhật, sau khi cập nhật theo `seenver`, và trong Cài đặt › Chung).
->
-> **v3.1.0:** 29 loại mèo (hoạ tiết mới `PatSpots`, `PatTortie`; cờ `BigEars`, `Wrinkles`), 38 mẫu bàn phím (`CapFade` phím chuyển màu, chất liệu 4 carbon / 5 cẩm thạch, `k_fade`), 8 kiểu chuột vẽ lại (`Desk.MouseShapeCount`, `MousePreview`), bảng chọn màu `ColorPopup` (pha màu theo giọt, hoàn tác, màu vừa dùng), biểu cảm tuỳ chỉnh (`CatForm.ExprIds`, `Ex(id, mặc định)`, `cfg.Faces` dạng `save:12;copy:-1`, `ExprOn`), khởi động với quyền Admin trên trang Tổng quan (`SetAdminStartup`, exe tự chạy `--task-on/--task-off` qua UAC), dữ liệu nằm cạnh exe trong `MeoGoPhim-data` (chép từ `%APPDATA%` lần đầu, `Settings.Backup` giữ bản dự phòng), xuất/nhập cài đặt (`Settings.Export/Import`, bỏ qua `PersonalKeys`), thẻ bật/tắt 2 cột từ trang Bàn phím trở xuống (`GridToggleRow`), bỏ tiếng rừ rừ.
->
-> **v3.0.0:** trang Tổng quan + xem trước 3D (LivePreview chiếu phối cảnh theo lưới ô), chế độ gọn (`ShowHelp`), tuỳ chỉnh chữ combo/lời khen/màu/cỡ, câu nhắc nghỉ, hành động chuột trái (`LeftClick`), menu chuột phải chỉ còn Cài đặt/kích thước/âm lượng/tải lại; menu khay riêng (Cài đặt, hiện/ẩn, khoá, thoát). Cài đặt có 9 trang, `PageOverview = 0`.
->
-> **v2.5.0** (code mới ở `src/Play.cs`):
-> - Cuộn len, cho mèo ăn (500 phím = 1 cá), tiếng meo, nhắc nghỉ mắt, WPM + kỷ lục mỗi ngày.
-> - Chế độ họp: đọc registry `CapabilityAccessManager\ConsentStore\microphone` (chỉ đọc) để biết micro đang dùng.
-> - 12 thành tựu cộng dồn (không điểm danh), 4 phụ kiện thưởng bị khoá tới khi đạt; thẻ tổng kết tuần PNG.
-> - Cài đặt chia lại 8 trang + thanh "trên trang này"; màn hình chào mừng làm lại (cột trái 300px, kiểu có sẵn).
->
-> **v2.4.1:** thò chân lên chuột, nhấc/đung đưa/thả mèo, vuốt cho mèo thư giãn, sửa lỗi hình khi đổi kiểu chuột.
->
-> **v2.4.0:**
-> - Tự cập nhật (kiểm tra SHA-256, hiện ghi chú thay đổi).
-> - Cài/gỡ cài đặt ngay trong exe, kèm manifest winget và kịch bản ký số.
-> - Sửa rò icon khay.
-> - Mục tiêu số phím mỗi ngày, xuất thống kê ra CSV.
-> - Tiết kiệm pin, đồ theo dịp lễ.
+> - **Cập nhật:** 03/12/2026
+> - **Bản đã phát hành mới nhất:** v3.1.1
+> - **Trên máy:** có thay đổi sau v3.1.1, chưa commit (xem mục 4)
+> - **Chi tiết từng bản:** `CHANGELOG.md` · Nhật ký làm app cho người không lập trình: `docs/TONG-QUAN.md`
 
 ---
 
 ## 1. Dự án là gì
 
-Ứng dụng "thú cưng trên desktop" cho Windows. Một nhân vật nhỏ ngồi trên màn hình, có bàn phím và chuột riêng, và gõ phím theo người dùng.
+Ứng dụng "thú cưng trên desktop" cho Windows: một chú mèo nhỏ nằm trên bàn phím và chuột tí hon ở góc màn hình, chạy tới gõ đúng phím bạn gõ.
 
-- Ý tưởng lấy từ một video TikTok. Toàn bộ hình ảnh được vẽ lại từ đầu bằng code, không dùng hình của video gốc.
-- Ngôn ngữ: **C# WinForms, .NET Framework 4.x**. Build bằng `csc.exe` có sẵn trong Windows, không cần cài Visual Studio hay SDK.
-- Kết quả: một file `MeoGoPhim.exe` (~150 KB), chạy ngay trên Windows 10/11.
-- **Quyền riêng tư:** app không ghi lại, không lưu và không gửi đi phím nào. Phím bấm chỉ dùng để tạo hoạt ảnh và đếm tổng số lần bấm mỗi ngày.
+- Ý tưởng lấy từ một video TikTok. Mọi hình ảnh đều vẽ lại bằng code, không dùng hình của video gốc.
+- **Công nghệ:** C# WinForms, .NET Framework 4.x. Build bằng `csc.exe` có sẵn trong Windows, không cần Visual Studio hay SDK.
+- **Kết quả:** một file `MeoGoPhim.exe` (~1,3 MB, đã nhúng sẵn gói tiếng gõ phím và tiếng meo), chạy ngay trên Windows 10/11.
+- **Quyền riêng tư:** app không ghi lại, không lưu, không gửi đi phím nào. Phím bấm chỉ dùng để tạo hoạt ảnh và đếm tổng số phím mỗi ngày.
 
 ---
 
-## 2. Nơi lưu trữ
+## 2. Nơi lưu trữ và trạng thái
 
-| Thứ | Vị trí |
+| Thứ | Vị trí / trạng thái |
 |---|---|
 | Repo trên máy | `C:\Users\ming\Documents\GitHub\typingkeyboardtracking` |
-| Repo GitHub | `https://github.com/nameisminh/typingkeyboardtracking` |
-| Release | `https://github.com/nameisminh/typingkeyboardtracking/releases/tag/v1.5.0` |
-| Dữ liệu của app trên máy người dùng | `%APPDATA%\MeoGoPhim\` |
-
-**Trạng thái GitHub:**
-- Nhánh `main` đã đẩy lên, commit `bb006f2` ("Meo Go Phim v1.5.0…").
-- Release **v1.5.0** (Latest) đã đăng, có 3 file: `MeoGoPhim-v1.5.0-windows.zip` và 2 gói mã nguồn GitHub tự tạo.
-- Bản nháp release thừa đã xoá.
-- **Repo đang ở chế độ Private.** Lần đổi sang Public gần nhất đã dừng giữa chừng, ở bước xác nhận cuối. Cần kiểm tra lại trong Settings → Danger Zone → Change visibility.
+| Repo GitHub | `https://github.com/nameisminh/typingkeyboardtracking` (**Public**, nhánh `main`) |
+| Bản mới nhất | Release **v3.1.1** (Latest), commit `4458cf7` |
+| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1 |
+| Dữ liệu người dùng | Thư mục `MeoGoPhim-data` cạnh file exe (xem mục 7) |
 
 ---
 
-## 3. Cấu trúc repo
+## 3. Tính năng hiện có
 
-```
-src/MeoGoPhim.cs        Cửa sổ nhân vật, hoạt ảnh, hook phím/chuột, menu, khay hệ thống,
-                        thiết lập (Settings), lịch sử theo ngày (History), quyền Admin
-src/SettingsForm.cs     Cửa sổ Cài đặt (6 trang) + các control tự vẽ (Toggle, Chip,
-                        PickTile, ColorField, NavList, DayChart, CardPanel)
-src/Looks.cs            Vẽ nhân vật (CharArt, Species), 20 mẫu bàn phím (KbStyle),
-                        bố cục phím (KeyLayout), vẽ bàn phím + chuột (Desk), đọc ảnh PNG
-build.ps1               Build → build\MeoGoPhim.exe
-package.ps1             Build + đóng gói → dist\MeoGoPhim-v<phiên bản>-windows.zip
-README.md               Hướng dẫn song ngữ EN/VI
-LICENSE                 MIT, Copyright (c) 2026 nameisminh
-.gitignore              Bỏ qua build/, dist/, *.exe, *.zip
-docs/images/            themes.png, characters.png, faces.png, settings.png (ảnh xem trước)
-docs/TONG-QUAN.md       Nhật ký phát triển chi tiết (tiếng Việt)
-TONG-QUAT.md            File này (chưa commit)
-```
+**Mèo**
+- 29 loại mèo, mỗi loại có hoạ tiết, dáng tai, màu mắt riêng; hoặc tự chọn màu lông, màu sọc.
+- Phụ kiện (đầu, cổ, kính) có màu và hiệu ứng riêng; đồ theo dịp lễ; "Random phối đồ".
+- Thay mèo bằng ảnh PNG của bạn, kèm ảnh "đang gõ" và hai bàn tay nhỏ.
+- 23 biểu cảm. Có thể đổi nét mặt cho 29 sự kiện, hoặc tắt hẳn biểu cảm.
+
+**Gõ phím và chuột**
+- Mèo chạy tới đúng phím và bấm. Phím bên trái (QWERT, ASDFG…) do chân trái bấm, bên phải (YUIOP, HJKL;'…) do chân phải.
+- Phím sáng lên, tên phím hiện trong ô keycap: xếp hàng chạy ngang phía trên bàn phím, hoặc bay lên. Gõ tiếng Việt (Unikey, EVKey) hiện đúng chữ có dấu.
+- Gõ vào ô mật khẩu ở bất kỳ app nào: mèo vòng đuôi che mắt, không hiện tên phím.
+- Rê chuột: mắt mèo sáng to ra, chân thò lên chuột. Bấm trái / giữa / phải sáng mỗi nút một màu.
+- Combo đếm phím liên tục, có lời khen ở các mốc. Chữ, màu, cỡ và vị trí đều tuỳ chỉnh được.
+
+**Bàn phím, hiệu ứng, âm thanh**
+- 9 bố cục (40%, 60%, 65%, 75%, 89/TKL, 98, 108, 108 + núm, Mac), 38 mẫu, 8 kiểu chuột, hoặc tự phối màu và chất liệu.
+- Hạt khi gõ (sao, tim, bong bóng…), đèn bàn phím (đèn lưu, gợn sóng, phím nảy…).
+- 7 gói tiếng gõ phím thu từ bàn phím thật, hoặc nạp gói Mechvibes (có bộ giải mã Ogg Vorbis viết sẵn).
+
+**Chơi với mèo**
+- Cuộn len, cho mèo ăn (500 phím được một con cá), nhấc và đung đưa mèo, vuốt cho mèo thư giãn.
+- Nhắc nghỉ mắt, WPM trực tiếp, chế độ họp (micro đang dùng thì mèo đeo tai nghe, tắt tiếng).
+- 12 thành tựu (không điểm danh), mục tiêu số phím mỗi ngày, thẻ tổng kết tuần.
+
+**Cài đặt và hệ thống**
+- Cửa sổ Cài đặt có 9 trang: Tổng quan, Mèo, Bàn phím & chuột, Âm thanh, Hiệu ứng, Chơi với mèo, Thống kê & thành tựu, Cửa sổ mèo, Chung.
+- Mỗi nhóm chỉ hiện công tắc chính, phần chi tiết gập sau "Tuỳ chỉnh ▾".
+- Tìm kiếm Ctrl+F. Xem trước 3D. Giao diện tối / sáng / theo Windows. Tiếng Việt / English.
+- Bấm một lựa chọn về bàn phím thì mèo gõ thử để thấy hiệu ứng ngay.
+- Màn hình chào mừng 5 bước khi mở lần đầu.
+- Khởi động cùng Windows (có thể chạy với quyền Admin qua Task Scheduler).
+- Tự cập nhật, cài / gỡ cài đặt ngay trong exe, sao lưu / nhập cài đặt.
+- Tuỳ chỉnh thông báo, nhật ký lỗi trên máy.
+- Tiết kiệm pin và CPU: mèo ngủ, bị cửa sổ khác che kín hoặc màn hình khoá thì vẽ ít đi hoặc không vẽ.
 
 ---
 
@@ -81,172 +74,224 @@ TONG-QUAT.md            File này (chưa commit)
 
 | Bản | Nội dung chính |
 |---|---|
-| **v1.0** | Mèo đen gõ bàn phím 5 hàng (tay trái/phải theo vị trí phím), phím sáng lên, tên phím bay lên, click chuột thì mèo bấm chuột. Mắt nhìn theo con trỏ, chớp mắt, vẫy đuôi, ngủ sau 45 giây, thả tim. Kéo để di chuyển. Menu chuột phải và biểu tượng khay. Tuỳ chọn kích thước, luôn trên cùng, khởi động cùng Windows. |
-| **v1.1** | 7 chủ đề màu, 4 phụ kiện (nơ, tai nghe, mũ len, khăn), nét vẽ đẹp hơn, menu nền tối. |
-| **v1.2** | Sửa lỗi không nhận phím trong game chạy quyền Admin (do Windows UIPI). Thêm "Chạy với quyền Admin", tự phát hiện cửa sổ quyền Admin, khởi động quyền Admin qua Task Scheduler. |
-| **v1.3** | Giao diện **EN/VI**. Lớp `L` với `L.T("tiếng Việt", "English")`. Lần chạy đầu tự theo ngôn ngữ của Windows. |
-| **v1.4** | **Cửa sổ Cài đặt** giao diện tối. **Thời gian hiện tên phím** chỉnh được (0,3–10 giây). **Thống kê số phím từng ngày**: thẻ số liệu, biểu đồ 7/30/90 ngày, bảng chi tiết. |
-| **v1.5** | **6 nhân vật** (mèo, cún, thỏ, gấu, gấu trúc, cáo) + **nhân vật từ ảnh PNG** (ảnh khi đang gõ, cỡ ảnh, tay gõ phím, màu tay). **Tên nhân vật**. **20 mẫu bàn phím + chuột** (không dùng thương hiệu). **Ô nhập màu tùy chỉnh** (mã hex hoặc bảng chọn màu) cho nhân vật và bàn phím. Đóng gói lên GitHub. |
+| v1.0 | Mèo gõ bàn phím, phím sáng, tên phím bay lên, mắt nhìn theo con trỏ, ngủ, menu và biểu tượng khay. |
+| v1.1 | 7 chủ đề màu, 4 phụ kiện, menu nền tối. |
+| v1.2 | Nhận phím trong game chạy quyền Admin (tuỳ chọn "Chạy với quyền Admin"). |
+| v1.3 | Giao diện EN/VI (`L.T("vi", "en")`). |
+| v1.4 | Cửa sổ Cài đặt, thời gian hiện tên phím, thống kê số phím từng ngày. |
+| v1.5 | 6 con vật + nhân vật từ ảnh PNG, 20 mẫu bàn phím, màu tuỳ chỉnh, đóng gói lên GitHub. |
+| v2.0–v2.1 | Mèo kawaii vẽ lại, 16 biểu cảm (chỉ còn mèo, thay cho 6 con vật). |
+| v2.2–v2.3 | Tiếng gõ phím thật: 7 gói Mechvibes nhúng trong exe, bộ giải mã Ogg Vorbis. |
+| v2.4.0 | Tự cập nhật (SHA-256), cài đặt trong exe, mục tiêu mỗi ngày, xuất CSV, tiết kiệm pin, đồ dịp lễ. |
+| v2.4.1 | Thò chân lên chuột, nhấc / đung đưa mèo, vuốt cho mèo thư giãn. |
+| v2.5.0 | Cuộn len, cho ăn, nhắc nghỉ, WPM, chế độ họp, thành tựu. |
+| v3.0.0 | Trang Tổng quan, xem trước 3D, chế độ gọn, tuỳ chỉnh chữ combo, menu gọn. |
+| v3.1.0 | 29 loại mèo, 38 mẫu bàn phím, 8 kiểu chuột, pha màu, biểu cảm tuỳ chỉnh, dữ liệu cạnh exe, xuất / nhập cài đặt. |
+| v3.1.1 | Nhẹ CPU / RAM, bố cục 40 / 75 / 89, tiếng meo thật, tuỳ chỉnh thông báo, ghi chú cập nhật. |
+| **Chưa phát hành** | Xem bên dưới. |
+
+**Thay đổi sau v3.1.1 (đang ở trên máy, chưa commit):**
+- **Gõ nhanh không còn đơ.** Hook phím / chuột chuyển sang luồng riêng.
+  - Thời gian gửi 8 phím lúc app bận: 580–600 ms → 160–200 ms.
+  - Một khung hình lúc gõ 20 phím/giây: 4,6 → khoảng 3,6–4 ms.
+- **Ô mật khẩu:** dò bằng `ES_PASSWORD` và UI Automation; đuôi vòng lên che mắt.
+- **Hoạt ảnh mới:**
+  - Tên phím chạy ngang thành một hàng.
+  - Mắt sáng to ra khi rê chuột.
+  - Chia phím theo tay trái / phải.
+- **Nhật ký lỗi:** ghi vào `log.txt`.
+- **Bớt tốn CPU** khi mèo ngủ, bị che kín hoặc khoá máy.
+- **Cài đặt gọn lại:**
+  - Phần chi tiết gập sau "Tuỳ chỉnh ▾"; tìm kiếm tự mở đúng nhóm.
+  - Bỏ thanh "Trên trang này".
+  - Mục ít dùng gộp vào nhóm "Nâng cao".
+  - Hàng nút tự xuống dòng khi thiếu chỗ.
+- **Gõ thử:** bấm lựa chọn về bàn phím thì mèo gõ thử.
+- **Mã nguồn chia nhỏ** thành nhiều file (mục 5).
+- **Sửa sau đợt test 03/12/2026:**
+  - Mèo mở lên không còn giành bàn phím của ô đang gõ ("Luôn nằm trên cùng" đặt qua `WS_EX_TOPMOST` thay cho thuộc tính `TopMost`).
+  - Tiếng gõ phát ở luồng âm thanh riêng, không còn làm hook chậm ~10 ms mỗi phím khi gõ dồn. Thoát app thì đóng luồng và thiết bị âm thanh.
+  - Ctrl (và phím khác) không còn bị "kẹt" sau Ctrl+Alt+Del / khoá máy / UAC: hook hỏi `GetAsyncKeyState` thay vì tin `held`.
 
 ---
 
-## 5. Tính năng hiện có (v1.5.0)
+## 5. Cấu trúc repo
 
-### Nhân vật
-- Mèo, Cún (tai cụp, vẫy đuôi nhanh khi gõ, thè lưỡi), Thỏ (tai dài, răng thỏ, đuôi bông), Gấu, Gấu trúc (luôn trắng đen, quầng mắt), Cáo (tai to, má trắng, đuôi xù).
-- **Ảnh của bạn:** chọn PNG, nên có nền trong suốt.
-  - Ảnh được chép vào `%APPDATA%\MeoGoPhim\characters\`.
-  - Tuỳ chọn ảnh thứ hai hiện khi đang gõ.
-  - Cỡ ảnh Nhỏ/Vừa/Lớn; bật/tắt 2 bàn tay và chọn màu tay.
-  - Ảnh nhún khi thở, chúi xuống khi gõ, tối đi khi ngủ.
-- **Tên nhân vật** (tối đa 24 ký tự): hiện trên đầu khi được bấm vào, và ở tooltip của biểu tượng khay.
+```
+src/MeoGoPhim.cs         Điểm vào (Main), số phiên bản, chỉ cho chạy một bản, quyền Admin, hàm Windows (Native)
+src/CatForm.cs           Cửa sổ mèo: trường dữ liệu, khởi tạo, cảm xúc, đếm phím, ngoại hình
+src/CatForm.Options.cs   …các hàm Set… mà Cài đặt gọi, thông báo, ghi chú cập nhật
+src/CatForm.Menu.cs      …menu chuột phải, khay hệ thống, cập nhật
+src/CatForm.Input.cs     …hook phím/chuột (luồng riêng + hàng đợi), dò ô mật khẩu, tay trái/phải,
+                         gõ thử, combo, mục tiêu mỗi ngày
+src/CatForm.Render.cs    …vòng khung hình (OnTick → Step → Render), tiết kiệm CPU, vẽ cảnh
+src/CatForm.Preview.cs   …ảnh chụp để kiểm tra (--preview, --settings-shot, --menu-shot)
+src/Settings.cs          Thiết lập (settings.txt), lịch sử theo ngày (history.txt), sao lưu, xuất / nhập
+src/Gfx.cs               Tiện ích vẽ, màu menu, trạng thái hoạt ảnh nhỏ
+src/SettingsForm.cs      Cửa sổ Cài đặt: khung, thanh bên, màn hình chào mừng
+src/SettingsForm.Helpers.cs  …tìm kiếm, dòng / thẻ / hàng nút, nhóm gập "Tuỳ chỉnh ▾"
+src/SettingsForm.Pages.cs    …trang Tổng quan, Mèo, Bàn phím, Âm thanh
+src/SettingsForm.Pages2.cs   …trang Hiệu ứng, Chơi với mèo, Thống kê, Cửa sổ, Chung
+src/UiControls.cs        Control tự vẽ: Toggle, Slider, Chip, PickTile, Swatch, ExprCard…
+src/UiWidgets.cs         Xem trước 3D (LivePreview), CardPanel, NavList, DayChart
+src/Popups.cs            Bảng chọn nét mặt, bảng chọn & pha màu, ColorField
+src/Looks.cs             Vẽ mèo (CharArt, MiniCat), màu lông, phụ kiện, đồ dịp lễ, ảnh PNG
+src/Keyboard.cs          Mẫu bàn phím (KbStyle), bố cục (KeyLayout), vẽ bàn phím + chuột (Desk)
+src/Audio.cs             Tiếng gõ phím (KeySound): gói có sẵn, gói Mechvibes, tiếng meo, ting combo
+src/Vorbis.cs            Bộ giải mã Ogg Vorbis
+src/Play.cs              Cuộn len, cho ăn, nhắc nghỉ, WPM, chế độ họp, thành tựu, thẻ tổng kết tuần
+src/Notes.cs             Ghi chú cập nhật (CHANGELOG.md nhúng trong exe)
+src/Update.cs            Tự cập nhật
+src/Install.cs           Cài / gỡ cài đặt
+src/ErrorLog.cs          Nhật ký lỗi trên máy (log.txt)
+sounds/                  7 gói tiếng gõ phím + cat/meow.wav (nhúng vào exe khi build)
+build.ps1                Biên dịch src\*.cs → build\MeoGoPhim.exe
+package.ps1              Build + đóng gói → dist\ (zip, .sha256, manifest winget)
+CHANGELOG.md             Ghi chú từng bản (song ngữ), nhúng trong exe
+README.md                Giới thiệu song ngữ EN/VI
+docs/TONG-QUAN.md        Nhật ký làm app (tiếng Việt, cho người không lập trình)
+docs/images/             Ảnh minh hoạ cho README
+LICENSE                  MIT
+```
 
-### Màu sắc
-- 7 chủ đề màu: Đen mun, Cam mướp, Trắng tuyết, Xám khói, Tam thể, Tuxedo, Đêm Neon. Thêm ô **Tùy chỉnh**.
-- Màu tùy chỉnh gồm: lông, mắt, tai trong & mũi, bàn chân, màu hoa văn, kiểu hoa văn (trơn / sọc mướp / tam thể / tuxedo). Đổi màu là tự chuyển sang chủ đề Tùy chỉnh.
-- 4 phụ kiện (không áp dụng cho nhân vật ảnh). Kích thước Nhỏ/Vừa/Lớn.
-
-### Bàn phím & chuột
-- *Theo chủ đề* + **20 mẫu**:
-  - Trắng tối giản, Đen văn phòng, Retro cổ điển, Gaming RGB, Hồng sữa, Matcha, Navy & vàng, Oải hương, Gỗ óc chó, Nhôm bạc
-  - Trong suốt RGB, Cyberpunk, Trà sữa, Hồng & đen, Đại dương, Bạc hà sô-cô-la, Hoa anh đào, Mỏng nhẹ, Hoàng hôn, Samurai
-- Các mẫu khác nhau ở: màu, đèn nền (không / RGB / neon 2 màu), chất liệu (trơn / gỗ / trong suốt / nhôm), phím mỏng, kiểu chuột (cổ điển / công thái học / esports).
-- **Tự phối:** màu thân, phím, phím điểm nhấn, đèn khi bấm, chuột; chọn đèn nền, chất liệu, kiểu chuột.
-
-### Gõ phím
-- Bật/tắt hiện tên phím; thời gian hiện từ 0,3 đến 10 giây.
-- Ngôn ngữ Tiếng Việt / English.
-
-### Hệ thống
-- Hiện/ẩn nhân vật, luôn nằm trên cùng, khởi động cùng Windows, chạy quyền Admin.
-- Nút mở thư mục dữ liệu.
-- Chỉ cho chạy một bản (mutex `MeoGoPhim_SingleInstance_7f3a`).
-
-### Thống kê
-- Thẻ số liệu: hôm nay, tổng cộng, trung bình/ngày, kỷ lục.
-- Biểu đồ 7/30/90 ngày (rê chuột để xem từng ngày), bảng chi tiết từng ngày.
-- Số của hôm nay tự cập nhật mỗi giây.
-
-### Cách mở Cài đặt
-- Chuột phải vào nhân vật → **Cài đặt…** hoặc **Thống kê số phím…**
-- Hoặc nháy đúp biểu tượng dưới khay.
-- Các trang: 0 Nhân vật · 1 Màu sắc · 2 Bàn phím & chuột · 3 Gõ phím · 4 Hệ thống · 5 Thống kê
+`build/` và `dist/` không commit (có trong `.gitignore`); exe và zip được đăng ở mục Releases.
 
 ---
 
-## 6. Dữ liệu người dùng (`%APPDATA%\MeoGoPhim\`)
+## 6. Kiến trúc chính
+
+1. **Đường đi của một phím:**
+   - Hook phím (luồng riêng) phát tiếng, rồi đẩy sự kiện vào hàng đợi `inputQ`.
+   - Mỗi khung hình, luồng giao diện gọi `DrainInput()` để lấy sự kiện ra, rồi tới `OnKey` / `PressKey`.
+   - `PressKey` làm sáng phím, cho mèo chạy tới, sinh hiệu ứng, hiện tên phím, đếm phím.
+2. **Vòng khung hình (`OnTick`):** `DrainInput` → `Step(dt)` (hoạt ảnh) → `Render()`. Tốc độ vẽ:
+   - có chuyển động thì vẽ ngay;
+   - rảnh thì 15 khung/giây;
+   - mèo ngủ thì 6 khung/giây;
+   - bị che kín hoặc khoá máy thì không vẽ.
+3. **Cài đặt ↔ mèo:**
+   - Mỗi lựa chọn gọi một hàm `cat.Set…()` (trong `CatForm.Options.cs`). Hàm này lưu `cfg`, rồi gọi `NotifySettings()` → `SettingsForm.Sync()`, và `Sync()` cập nhật mọi control qua danh sách `syncers`.
+   - Đổi ngôn ngữ hoặc giao diện thì dựng lại cả cửa sổ.
+4. **Trang Cài đặt:**
+   - Control đặt tuyệt đối theo toạ độ `y`. Trong `SettingsForm.Helpers.cs`:
+     - `Section` vẽ tiêu đề nhóm.
+     - `Row` / `FieldCard` vẽ thẻ.
+     - `ChipHolder` vẽ hàng nút.
+     - `FoldBegin` / `FoldEnd` tạo nhóm gập.
+   - Tìm kiếm lập chỉ mục mọi thẻ và tiêu đề nhóm.
+5. **Toạ độ vẽ** dùng khung logic 300×320. Bàn phím đặt ở `KX=60, KY=228, KW=180, KH=58`.
+6. **Ngoại hình:** `CatForm.ResolveLook()` tính mẫu bàn phím đang dùng (`kb`, kể cả chuột riêng đè lên mẫu). Trong Cài đặt, ảnh nhỏ của các ô chọn chỉ vẽ lại khi `SettingsForm.LookKey()` đổi.
+
+---
+
+## 7. Dữ liệu người dùng
+
+**Vị trí:**
+- Mặc định: thư mục `MeoGoPhim-data` cạnh file exe.
+- Nếu thư mục exe không ghi được (ví dụ Program Files): dùng `%APPDATA%\MeoGoPhim\`.
+- Lần đầu chạy bản v3.1 trở lên, dữ liệu cũ trong `%APPDATA%` được chép sang. Bản sao dự phòng của `settings.txt` và `history.txt` vẫn được giữ trong `%APPDATA%`.
 
 | File | Nội dung |
 |---|---|
-| `settings.txt` | Dạng `khoá=giá trị`. Gồm: `x, y, scale, labels, topmost, today, date, theme, accessory, admin, lang, labelsec, species, petname, png1, png2, pnghands, pngscale, handcol, kbstyle, c_fur, c_eye, c_pink, c_paw, c_patcol, c_pattern, k_body, k_cap, k_accent, k_press, k_mouse, k_glow, k_texture, k_mouseshape` |
-| `history.txt` | Mỗi dòng `yyyy-MM-dd=số phím`. Lưu mỗi phút, mỗi 100 phím và khi thoát. Qua nửa đêm, số của ngày cũ được cất vào lịch sử. |
-| `characters\` | Bản sao ảnh PNG người dùng chọn (`main-<thời gian>.png`, `typing-<thời gian>.png`) |
+| `settings.txt` | Dạng `khoá=giá trị`, khoảng 100 khoá. Danh sách đầy đủ ở `Settings.Load` / `Settings.Save`. Màu lưu dạng hex `RRGGBB`; giá trị sai thì tự quay về mặc định. |
+| `history.txt` | Mỗi dòng `yyyy-MM-dd=số phím`. Lưu mỗi phút, mỗi 100 phím và khi thoát. |
+| `characters\` | Bản sao ảnh PNG người dùng chọn. |
+| `log.txt` | Nhật ký lỗi (chỉ có khi đã gặp lỗi). |
 
-Màu được lưu dạng hex `RRGGBB`. Giá trị sai sẽ tự quay về mặc định khi đọc.
+Xuất cài đặt bỏ qua các khoá cá nhân (`PersonalKeys`: vị trí cửa sổ, số phím, thành tựu…).
 
 ---
 
-## 7. Build, đóng gói, kiểm tra
+## 8. Build, kiểm tra, ra bản
+
+**Build:**
 
 ```powershell
-cd C:\Users\ming\Documents\GitHub\typingkeyboardtracking
 powershell -ExecutionPolicy Bypass -File .\build.ps1     # → build\MeoGoPhim.exe
-powershell -ExecutionPolicy Bypass -File .\package.ps1   # → dist\MeoGoPhim-v1.5.0-windows.zip
+powershell -ExecutionPolicy Bypass -File .\package.ps1   # → dist\MeoGoPhim-vX.Y.Z-windows.zip + .sha256 + winget
 ```
 
-Lấy ảnh để kiểm tra mà không cần mở app thật. Các lệnh này chỉ đổi trong bộ nhớ, không ghi đè thiết lập:
+Nếu app đang chạy thì build không ghi đè được exe; thoát app trước.
+
+**Chụp ảnh để kiểm tra** (chỉ đổi trong bộ nhớ, không ghi đè thiết lập):
 
 ```powershell
-.\build\MeoGoPhim.exe --preview chu-de.png vi                 # 7 chủ đề
-.\build\MeoGoPhim.exe --preview nhan-vat.png vi chars         # 6 con vật
-.\build\MeoGoPhim.exe --preview ban-phim.png vi kb            # 20 mẫu bàn phím
-.\build\MeoGoPhim.exe --preview anh.png vi png:C:\duong\dan\nhanvat.png
-.\build\MeoGoPhim.exe --settings-shot caidat.png en 5         # chụp cửa sổ Cài đặt, trang 0–5, dữ liệu mẫu
+.\build\MeoGoPhim.exe --preview nhan-vat.png vi chars          # các loại mèo
+.\build\MeoGoPhim.exe --preview ban-phim.png vi kb             # các mẫu bàn phím
+.\build\MeoGoPhim.exe --settings-shot caidat.png vi 4 600      # Cài đặt: trang 0–8, cuộn xuống 600 px
+.\build\MeoGoPhim.exe --menu-shot menu.png vi                  # menu chuột phải
 ```
 
-Số phiên bản nằm ở `[assembly: AssemblyVersion("…")]` đầu file `src/MeoGoPhim.cs`. `package.ps1` tự đọc số này để đặt tên file zip.
+Nếu đặt biến môi trường `MEO_SHOT_SEARCH=">từ khoá"`, lệnh `--settings-shot` sẽ tìm kiếm rồi nhảy tới kết quả đầu tiên.
 
-### Tự cập nhật (từ v2.4.0, `src/Update.cs`)
+**Ra bản mới:**
+1. Tăng `AssemblyVersion` ở đầu `src/MeoGoPhim.cs`, và thêm mục cho bản đó vào `CHANGELOG.md`.
+2. Chạy `package.ps1`. Muốn ký số thì đặt trước `$env:MEO_SIGN_PFX` và `$env:MEO_SIGN_PASS` (cần Windows SDK).
+3. Commit, push, rồi tạo Release `vX.Y.Z`.
 
-Các bản đã cài hỏi `api.github.com/repos/nameisminh/typingkeyboardtracking/releases/latest` 20 giây sau khi mở và mỗi 6 tiếng. Để **mọi bản cũ (từ v2.4.0 trở lên) đều thấy bản mới**, mỗi lần ra bản phải giữ đúng:
+**Để các bản cũ (từ v2.4.0) tự thấy bản mới:**
+- Release phải ở chế độ **Latest** (không Draft, không Pre-release).
+- Tag lớn hơn bản trước.
+- Đính kèm đủ **2 file**: `MeoGoPhim-vX.Y.Z-windows.zip` và `…zip.sha256`. Thiếu file `.sha256`, hoặc mã không khớp, thì app không cài.
 
-1. Release đăng ở chế độ **Latest** (không Draft, không Pre-release), trên đúng repo này.
-2. Tag dạng `vX.Y.Z`, lớn hơn bản trước.
-3. Đính kèm file zip do `package.ps1` tạo (`MeoGoPhim-vX.Y.Z-windows.zip`, có `MeoGoPhim.exe` bên trong).
-4. Đính kèm **cả** file `MeoGoPhim-vX.Y.Z-windows.zip.sha256`. Thiếu file này, hoặc mã không khớp, thì app không cài.
-5. Phần mô tả Release: viết vài dòng đầu thật gọn (gạch đầu dòng). Chúng hiện trong hộp hỏi cập nhật.
+Bản v2.3.0 trở về trước không tự cập nhật được.
 
-### Ra bản mới (tóm tắt)
-
-1. Tăng `AssemblyVersion` trong `src/MeoGoPhim.cs`.
-2. Chạy `package.ps1`. Kết quả nằm trong `dist\`: file zip, file `.sha256` và các file manifest winget (`dist\winget\…`).
-   - Muốn ký số: đặt `$env:MEO_SIGN_PFX` (đường dẫn file .pfx) và `$env:MEO_SIGN_PASS` trước khi chạy. Cần cài Windows SDK để có `signtool`.
-3. Commit, Push, tạo Release `vX.Y.Z` kèm **2 file** (zip + sha256).
-4. (Tuỳ chọn) Gửi manifest winget: fork `microsoft/winget-pkgs`, chép thư mục `dist\winget\manifests\…` vào, mở pull request. Lần đầu Microsoft duyệt mất vài ngày.
-
-### Cài vào máy (từ v2.4.0, `src/Install.cs`)
-
-- Trong zip có `Cai-dat.cmd`, chạy `MeoGoPhim.exe --install`: chép exe vào `%LOCALAPPDATA%\Programs\MeoGoPhim`, tạo lối tắt Start Menu, đăng ký trong Settings › Apps. Không cần quyền Admin.
-- `MeoGoPhim.exe --uninstall` (hoặc gỡ trong Settings › Apps): gỡ lối tắt, khởi động cùng Windows, tác vụ Admin; hỏi có xoá dữ liệu không.
+**Cài đặt:**
+- `MeoGoPhim.exe --install` chép exe vào `%LOCALAPPDATA%\Programs\MeoGoPhim`, tạo lối tắt Start Menu và đăng ký trong Settings › Apps. Không cần quyền Admin.
+- `--uninstall` để gỡ.
 - Chạy thẳng exe vẫn được, như bản portable.
 
-Bản v2.3.0 trở về trước **không có** phần kiểm tra này, nên người dùng các bản đó phải tải v2.4.0 bằng tay một lần.
+**Winget (tuỳ chọn):** chép `dist\winget\manifests\…` vào một fork của `microsoft/winget-pkgs`, rồi mở pull request.
 
 ---
 
-## 8. Lưu ý kỹ thuật quan trọng
+## 9. Quy tắc khi sửa code
 
-1. **Chỉ dùng cú pháp C# 5.** `csc.exe` của .NET Framework không hỗ trợ `=>` cho thân hàm/thuộc tính, chuỗi `$"..."`, `?.`, `nameof`, `out var`. Viết lambda kiểu `delegate { ... }` hoặc `() => ...`.
-2. **Bảng mã:** mọi file `.cs` là UTF-8 (build với `/codepage:65001`).
-   - **Không** dùng `Get-Content`/`Set-Content` của PowerShell 5.1 khi chưa có `-Encoding UTF8`: lệnh này sẽ làm hỏng chữ tiếng Việt (đã từng xảy ra một lần).
-   - Nên dùng `[IO.File]::ReadAllText(path, [Text.Encoding]::UTF8)` và ghi bằng `UTF8Encoding($false)`.
-3. **Git:** máy không có `git` trong PATH. Dùng git đi kèm GitHub Desktop:
-   `$env:LOCALAPPDATA\GitHubDesktop\app-3.7.1\resources\app\git\cmd\git.exe`.
-   Đẩy code lên GitHub thì dùng nút **Push** trong GitHub Desktop, vì git dòng lệnh không có quyền đăng nhập.
-   - Tên git: `nameisminh`.
-   - Tag `v1.5.0` đã có trên GitHub.
-4. **File exe bị khoá:** nếu app đang chạy, `build.ps1` không ghi đè được exe. Thoát app trước (chuột phải → Thoát).
-5. **Ngôn ngữ giao diện:** mọi chuỗi hiển thị viết bằng `L.T("tiếng Việt", "English")`; số định dạng bằng `L.N(...)`.
-6. **Cửa sổ Cài đặt đồng bộ qua `syncers`:**
-   - Mỗi thay đổi gọi `CatForm.NotifySettings()` → `SettingsForm.Sync()`.
-   - Ảnh xem trước chỉ vẽ lại khi `LookKey()` đổi.
-   - Đổi ngôn ngữ thì dựng lại cả cửa sổ.
-7. **Ngoại hình:** `CatForm.ResolveLook()` tính `baseTheme` (chủ đề, có thể là "custom"), `th` (đã chỉnh theo nhân vật, ví dụ gấu trúc) và `kb` (mẫu bàn phím).
-8. **Toạ độ vẽ** dùng khung logic 300×320. Bàn phím ở `KX=60, KY=228, KW=180, KH=58` (hằng số trong `Desk`).
+1. **Chỉ dùng cú pháp C# 5.** Không dùng `=>` cho thân hàm / thuộc tính, `$"..."`, `?.`, `nameof`, `out var`. Lambda viết kiểu `delegate { ... }` hoặc `() => ...`.
+2. **Mọi file là UTF-8** (build với `/codepage:65001`). Không dùng `Get-Content` / `Set-Content` của PowerShell 5.1 khi chưa có `-Encoding UTF8`, vì sẽ hỏng chữ tiếng Việt. Script PowerShell có chữ tiếng Việt phải lưu UTF-8 **có BOM**.
+3. **Chuỗi giao diện** viết bằng `L.T("tiếng Việt", "English")`; số định dạng bằng `L.N(...)`.
+4. **Trong hook phím / chuột** chỉ được phát tiếng và đẩy vào `inputQ`. Mọi thứ đụng tới giao diện, mèo hay `cfg` phải làm trong `DrainInput`. Hook chậm thì cả máy khựng khi gõ.
+5. **Không lưu hay gửi nội dung phím người dùng gõ.** Chỉ được đếm.
+6. **Thêm nhóm gập trong Cài đặt:**
+   - Ngay sau `Section(...)` và công tắc chính, gọi `var f = FoldBegin(p, ref y, "mã-nhóm");`.
+   - Thêm các thẻ chi tiết.
+   - Kết thúc bằng `FoldEnd(p, ref y, f);`.
+   - Mã nhóm phải khác nhau, vì được lưu trong `opengroups`.
+7. **Thêm lựa chọn mới về bàn phím:** gọi `Demo()` trong hàm `Set…` tương ứng. Gõ thử đi qua `PressKey(vk, true)`: không đếm phím, không combo, không phát tiếng.
+8. **Git:** máy không có `git` trong PATH. Dùng git của GitHub Desktop: `%LOCALAPPDATA%\GitHubDesktop\app-3.7.1\resources\app\git\cmd\git.exe`. Tên git: `nameisminh`.
 9. **Bản quyền:**
    - Mã nguồn theo giấy phép MIT.
-   - Mọi hình ảnh do dự án tự vẽ bằng code.
-   - Mẫu bàn phím chỉ mô tả phong cách và màu, không dùng tên hay logo thương hiệu.
-   - Ảnh nhân vật PNG do người dùng tự cung cấp và tự chịu trách nhiệm.
+   - Mọi hình ảnh tự vẽ bằng code.
+   - Mẫu bàn phím không dùng tên hay logo thương hiệu.
+   - Ảnh PNG do người dùng tự cung cấp và tự chịu trách nhiệm.
 
 ---
 
-## 9. Lỗi đã biết
+## 10. Lỗi đã biết và việc tiếp theo
 
-Đã sửa:
-- **"Packet" khi gõ tiếng Việt:** `KeyboardHook` đọc chữ thật khi gặp `VK_PACKET`.
-- **Backspace:** nhãn đã hiện "⌫".
-- **Rò icon khay:** sửa ở v2.4.0.
+**Đã sửa** (không cần làm lại):
+- Chữ "Packet" khi gõ tiếng Việt.
+- Nhãn Backspace.
+- Rò icon khay.
+- Gõ nhanh bị đơ.
+- Hàng nút bố cục bàn phím bị cắt.
 
-Hiện chưa ghi nhận lỗi mới.
+**Còn mở** (tìm được khi test 03/12/2026, chưa sửa):
+- Mở / đóng Cài đặt nhiều lần thì bộ nhớ tăng dần (~0,2 MB mỗi lần, 36 lần: 5 → 12 MB managed).
+- Hiệu ứng › Đèn bàn phím: dòng "Màu riêng" nằm trên "Hiệu ứng" và vẫn hiện khi màu là "Theo bàn phím".
+- Mở exe lần hai khi mèo đang chạy thì không làm gì, không báo gì.
+- Chưa test: ô mật khẩu trong trình duyệt, Ctrl+Alt+Del / khoá máy thật, game quyền Admin, đổi màn hình / DPI, ngủ máy, tự cập nhật.
 
----
+**Việc tiếp theo:**
+1. Commit các thay đổi sau v3.1.1, rồi ra bản mới (thêm mục vào `CHANGELOG.md`, tăng phiên bản).
+2. Ý tưởng: nút "Gõ thử" cạnh khung xem trước; chọn gõ tiếng Việt / tiếng Anh cho tên phím.
 
-## 10. Việc cần làm tiếp
-
-1. **Sửa lỗi "Packet"** như mục 9, và thêm tuỳ chọn **Gõ tiếng Việt / Gõ tiếng Anh**:
-   - Gõ tiếng Việt: hiện chữ có dấu.
-   - Gõ tiếng Anh: hiện phím thô.
-   - Sau đó ra bản **v1.5.1**: tăng `AssemblyVersion`, chạy `package.ps1`, commit, push, tạo Release mới kèm file zip.
-2. **Đổi repo sang Public**, nếu muốn người khác tải được bản Release.
-3. **Rà soát lỗi toàn bộ code**: chưa làm. Một số điểm nên xem:
-   - Icon khay tạo bằng `GetHicon` nhưng chưa `DestroyIcon`, nên rò rỉ một chút mỗi lần đổi giao diện.
-   - Hiệu năng khi dùng ảnh PNG lớn.
-   - Hiển thị ở các mức DPI khác nhau.
-4. Ý tưởng thêm: nhiều phụ kiện hơn; phụ kiện cho từng con vật; đặt kích thước riêng cho nhân vật ảnh; xuất thống kê ra CSV; ký số cho exe để tránh cảnh báo SmartScreen.
+**Đã quyết định:**
+- **Không ký số exe** (chủ dự án chọn, 03/12/2026). Chấp nhận cảnh báo SmartScreen; đừng đề xuất lại việc mua chứng chỉ ký số. Phần ký số tuỳ chọn trong `package.ps1` cứ để nguyên, không cần dùng.
+- **Test kỹ trước, sửa sau:** trước khi sửa app hay ra bản, phải test thật nhiều (chạy app thật, gõ thật, xem `log.txt`), báo lỗi tìm được cho chủ dự án, rồi chủ dự án mới quyết định sửa gì.
 
 ---
 
 ## 11. Câu dặn khi chuyển sang công cụ khác
 
-> Đây là dự án C# WinForms (.NET Framework 4.x, chỉ cú pháp C# 5), build bằng `build.ps1` dùng `csc.exe` của Windows. Mã nguồn nằm trong `src/` (3 file). Đọc `TONG-QUAT.md` trước, rồi tới `docs/TONG-QUAN.md` để xem chi tiết. Giữ mọi chuỗi giao diện dạng `L.T("vi", "en")`, giữ file UTF-8, và không lưu hay gửi nội dung phím người dùng gõ.
+> Đây là dự án C# WinForms (.NET Framework 4.x, chỉ cú pháp C# 5), build bằng `build.ps1` dùng `csc.exe` của Windows. Mã nguồn nằm trong `src/`, chia nhiều file (bảng ở mục 5, kiến trúc ở mục 6). Đọc `TONG-QUAT.md` trước. Giữ mọi chuỗi giao diện dạng `L.T("vi", "en")`, giữ file UTF-8, không làm việc nặng trong hook phím, và không lưu hay gửi nội dung phím người dùng gõ.

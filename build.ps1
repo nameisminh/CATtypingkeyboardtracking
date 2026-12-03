@@ -21,9 +21,10 @@ $wpf = Join-Path (Split-Path $csc) "WPF"
 $res = @(Get-ChildItem sounds -Recurse -File | ForEach-Object { "/resource:$($_.FullName),snd/$($_.Directory.Name)/$($_.Name)" })
 # Ghi chú cập nhật hiện trong app (cửa sổ "Có gì mới")
 $res += "/resource:$((Resolve-Path CHANGELOG.md).Path),CHANGELOG.md"
+# Biên dịch mọi file .cs trong src\ (mã chia theo phần, xem bảng file trong README)
 & $csc /nologo /target:winexe /codepage:65001 /optimize+ /out:build\MeoGoPhim.exe /lib:"$wpf" @res `
     /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:UIAutomationClient.dll /r:UIAutomationTypes.dll /r:WindowsBase.dll /r:System.Web.Extensions.dll `
     /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll `
-    src\MeoGoPhim.cs src\SettingsForm.cs src\Looks.cs src\Audio.cs src\Vorbis.cs src\Update.cs src\Install.cs src\Play.cs src\Notes.cs
+    src\*.cs
 if ($LASTEXITCODE -ne 0) { throw "Build failed." }
 Write-Host "OK -> build\MeoGoPhim.exe"

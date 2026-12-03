@@ -44,7 +44,8 @@ namespace MeoGoPhim
             if (string.IsNullOrEmpty(path)) { Profile = ""; return L.T("Không thấy gói âm thanh.", "Sound pack not found."); }
             if (path != loadedPath || packAll.Count == 0)
             {
-                string err = LoadPack(path);
+                string err;
+                lock (packGate) err = LoadPack(path);
                 if (err != null) { Profile = ""; return err; }
             }
             Profile = id;
@@ -299,15 +300,20 @@ namespace MeoGoPhim
             return buf;
         }
 
+        // Tiếng gõ phát ngay trên luồng hook phím. Đang nạp gói âm thanh (luồng giao diện) thì bỏ qua tiếng này,
+        // không chờ: hook mà chờ thì cả máy gõ bị khựng.
+        static readonly object packGate = new object();
         static void Sound(int vk, bool up)
         {
             if (Profile == "" || Muted) return;
+            if (!System.Threading.Monitor.TryEnter(packGate)) return;
             try
             {
                 short[] pcm = up ? PackUpSound(vk) : PackSound(vk);
                 if (pcm != null) Mixer.Play(pcm, Gain * (up && Profile == "pack" ? 0.6f : 1f));
             }
             catch { }
+            finally { System.Threading.Monitor.Exit(packGate); }
         }
 
         // Nghe thử: gõ chữ "hello" + Space (nhấn rồi nhả từng phím)
@@ -331,6 +337,9 @@ namespace MeoGoPhim
         }
 
         // Tiếng "ting" khi đạt mốc combo; level càng cao càng nhiều nốt
+        // Gọi lúc thoát app (sau khi đã gỡ hook phím)
+        public static void Shutdown() { try { Mixer.Close(); } catch { } }
+
         public static void Ding(int level)
         {
             if (Muted) return;
@@ -510,6 +519,7 @@ namespace MeoGoPhim
         }
 
         // Trả về null nếu nạp được, ngược lại là lời báo lỗi
+        public static string LoadPackSafe(string path) { lock (packGate) return LoadPack(path); }
         public static string LoadPack(string path)
         {
             string err = LoadCore(path);
@@ -877,6 +887,7 @@ namespace MeoGoPhim
             static bool Init()
             {
                 if (dev != null) return true;
+                if (closed) return false;
                 var f = new WAVEFORMATEX { wFormatTag = 1, nChannels = 1, nSamplesPerSec = Rate, nAvgBytesPerSec = Rate * 2, nBlockAlign = 2, wBitsPerSample = 16 };
                 var d = new IntPtr[Voices];
                 for (int i = 0; i < Voices; i++)
@@ -887,13 +898,85 @@ namespace MeoGoPhim
                 return true;
             }
 
+            // Play chỉ bỏ tiếng vào hàng đợi rồi trả về ngay: hàm này được gọi từ hook phím, mà Windows bắt cả máy
+            // chờ hook trả lời. Việc gửi tiếng cho waveOut (có thể mất ~10 ms khi phải dừng một tiếng đang kêu)
+            // làm ở luồng âm thanh riêng.
+            struct Job { public short[] Pcm; public float Gain; }
+            static readonly System.Collections.Concurrent.ConcurrentQueue<Job> jobs = new System.Collections.Concurrent.ConcurrentQueue<Job>();
+            static readonly System.Threading.AutoResetEvent wake = new System.Threading.AutoResetEvent(false);
+            static volatile System.Threading.Thread worker;
+            static readonly int FlagsOffset = (int)Marshal.OffsetOf(typeof(WAVEHDR), "dwFlags");
+
+            [DllImport("winmm.dll")] static extern int waveOutClose(IntPtr hwo);
+            static volatile bool closed;
+
+            // Lúc thoát app: dừng và đóng thiết bị âm thanh. Để Windows tự dọn thì tiến trình có lúc nán lại ~2 giây.
+            public static void Close()
+            {
+                closed = true;
+                var w = worker;
+                if (w != null) { wake.Set(); w.Join(500); } // cho luồng âm thanh tự kết thúc
+                lock (gate)
+                {
+                    if (dev == null) return;
+                    for (int v = 0; v < Voices; v++)
+                    {
+                        waveOutReset(dev[v]);
+                        if (prepared[v]) { waveOutUnprepareHeader(dev[v], hdr[v], HdrSize); prepared[v] = false; }
+                        waveOutClose(dev[v]);
+                    }
+                    dev = null;
+                }
+            }
+
             public static void Play(short[] pcm, float gain)
             {
-                if (pcm == null || pcm.Length == 0 || gain <= 0) return;
+                if (pcm == null || pcm.Length == 0 || gain <= 0 || closed) return;
+                if (worker == null)
+                    lock (gate)
+                        if (worker == null)
+                        {
+                            var w = new System.Threading.Thread(Loop) { IsBackground = true, Name = "MeoGoPhim audio", Priority = System.Threading.ThreadPriority.AboveNormal };
+                            w.Start();
+                            worker = w;
+                        }
+                // gõ dồn nhanh hơn tốc độ phát: bỏ tiếng cũ nhất, đừng để tiếng phát trễ so với phím
+                Job old;
+                while (jobs.Count >= Voices && jobs.TryDequeue(out old)) { }
+                jobs.Enqueue(new Job { Pcm = pcm, Gain = gain });
+                wake.Set();
+            }
+
+            static void Loop()
+            {
+                while (true)
+                {
+                    wake.WaitOne();
+                    if (closed) return;
+                    Job j;
+                    while (!closed && jobs.TryDequeue(out j))
+                        try { Write(j.Pcm, j.Gain); } catch { }
+                }
+            }
+
+            // Giọng rảnh (đã phát xong) thì dùng luôn; hết giọng rảnh mới phải dừng giọng cũ nhất
+            static int PickVoice()
+            {
+                for (int k = 0; k < Voices; k++)
+                {
+                    int v = (next + k) % Voices;
+                    if (!prepared[v] || (Marshal.ReadInt32(hdr[v], FlagsOffset) & 1 /*WHDR_DONE*/) != 0) { next = (v + 1) % Voices; return v; }
+                }
+                int o = next; next = (next + 1) % Voices;
+                return o;
+            }
+
+            static void Write(short[] pcm, float gain)
+            {
                 lock (gate)
                 {
                     if (!Init()) return;
-                    int v = next; next = (next + 1) % Voices;
+                    int v = PickVoice();
                     waveOutReset(dev[v]);
                     if (prepared[v]) { waveOutUnprepareHeader(dev[v], hdr[v], HdrSize); prepared[v] = false; }
                     int n = Math.Min(pcm.Length, MaxSamples);
