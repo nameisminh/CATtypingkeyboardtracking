@@ -3,8 +3,8 @@
 > Bản tóm tắt để chuyển dự án sang phiên làm việc, máy hoặc công cụ khác. Đọc file này trước.
 >
 > - **Cập nhật:** 03/12/2026
-> - **Bản đã phát hành mới nhất:** v3.1.1
-> - **Trên máy:** có thay đổi sau v3.1.1, chưa commit (xem mục 4)
+> - **Bản đã phát hành mới nhất:** v3.2.0
+> - **Trên máy:** khớp với GitHub (không có thay đổi chưa commit)
 > - **Chi tiết từng bản:** `CHANGELOG.md` · Nhật ký làm app cho người không lập trình: `docs/TONG-QUAN.md`
 
 ---
@@ -26,8 +26,8 @@
 |---|---|
 | Repo trên máy | `C:\Users\ming\Documents\GitHub\typingkeyboardtracking` |
 | Repo GitHub | `https://github.com/nameisminh/typingkeyboardtracking` (**Public**, nhánh `main`) |
-| Bản mới nhất | Release **v3.1.1** (Latest), commit `4458cf7` |
-| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1 |
+| Bản mới nhất | Release **v3.2.0** (Latest), commit `72602b5` |
+| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0 |
 | Dữ liệu người dùng | Thư mục `MeoGoPhim-data` cạnh file exe (xem mục 7) |
 
 ---
@@ -88,9 +88,9 @@
 | v3.0.0 | Trang Tổng quan, xem trước 3D, chế độ gọn, tuỳ chỉnh chữ combo, menu gọn. |
 | v3.1.0 | 29 loại mèo, 38 mẫu bàn phím, 8 kiểu chuột, pha màu, biểu cảm tuỳ chỉnh, dữ liệu cạnh exe, xuất / nhập cài đặt. |
 | v3.1.1 | Nhẹ CPU / RAM, bố cục 40 / 75 / 89, tiếng meo thật, tuỳ chỉnh thông báo, ghi chú cập nhật. |
-| **Chưa phát hành** | Xem bên dưới. |
+| v3.2.0 | Gõ nhanh không đơ (hook + âm thanh luồng riêng), không giành bàn phím, hết kẹt Ctrl, che mắt ô mật khẩu, hoạt ảnh mới, Cài đặt gập gọn, nhật ký lỗi, chia nhỏ mã nguồn. |
 
-**Thay đổi sau v3.1.1 (đang ở trên máy, chưa commit):**
+**Chi tiết v3.2.0:**
 - **Gõ nhanh không còn đơ.** Hook phím / chuột chuyển sang luồng riêng.
   - Thời gian gửi 8 phím lúc app bận: 580–600 ms → 160–200 ms.
   - Một khung hình lúc gõ 20 phím/giây: 4,6 → khoảng 3,6–4 ms.
@@ -283,7 +283,7 @@ Bản v2.3.0 trở về trước không tự cập nhật được.
 - Chưa test: ô mật khẩu trong trình duyệt, Ctrl+Alt+Del / khoá máy thật, game quyền Admin, đổi màn hình / DPI, ngủ máy, tự cập nhật.
 
 **Việc tiếp theo:**
-1. Commit các thay đổi sau v3.1.1, rồi ra bản mới (thêm mục vào `CHANGELOG.md`, tăng phiên bản).
+1. Sửa các lỗi "Còn mở" ở trên nếu chủ dự án đồng ý (test trước, hỏi rồi mới sửa).
 2. Ý tưởng: nút "Gõ thử" cạnh khung xem trước; chọn gõ tiếng Việt / tiếng Anh cho tên phím.
 
 **Đã quyết định:**
