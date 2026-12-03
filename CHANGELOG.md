@@ -3,6 +3,23 @@
 Mèo Gõ Phím (Typing Cat). Mỗi phiên bản có phần tiếng Việt và tiếng Anh; app đọc file này để hiện mục "Có gì mới".
 Each version has a Vietnamese and an English part; the app reads this file for its "What's new" window.
 
+## v3.2.0 · 2026-12-03
+### Tiếng Việt
+- **Gõ nhanh không còn đơ máy:** mèo nhận phím và chuột ở một luồng riêng, tiếng gõ phát ở luồng âm thanh riêng. Gõ dồn hay bấm liên tục khi chơi game không còn làm cả máy khựng lại.
+- **Không giành bàn phím nữa:** mèo mở lên (khởi động cùng Windows, tải lại, sau khi cập nhật) thì chữ bạn đang gõ vẫn vào đúng ô, không rơi vào cửa sổ mèo.
+- **Hết lỗi Ctrl bị "kẹt":** sau Ctrl+Alt+Del, khoá máy hay hộp hỏi quyền Admin, lăn chuột qua mèo không còn tự phóng to, WPM vẫn đếm đúng.
+- **Ô mật khẩu:** gõ vào ô mật khẩu ở app nào mèo cũng vòng đuôi che mắt, không hiện tên phím.
+- **Hoạt ảnh mới:** tên phím xếp hàng chạy ngang phía trên bàn phím; mắt mèo sáng to ra khi bạn rê chuột; phím bên trái do chân trái bấm, bên phải do chân phải.
+- **Cài đặt gọn hơn:** mỗi nhóm chỉ hiện công tắc chính, phần chi tiết gập sau "Tuỳ chỉnh ▾"; tìm kiếm tự mở đúng nhóm; mục ít dùng gộp vào "Nâng cao". Bấm một lựa chọn về bàn phím thì mèo gõ thử cho xem.
+- **Nhẹ máy hơn** khi mèo ngủ, bị cửa sổ khác che kín hoặc khi khoá máy. Có nhật ký lỗi (log.txt) trong thư mục dữ liệu.
+### English
+- **Fast typing no longer stalls your PC:** the cat reads keys and mouse on its own thread and plays key sounds on an audio thread, so fast bursts and key mashing in games stay smooth.
+- **No more stolen focus:** when the cat starts (with Windows, after a reload or an update) what you type still goes to the box you're typing in.
+- **No more "stuck" Ctrl:** after Ctrl+Alt+Del, locking the PC or an Admin prompt, scrolling over the cat no longer zooms it and WPM keeps counting.
+- **Password fields:** typing into a password box in any app makes the cat cover its eyes with its tail, with no key names shown.
+- **New animations:** key names run in a row above the keyboard; the cat's eyes widen when you move the mouse; left-side keys are pressed by the left paw, right-side keys by the right.
+- **Tidier Settings:** each group shows its main switch, details fold under "Customize ▾"; search opens the right group; rarely used items moved to "Advanced". Picking a keyboard option makes the cat type a few keys so you can see it.
+- **Lighter** while the cat sleeps, is fully covered or the PC is locked. Errors are written to log.txt in the data folder.
 ## v3.1.1 · 2026-12-03
 ### Tiếng Việt
 - **Nhẹ máy hơn nhiều:** bàn phím được vẽ sẵn một lần thay vì vẽ lại cả trăm phím mỗi khung hình, ảnh mèo đưa lên màn hình không còn tạo ảnh mới mỗi lần. CPU giảm khoảng 3 lần, RAM còn khoảng một nửa.
