@@ -75,6 +75,7 @@ namespace MeoGoPhim
 
         public static string Profile = "";
         public static int Volume = 70;
+        public static int MeowVolume = 70; // âm lượng tiếng mèo, riêng với tiếng gõ
         static readonly Random rng = new Random();
 
         // Phát tiếng nhấn phím vk
@@ -106,13 +107,13 @@ namespace MeoGoPhim
                         lp += ((float)(r.NextDouble() * 2 - 1) - lp) * 0.05f;           // tiếng ồn đã lọc trầm
                         b[i] = (float)((lp * 3 + Math.Sin(2 * Math.PI * 52 * t) * 0.4) * pulse * breath);
                     }
-                    Mixer.Play(ToPcm(b, 0.55f), Gain * 0.9f);
+                    Mixer.Play(ToPcm(b, 0.55f), MeowGain * 0.9f);
                     return;
                 }
                 // Tiếng mèo thu thật: phát nguyên bản như file gốc, không đổi cao độ, tốc độ hay độ to.
                 // Chỉ theo thanh âm lượng: 100% = to đúng như file.
                 var smp = MeowSample();
-                if (smp != null) Mixer.Play(smp, Gain / 1.3f);
+                if (smp != null) Mixer.Play(smp, MeowGain / 1.3f);
             }
             catch { }
         }
@@ -285,6 +286,7 @@ namespace MeoGoPhim
         }
 
         static float Gain { get { return (float)Math.Pow(Math.Max(0, Math.Min(100, Volume)) / 100.0, 2) * 1.3f; } }
+        static float MeowGain { get { return (float)Math.Pow(Math.Max(0, Math.Min(100, MeowVolume)) / 100.0, 2) * 1.3f; } }
 
 
         // float → PCM 16-bit, chuẩn hoá đỉnh về mức peak (0..1)

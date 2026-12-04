@@ -140,14 +140,15 @@ namespace MeoGoPhim
         NotifyIcon tray;
         ContextMenuStrip menu, trayMenu;
         ToolStripMenuItem miSettingsTray;
-        ToolStripMenuItem miCombo; ToolStripMenuItem miLabels, miTop, miStartup, miShow, miAdmin;
+        ToolStripMenuItem miCombo, miWpm; ToolStripMenuItem miLabels, miTop, miStartup, miShow, miAdmin;
         ToolStripMenuItem miLang, miLangVi, miLangEn, miExit, miReload, miSettings, miStats, miChar, miLock, miSound, miAutoLock, miMore;
         ToolStripMenuItem miUpdate; ToolStripSeparator miUpdateSep;
         ToolStripMenuItem miCount, miLockCat, miHideCat, miExitCat, miMeow, miEditMenu, miSize, miVol;
         readonly bool elevated = Elevation.IsElevated();
         readonly HashSet<int> warnedPids = new HashSet<int>();
         double nextFgCheck, nextFsCheck; int lastFgPid; bool fgBlocked; string fgName = "";
-        Font labelFont, zFont;
+        Font labelFont, zFont, bubbleFont, wpmFont;   // tên phím, zZz, bong bóng chữ, WPM
+        FontFamily comboFamily;                       // chữ combo + lời khen (vẽ thành đường viền)
 
         public static CatForm Instance;
         // Lần đầu gặp lỗi trong phiên: báo nhẹ một lần, chỉ chỗ xem nhật ký
@@ -172,8 +173,8 @@ namespace MeoGoPhim
             // TopMost của WinForms kích hoạt cửa sổ lúc hiện, mèo sẽ giành bàn phím của ô bạn đang gõ.
             using (var g = Graphics.FromHwnd(IntPtr.Zero)) dpi = g.DpiX / 96f;
 
-            labelFont = new Font("Segoe UI", 10f, FontStyle.Bold, GraphicsUnit.Pixel);
             zFont = new Font("Segoe UI", 13f, FontStyle.Bold, GraphicsUnit.Pixel);
+            ApplyFonts();
 
             RollDay();
 
@@ -228,18 +229,44 @@ namespace MeoGoPhim
         }
 
         // ---------- Ngoại hình: ảnh nhân vật, bàn phím ----------
-        void ResolveLook()
+        void ResolveLook() { ResolveLook(true); }
+
+        // Chuột riêng (Cài đặt › Chuột) đè lên chuột của mẫu bàn phím; chép mẫu ra để không sửa mẫu dùng chung
+        KbStyle WithMouse(KbStyle k, int shape)
         {
-            kb = cfg.KbStyleId == "custom" ? KbStyle.Custom(cfg) : (KbStyle.Find(cfg.KbStyleId) ?? KbStyle.All[0]);
-            // chuột riêng đè lên mẫu (chép mẫu ra để không sửa mẫu dùng chung)
-            if (cfg.MShape >= 0 || cfg.MCol != "" || cfg.MLight > 0 || !cfg.MWire)
-            {
-                kb = kb.Clone();
-                if (cfg.MShape >= 0) kb.MouseShape = cfg.MShape;
-                if (cfg.MCol != "") kb.MouseCol = Gfx.C(cfg.MCol);
-                kb.MouseLight = cfg.MLight;
-                kb.Wireless = !cfg.MWire;
-            }
+            if (shape < 0 && cfg.MCol == "" && cfg.MLight == 0 && cfg.MWire) return k;
+            k = k.Clone();
+            if (shape >= 0) k.MouseShape = shape;
+            if (cfg.MCol != "") k.MouseCol = Gfx.C(cfg.MCol);
+            k.MouseLight = cfg.MLight;
+            k.Wireless = !cfg.MWire;
+            return k;
+        }
+        KbStyle StyleOf(string id) { return id == "custom" ? KbStyle.Custom(cfg) : (KbStyle.Find(id) ?? KbStyle.All[0]); }
+
+        // ---------- Xem thử khi rê chuột lên một ô trong Cài đặt ----------
+        // Đổi tạm diện mạo (giống mèo, bàn phím, chuột, phụ kiện) cho mèo trên màn hình và khung xem trước; không lưu gì.
+        // kind null: trả lại đúng như thiết lập đang dùng.
+        public void Peek(string kind, string key)
+        {
+            ResolveLook(false);
+            if (kind != null && key != null)
+                switch (kind)
+                {
+                    case "cat": catLook = key == "custom" ? CatColors.Custom(cfg.CFur, cfg.CStripe) : (CatColors.Find(key) ?? catLook); break;
+                    case "kb": kb = WithArt(WithMouse(StyleOf(key), cfg.MShape)); break;
+                    case "mouse": { int sh; if (int.TryParse(key, out sh)) kb = WithMouse(StyleOf(cfg.KbStyleId), sh < 0 ? StyleOf(cfg.KbStyleId).MouseShape : sh); } break;
+                    case "head": catAcc = catAcc.Copy(); catAcc.Head = key; break;
+                    case "neck": catAcc = catAcc.Copy(); catAcc.Neck = key; break;
+                    case "face": catAcc = catAcc.Copy(); catAcc.Face = key; break;
+                }
+            if (kind == "cat") catLook = SkinPaint.ApplyCat(catLook, paint, cfg.CEyeStyle, cfg.CShape, cfg.CEars, true);
+            Render();
+        }
+
+        void ResolveLook(bool trayToo)
+        {
+            kb = WithMouse(StyleOf(cfg.KbStyleId), cfg.MShape);
             Desk.Fx = cfg.KbFx;
             Desk.FxRainbow = cfg.KbFxCol == "rainbow";
             Desk.FxCustom = cfg.KbFxCol.Length == 6 ? Gfx.C(cfg.KbFxCol) : Color.Empty;
@@ -251,7 +278,12 @@ namespace MeoGoPhim
             };
             seasonDay = DateTime.Today;
             if (cfg.Seasonal) Season.Dress(catAcc, Season.Id(seasonDay));
-            if (tray != null)
+            // màu tự tô + chi tiết mèo phủ lên skin đang chọn
+            paint = SkinPaint.Parse(cfg.Paint);
+            catLook = SkinPaint.ApplyCat(catLook, paint, cfg.CEyeStyle, cfg.CShape, cfg.CEars, false);
+            kb = SkinPaint.ApplyKb(kb, paint);
+            kb = WithArt(kb);
+            if (trayToo && tray != null)
             {
                 var oldIcon = tray.Icon;
                 tray.Icon = MakeTrayIcon();
@@ -292,6 +324,7 @@ namespace MeoGoPhim
         public void SetCatColor(string id)
         {
             cfg.CatCol = id;
+            ClearCatPaint();
             LookChanged();
             SpawnHeart();
         }
@@ -301,6 +334,7 @@ namespace MeoGoPhim
         {
             if (cfg.CatCol != "custom") { cfg.CFur = Hex(catLook.Fur); cfg.CStripe = Hex(catLook.Stripe); }
             if (stripe) cfg.CStripe = Hex(c); else cfg.CFur = Hex(c);
+            ClearPaintPart(stripe ? "cat.stripe" : "cat.fur");
             cfg.CatCol = "custom";
             LookChanged();
         }
@@ -358,5 +392,6 @@ namespace MeoGoPhim
             g.Restore(st);
         }
         public string LayoutId { get { return layout.Id; } }
+        public KeyLayout KbLayout { get { return layout; } }
     }
 }

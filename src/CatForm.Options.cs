@@ -123,6 +123,67 @@ namespace MeoGoPhim
             ApplyTheme(true);
         }
 
+        // ---------- Phông chữ ----------
+        // place: ui (cả app: Cài đặt + menu), key (tên phím), combo (combo, lời khen, WPM), bubble (bong bóng chữ trên đầu mèo)
+        public static readonly string[] FontPlaces = { "ui", "key", "combo", "bubble" };
+        public string FontOf(string place)
+        {
+            switch (place) { case "ui": return cfg.FontUi; case "key": return cfg.FontKey; case "combo": return cfg.FontCombo; default: return cfg.FontBubble; }
+        }
+        public void SetFont(string place, string spec)
+        {
+            spec = spec ?? "";
+            switch (place)
+            {
+                case "ui": cfg.FontUi = spec; break;
+                case "key": cfg.FontKey = spec; break;
+                case "combo": cfg.FontCombo = spec; break;
+                case "bubble": cfg.FontBubble = spec; break;
+                default: return;
+            }
+            cfg.Save();
+            ApplyFonts();
+            if (place == "ui")
+            {
+                ApplyMenuFont();
+                if (settingsForm != null && !settingsForm.IsDisposed) settingsForm.ApplyUiFont();
+            }
+            else if (place == "bubble") { nameT = 2.5f; }   // hiện tên mèo một lúc cho thấy phông mới
+            if (place == "key" || place == "combo") Demo();
+            Render();
+            NotifySettings();
+        }
+
+        static void SwapFont(ref Font f, Font nf) { var o = f; f = nf; if (o != null && o != nf) o.Dispose(); }
+
+        // Dựng lại phông trên mèo theo thiết lập; chỗ nào để trống thì theo phông app, app để trống thì Segoe UI
+        void ApplyFonts()
+        {
+            UI.Override = AppFonts.Family(cfg.FontUi);
+            FontFamily key = AppFonts.Family(cfg.FontKey) ?? UI.Override, bub = AppFonts.Family(cfg.FontBubble) ?? UI.Override,
+                cmb = AppFonts.Family(cfg.FontCombo) ?? UI.Override;
+            SwapFont(ref labelFont, AppFonts.Make(key, 10f, FontStyle.Bold, GraphicsUnit.Pixel) ?? new Font("Segoe UI", 10f, FontStyle.Bold, GraphicsUnit.Pixel));
+            SwapFont(ref bubbleFont, AppFonts.Make(bub, 10f, FontStyle.Bold, GraphicsUnit.Pixel) ?? new Font("Segoe UI", 10f, FontStyle.Bold, GraphicsUnit.Pixel));
+            SwapFont(ref wpmFont, AppFonts.Make(cmb, 10f, FontStyle.Bold, GraphicsUnit.Pixel) ?? new Font("Segoe UI", 10f, FontStyle.Bold, GraphicsUnit.Pixel));
+            comboFamily = cmb;
+            if (comboPath != null) { comboPath.Dispose(); comboPath = null; }
+            if (msgPath != null) { msgPath.Dispose(); msgPath = null; }
+        }
+
+        Font MenuFont(FontStyle st) { return AppFonts.Make(UI.Override, 9.5f, st) ?? new Font("Segoe UI", 9.5f, st); }
+        void ApplyMenuFont()
+        {
+            if (menu == null) return;
+            menu.Font = MenuFont(FontStyle.Regular);
+            if (trayMenu != null) trayMenu.Font = menu.Font;
+            if (miSettings != null) miSettings.Font = MenuFont(FontStyle.Bold);
+            if (miUpdate != null) miUpdate.Font = MenuFont(FontStyle.Bold);
+            if (sizeSlider != null) sizeSlider.Font = menu.Font;
+            if (volSlider != null) volSlider.Font = menu.Font;
+            if (sizeLabel != null) sizeLabel.Font = menu.Font;
+            if (volLabel != null) volLabel.Font = menu.Font;
+        }
+
         // Đổi màu menu chuột phải + cửa sổ Cài đặt theo chủ đề hiện tại
         void ApplyTheme(bool force)
         {
@@ -156,10 +217,22 @@ namespace MeoGoPhim
             NotifySettings();
         }
 
+        // Âm lượng tiếng mèo (riêng với tiếng gõ); preview = kêu thử một tiếng (khi thả thanh trượt)
+        public void SetMeowVolume(int v, bool preview)
+        {
+            cfg.MeowVol = Math.Max(0, Math.Min(100, v));
+            KeySound.MeowVolume = cfg.MeowVol;
+            if (!preview) return;
+            cfg.Save();
+            lastMeow = -10; Meow(0);
+            NotifySettings();
+        }
+
         // Tiếng gõ: bật theo công tắc Âm thanh + kiểu đã chọn
         void ApplySound()
         {
             KeySound.Volume = cfg.Volume;
+            KeySound.MeowVolume = cfg.MeowVol;
             if (KeySound.Use(cfg.Sound ? cfg.KeySnd : "", cfg.KeyPack) != null && cfg.KeySnd == "pack")
                 KeySound.Use(KeySound.DefaultId, "");   // gói của bạn bị xoá/hỏng: dùng tạm gói có sẵn
             if (KeySound.UseMeow(cfg.MeowSnd, cfg.MeowFile) != null)
@@ -339,6 +412,7 @@ namespace MeoGoPhim
         public void SetKbStyle(string id)
         {
             cfg.KbStyleId = id;
+            ClearKbPaint();
             LookChanged();
             foreach (var k in keys) k.Glow = 0.6f;
             Demo();
@@ -359,6 +433,7 @@ namespace MeoGoPhim
                 case "k_mouse": cfg.KMouse = h; break;
                 default: return;
             }
+            ClearPaintPart(key == "k_body" ? "kb.body" : key == "k_cap" ? "kb.keys" : key == "k_accent" ? "kb.accent" : key == "k_press" ? "kb.press" : "kb.mouse");
             cfg.KbStyleId = "custom";
             LookChanged();
             Demo();
@@ -445,7 +520,7 @@ namespace MeoGoPhim
             if (key == "shape") cfg.MShape = v; else if (key == "light") cfg.MLight = v; else if (key == "wire") cfg.MWire = v != 0;
             LookChanged();
         }
-        public void SetMouseColor(Color c) { cfg.MCol = c.IsEmpty ? "" : Hex(c); LookChanged(); }
+        public void SetMouseColor(Color c) { cfg.MCol = c.IsEmpty ? "" : Hex(c); ClearPaintPart("kb.mouse"); LookChanged(); }
 
         // Xoay cả cảnh quanh tâm bàn phím, thu nhỏ vừa đủ để không bị cắt mép cửa sổ
         Matrix SceneMatrix()

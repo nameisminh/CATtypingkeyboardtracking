@@ -694,14 +694,15 @@ namespace MeoGoPhim
         GraphicsPath comboPath, msgPath;
         string comboPathKey, msgPathKey;
         static readonly FontFamily SegoeUi = new FontFamily("Segoe UI");
-        static GraphicsPath TextPath(ref GraphicsPath cache, ref string key, string text, float size, StringAlignment align)
+        static GraphicsPath TextPath(ref GraphicsPath cache, ref string key, string text, float size, StringAlignment align, FontFamily fam = null)
         {
-            string k = text + "|" + size + "|" + (int)align;
+            if (fam == null) fam = SegoeUi;
+            string k = text + "|" + size + "|" + (int)align + "|" + fam.Name;
             if (cache != null && key == k) return cache;
             if (cache != null) cache.Dispose();
             cache = new GraphicsPath();
             using (var fmt = new StringFormat { Alignment = align, LineAlignment = StringAlignment.Center })
-                cache.AddString(text, SegoeUi, (int)FontStyle.Bold, size, new PointF(0, 0), fmt);
+                cache.AddString(text, fam, (int)AppFonts.BestStyle(fam, FontStyle.Bold), size, new PointF(0, 0), fmt);
             key = k;
             return cache;
         }
@@ -731,7 +732,7 @@ namespace MeoGoPhim
             g.TranslateTransform(ax, ay);
             g.ScaleTransform(sc, sc);
             // hình chữ chỉ dựng lại khi số combo đổi, không phải mỗi khung hình
-            var path = TextPath(ref comboPath, ref comboPathKey, txt, 15, align);
+            var path = TextPath(ref comboPath, ref comboPathKey, txt, 15, align, comboFamily);
             using (var ol = new Pen(Color.FromArgb((int)(230 * a), 0x2A, 0x26, 0x26), 3.2f) { LineJoin = LineJoin.Round }) g.DrawPath(ol, path);
             using (var b = new SolidBrush(Gfx.A(col, (int)(255 * a)))) g.FillPath(b, path);
             g.Restore(st);
@@ -745,7 +746,7 @@ namespace MeoGoPhim
                 // góc cửa sổ: lời khen nằm dưới; các chỗ khác: nằm trên để không đè lên mèo
                 float ma = Math.Min(1f, comboMsgT / 0.4f), rise = (1.6f - comboMsgT) * 6;
                 float my = cfg.ComboPos == "tr" ? ay + 26 - rise : ay - 20 - rise;
-                var mpath = TextPath(ref msgPath, ref msgPathKey, comboMsg, 11, align);
+                var mpath = TextPath(ref msgPath, ref msgPathKey, comboMsg, 11, align, comboFamily);
                 var ms = g.Save();
                 g.TranslateTransform(ax, my);
                 using (var ol = new Pen(Color.FromArgb((int)(220 * ma), 0x2A, 0x26, 0x26), 2.6f) { LineJoin = LineJoin.Round }) g.DrawPath(ol, mpath);

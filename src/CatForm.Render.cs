@@ -659,7 +659,7 @@ namespace MeoGoPhim
         {
             if (string.IsNullOrEmpty(msg)) return;
             var fmt = StringFormat.GenericTypographic;
-            SizeF ts = g.MeasureString(msg, labelFont, 400, fmt);
+            SizeF ts = g.MeasureString(msg, bubbleFont, 400, fmt);
             float w = ts.Width + 16, h = 18, x = 150 - w / 2, y = 22;
             int a = (int)(255 * Gfx.Clamp(alpha, 0, 1));
             Color bg = Gfx.C("2A2A35");
@@ -669,7 +669,7 @@ namespace MeoGoPhim
                 using (var p = Gfx.RR(x, y, w, h, 9)) g.FillPath(b, p);
                 g.FillPolygon(b, new[] { Gfx.P(144, y + h - 0.5f), Gfx.P(156, y + h - 0.5f), Gfx.P(150, y + h + 6) });
             }
-            using (var b = new SolidBrush(Gfx.A(fg, a))) g.DrawString(msg, labelFont, b, x + 8, y + (h - ts.Height) / 2 - 0.5f, fmt);
+            using (var b = new SolidBrush(Gfx.A(fg, a))) g.DrawString(msg, bubbleFont, b, x + 8, y + (h - ts.Height) / 2 - 0.5f, fmt);
         }
 
         // Hai bàn tay nhỏ gõ phím / cầm chuột (đi kèm nhân vật ảnh)

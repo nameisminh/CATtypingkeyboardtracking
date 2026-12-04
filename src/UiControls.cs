@@ -50,9 +50,11 @@ namespace MeoGoPhim
             f.Dispose();
             return null;
         }
-        public static Font Body(float size) { return TryFont("Segoe UI Variable Text", size) ?? new Font("Segoe UI", size); }
-        public static Font Semi(float size) { return TryFont("Segoe UI Variable Text Semibold", size) ?? TryFont("Segoe UI Semibold", size) ?? new Font("Segoe UI", size, FontStyle.Bold); }
-        public static Font Display(float size) { return TryFont("Segoe UI Variable Display Semib", size) ?? Semi(size); }
+        // Phông của cả app do người dùng chọn (Cài đặt › Chung › Phông chữ); null = phông Windows
+        public static FontFamily Override;
+        public static Font Body(float size) { return AppFonts.Make(Override, size, FontStyle.Regular) ?? TryFont("Segoe UI Variable Text", size) ?? new Font("Segoe UI", size); }
+        public static Font Semi(float size) { return AppFonts.Make(Override, size, FontStyle.Bold) ?? TryFont("Segoe UI Variable Text Semibold", size) ?? TryFont("Segoe UI Semibold", size) ?? new Font("Segoe UI", size, FontStyle.Bold); }
+        public static Font Display(float size) { return AppFonts.Make(Override, size, FontStyle.Bold) ?? TryFont("Segoe UI Variable Display Semib", size) ?? Semi(size); }
 
         static string iconFont;
         public static string IconFont
@@ -97,6 +99,33 @@ namespace MeoGoPhim
         protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
         protected void ClearToParent(Graphics g) { g.Clear(Parent != null ? Parent.BackColor : UI.Bg); }
+    }
+
+    // Mục trong bảng chọn có ngôi sao "yêu thích": bấm ngôi sao (hoặc chuột phải) để thêm / bỏ
+    interface IStarItem
+    {
+        bool Starrable { get; set; }   // hiện ngôi sao
+        bool Fav { get; set; }
+        event EventHandler StarClick;
+    }
+
+    static class StarArt
+    {
+        public static readonly Color Gold = Color.FromArgb(255, 245, 179, 1);
+        // Ngôi sao 5 cánh trong ô r: on = tô vàng, không thì chỉ viền mờ
+        public static void Draw(Graphics g, RectangleF r, bool on)
+        {
+            var pts = new PointF[10];
+            float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2 + r.Height * 0.04f, ro = r.Width / 2, ri = ro * 0.45f;
+            for (int i = 0; i < 10; i++)
+            {
+                double a = -Math.PI / 2 + i * Math.PI / 5;
+                float rr = i % 2 == 0 ? ro : ri;
+                pts[i] = new PointF(cx + (float)Math.Cos(a) * rr, cy + (float)Math.Sin(a) * rr);
+            }
+            if (on) using (var b = new SolidBrush(Gold)) g.FillPolygon(b, pts);
+            using (var pen = new Pen(on ? Gold : UI.Sub, Math.Max(1.2f, r.Width / 12f)) { LineJoin = LineJoin.Round }) g.DrawPolygon(pen, pts);
+        }
     }
 
     // Công tắc bật/tắt
@@ -309,8 +338,27 @@ namespace MeoGoPhim
     }
 
     // Ô chọn có ảnh xem trước + tên (nhân vật, chủ đề màu, mẫu bàn phím)
-    class PickTile : UiControl
+    class PickTile : UiControl, IStarItem
     {
+        // ngôi sao yêu thích ở góc trên trái (chỉ trong bảng chọn)
+        bool starrable, fav;
+        public bool Starrable { get { return starrable; } set { if (starrable != value) { starrable = value; Invalidate(); } } }
+        public bool Fav { get { return fav; } set { if (fav != value) { fav = value; Invalidate(); } } }
+        public event EventHandler StarClick;
+        Rectangle StarRect { get { return new Rectangle(UI.D(4), UI.D(4), UI.D(30), UI.D(30)); } }
+        bool rightDown;   // chuột phải chỉ để bật/tắt yêu thích, không phải là chọn
+        protected override void OnMouseDown(MouseEventArgs e) { rightDown = e.Button == MouseButtons.Right; base.OnMouseDown(e); }
+        protected override void OnClick(EventArgs e)
+        {
+            if (starrable && rightDown) return;
+            if (starrable && StarRect.Contains(PointToClient(Cursor.Position))) { if (StarClick != null) StarClick(this, e); return; }
+            base.OnClick(e);
+        }
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if (starrable && e.Button == MouseButtons.Right && StarClick != null) StarClick(this, e);
+        }
         public readonly string Key;
         public string Title, Sub;
         readonly Font fName, fSub;
@@ -371,6 +419,7 @@ namespace MeoGoPhim
                 using (var pen = new Pen(Color.White, Math.Max(1.5f, r / 9f)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
                     g.DrawLines(pen, new[] { Gfx.P(x + r * 0.28f, y + r * 0.52f), Gfx.P(x + r * 0.44f, y + r * 0.68f), Gfx.P(x + r * 0.74f, y + r * 0.34f) });
             }
+            if (starrable && (fav || hover)) StarArt.Draw(g, new RectangleF(UI.D(10), UI.D(10), UI.D(18), UI.D(18)), fav);
         }
         protected override void Dispose(bool disposing) { if (disposing && img != null) { img.Dispose(); img = null; } base.Dispose(disposing); }
     }

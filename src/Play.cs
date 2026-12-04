@@ -469,13 +469,16 @@ namespace MeoGoPhim
         bool WpmStep(float dt)
         {
             while (wpmKeys.Count > 0 && t - wpmKeys.Peek() > 10) wpmKeys.Dequeue();
-            bool show = cfg.WpmOn && wpmKeys.Count >= 12 && t - lastKeyAt < 2.5 && !passwordFocus;
-            if (show)
+            bool typing = wpmKeys.Count >= 12 && t - lastKeyAt < 2.5;
+            bool show = cfg.WpmOn && (typing || cfg.WpmAlways) && !passwordFocus;
+            if (typing)
             {
                 double win = Math.Max(4, t - wpmKeys.Peek());
                 wpmNow = (int)Math.Round(wpmKeys.Count / 5.0 * 60 / win);
                 if (wpmKeys.Count >= 25 && wpmNow < 250) RecordWpm(wpmNow);
             }
+            else if (cfg.WpmAlways) wpmNow = (int)Math.Round(wpmKeys.Count / 5.0 * 60 / 10); // luôn hiện: nghỉ gõ thì tụt dần về 0
+            if (wpmSampleT > 0) { wpmSampleT -= dt; if (cfg.WpmOn && !passwordFocus) show = true; }
             float goal = show ? 1 : 0;
             if (Math.Abs(wpmAlpha - goal) < 0.001f) return show;
             wpmAlpha = goal > wpmAlpha ? Math.Min(1, wpmAlpha + dt * 5) : Math.Max(0, wpmAlpha - dt * 2);
@@ -512,19 +515,55 @@ namespace MeoGoPhim
             countDirty = true;
         }
 
-        public void SetWpm(bool on) { cfg.WpmOn = on; cfg.Save(); NotifySettings(); }
+        public void SetWpm(bool on) { cfg.WpmOn = on; cfg.Save(); NotifySettings(); ShowWpmSample(); }
+        // Đổi kiểu hiện WPM: hiện thử vài giây cho thấy ngay
+        void ShowWpmSample() { if (cfg.WpmOn && wpmNow == 0) wpmNow = 72; wpmSampleT = 3f; Render(); }
+        float wpmSampleT;
+        public void SetWpmPos(string id) { cfg.WpmPos = Array.IndexOf(Settings.WpmPosIds, id) >= 0 ? id : "kbr"; cfg.Save(); NotifySettings(); ShowWpmSample(); }
+        public void SetWpmFmt(string id) { cfg.WpmFmt = Array.IndexOf(Settings.WpmFmtIds, id) >= 0 ? id : "wpm"; cfg.Save(); NotifySettings(); ShowWpmSample(); }
+        public void SetWpmScale(int pct) { cfg.WpmScale = Math.Max(60, Math.Min(200, pct)); cfg.Save(); NotifySettings(); ShowWpmSample(); }
+        public void SetWpmColor(Color c) { cfg.WpmCol = c.IsEmpty ? "" : (c.R.ToString("X2") + c.G.ToString("X2") + c.B.ToString("X2")); cfg.Save(); NotifySettings(); ShowWpmSample(); }
+        public void SetWpmAlways(bool on) { cfg.WpmAlways = on; cfg.Save(); NotifySettings(); ShowWpmSample(); }
+        string WpmText()
+        {
+            switch (cfg.WpmFmt)
+            {
+                case "vi": return wpmNow + L.T(" từ/phút", " words/min");
+                case "num": return wpmNow.ToString();
+                case "best": return wpmNow + " WPM" + (cfg.WpmBest > 0 ? L.T(" · kỷ lục ", " · best ") + cfg.WpmBest : "");
+                default: return wpmNow + " WPM";
+            }
+        }
 
         void DrawWpm(Graphics g)
         {
             if (wpmAlpha <= 0.01f) return;
             int A = (int)(255 * wpmAlpha);
-            string txt = wpmNow + " WPM";
+            string txt = WpmText();
             var fmt = StringFormat.GenericTypographic;
-            SizeF ts = g.MeasureString(txt, labelFont, 200, fmt);
-            float h = 16, w = ts.Width + 12, x = KX + KW - w - 2, y = KY - h - 4;
-            Color fg = wpmNow >= 60 ? Gfx.C("FFD84A") : wpmNow >= 40 ? Gfx.C("9AE6B4") : Gfx.C("BFD7FF");
-            using (var b = new SolidBrush(Color.FromArgb(A * 200 / 255, 0x2A, 0x2A, 0x35))) using (var p = Gfx.RR(x, y, w, h, 8)) g.FillPath(b, p);
-            using (var b = new SolidBrush(Gfx.A(fg, A))) g.DrawString(txt, labelFont, b, x + 6, y + (h - ts.Height) / 2 - 0.5f, fmt);
+            SizeF ts = g.MeasureString(txt, wpmFont, 400, fmt);
+            float sc = cfg.WpmScale / 100f, h = 16, w = ts.Width + 12;
+            // điểm neo (ax, ay) là cạnh dưới của nhãn; al: 0 canh trái, 1 giữa, 2 phải
+            float ax, ay; int al;
+            switch (cfg.WpmPos)
+            {
+                case "kbl": ax = KX + 2; ay = KY - 4; al = 0; break;
+                case "mid": ax = KX + KW / 2; ay = KY - 48; al = 1; break; // cao hơn đầu mèo đang nằm
+                case "tr": ax = W - 10; ay = 30; al = 2; break;
+                case "cat":
+                    var hp = MiniCat.World(catX, CatY, catFacing, -16, -78);
+                    ax = hp.X; ay = Math.Max(h * sc + 4, hp.Y + 18); al = 1; break;
+                default: ax = KX + KW - 2; ay = KY - 4; al = 2; break;
+            }
+            float ww = w * sc, left = al == 0 ? ax : al == 1 ? ax - ww / 2 : ax - ww;
+            left = Gfx.Clamp(left, 4, W - 4 - ww);
+            Color fg = cfg.WpmCol.Length == 6 ? Gfx.C(cfg.WpmCol) : wpmNow >= 60 ? Gfx.C("FFD84A") : wpmNow >= 40 ? Gfx.C("9AE6B4") : Gfx.C("BFD7FF");
+            var st = g.Save();
+            g.TranslateTransform(left, ay - h * sc);
+            g.ScaleTransform(sc, sc);
+            using (var b = new SolidBrush(Color.FromArgb(A * 200 / 255, 0x2A, 0x2A, 0x35))) using (var p = Gfx.RR(0, 0, w, h, 8)) g.FillPath(b, p);
+            using (var b = new SolidBrush(Gfx.A(fg, A))) g.DrawString(txt, wpmFont, b, 6, (h - ts.Height) / 2 - 0.5f, fmt);
+            g.Restore(st);
         }
 
         // =============== Chế độ họp ===============

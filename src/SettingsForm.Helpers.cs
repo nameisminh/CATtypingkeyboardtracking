@@ -75,6 +75,10 @@ namespace MeoGoPhim
                     }
                     var tile = c as PickTile;
                     if (tile != null) { hits.Add(new SearchHit { Page = pi, Target = c, Title = tile.Title, Where = where, Hay = tile.Title + " " + tile.Sub + " " + section }); continue; }
+                    DropInfo di;
+                    if (c is CardPanel && dropInfo.TryGetValue(c, out di))
+                        for (int k = 0; k < di.Keys.Length; k++)
+                            hits.Add(new SearchHit { Page = pi, Target = c, Title = di.Titles[k], Where = where, Hay = di.Titles[k] + " " + di.Subs[k] + " " + section, Key = di.Keys[k] });
                     if (c is CardPanel)
                     {
                         string title = null, first = null;
@@ -99,6 +103,7 @@ namespace MeoGoPhim
                 }
                 else if (k is Chip) sb.Append(k.Text).Append(' ');
                 else if (k is PickTile) sb.Append(((PickTile)k).Title).Append(' ');
+                else if (k is DropBar) sb.Append(((DropBar)k).AllText).Append(' ');
                 Collect(k, sb, ref title, ref first);
             }
         }
@@ -185,6 +190,13 @@ namespace MeoGoPhim
             if (flashCard != null && !flashCard.IsDisposed) { flashCard.Flash = 0; flashCard.Invalidate(); }
             flashCard = card;
             if (card != null) { card.Flash = 1f; card.Invalidate(); flashTimer.Start(); }
+            // trúng một lựa chọn nằm trong thanh thả xuống: mở bảng, cuộn tới đúng ô đó
+            DropInfo di;
+            if (h.Key != null && h.Target != null && dropInfo.TryGetValue(h.Target, out di))
+            {
+                string key = h.Key;
+                BeginInvoke((Action)delegate { di.Open(key); });
+            }
         }
 
         void SetWindowIcon()
@@ -376,6 +388,14 @@ namespace MeoGoPhim
         Panel ChipHolder(Color bg, string[] labels, Action<int> pick, Func<int> current, int maxW = 0)
         {
             var holder = new Panel { BackColor = bg };
+            if (current != null && labels.Length >= DropFrom && !welcome)
+            {
+                int bw = Math.Min(maxW > 0 ? maxW : PageW - 2 * UI.D(20), UI.D(300));
+                var bar = DropList(labels, pick, current, bw);
+                holder.Controls.Add(bar);
+                holder.Size = bar.Size;
+                return holder;
+            }
             var chips = ChipRow(holder, 0, 0, labels, pick, current);
             int w = 0, h = 0;
             if (maxW <= 0) maxW = PageW - 2 * UI.D(20); // mặc định: rộng tối đa bằng thẻ, thiếu chỗ thì xuống dòng
@@ -412,9 +432,252 @@ namespace MeoGoPhim
             if (i > 0) { a = name.Substring(0, i); b = name.Substring(i + 3); } else { a = name; b = ""; }
         }
 
-        // Lưới ô chọn có ảnh
+        // ---------- Rê chuột lên ô là xem thử ----------
+        // Dừng trên một ô chừng 0,15 giây: mèo (trên màn hình và khung xem trước) đổi thử sang lựa chọn đó, kèm ảnh to nổi cạnh ô.
+        // Rời ô thì trả lại như cũ; bấm vào ô mới là chọn thật (lưu). Ô còn khoá thì không xem thử.
+        PeekPopup peekPop;
+        Timer peekTimer;
+        PickTile peekWant, peekOn;
+        readonly Dictionary<PickTile, string> peekKind = new Dictionary<PickTile, string>();
+
+        void HookPeek(PickTile tile, string kind)
+        {
+            peekKind[tile] = kind;
+            if (peekTimer == null)
+            {
+                peekTimer = new Timer { Interval = 150 };
+                peekTimer.Tick += delegate { peekTimer.Stop(); ApplyPeek(); };
+            }
+            tile.MouseEnter += delegate { if (tile.Lock != null) return; peekWant = tile; peekTimer.Stop(); peekTimer.Start(); };
+            tile.MouseLeave += delegate { if (peekWant == tile) peekWant = null; peekTimer.Stop(); peekTimer.Start(); };
+            tile.Click += delegate { if (peekPop != null) peekPop.HidePeek(); peekOn = null; }; // đã chọn thật: thôi xem thử
+        }
+
+        void ApplyPeek()
+        {
+            var want = peekWant != null && !peekWant.IsDisposed && peekWant.Visible ? peekWant : null;
+            if (want == peekOn) return;
+            peekOn = want;
+            if (want == null) { EndPeek(); return; }
+            cat.Peek(peekKind[want], want.Key);
+            if (peekPop == null || peekPop.IsDisposed) peekPop = new PeekPopup(cat.DrawPreview);
+            string t = want.Title + (string.IsNullOrEmpty(want.Sub) ? "" : " · " + want.Sub);
+            peekPop.ShowNear(want.RectangleToScreen(want.ClientRectangle), t);
+        }
+
+        // Thôi xem thử: mèo về đúng thiết lập đang dùng
+        void EndPeek()
+        {
+            peekWant = peekOn = null;
+            if (peekTimer != null) peekTimer.Stop();
+            if (peekPop != null && !peekPop.IsDisposed) peekPop.HidePeek();
+            cat.Peek(null, null);
+        }
+
+        // ---------- Thanh thả xuống ----------
+        // Hàng nút có từ DropFrom lựa chọn trở lên, và mọi lưới ô có ảnh, gộp vào một thanh: thanh hiện lựa chọn đang dùng,
+        // bấm vào mở bảng có ô tìm, cuộn bằng lăn chuột hoặc kéo. Màn hình chào mừng vẫn dàn ô ra cho dễ chọn lần đầu.
+        const int DropFrom = 6;
+        class DropInfo { public string[] Keys, Titles, Subs; public Action<string> Open; }
+        readonly Dictionary<Control, DropInfo> dropInfo = new Dictionary<Control, DropInfo>();
+
+        // Danh sách chữ. fontOf: phông để vẽ từng dòng (bộ chọn phông vẽ tên bằng chính phông đó)
+        DropBar DropList(string[] labels, Action<int> pick, Func<int> current, int width, Func<int, Font> fontOf = null, bool search = false)
+        {
+            var bar = new DropBar(width, UI.D(36), fBody, fSmall);
+            bar.AllText = string.Join(" ", labels);
+            syncers.Add(delegate
+            {
+                int i = current();
+                bar.SetText(i >= 0 && i < labels.Length ? labels[i] : L.T("Chọn…", "Choose…"), "");
+                var pf = fontOf != null && i >= 0 && i < labels.Length ? fontOf(i) : null;
+                if (pf != bar.PreviewFont) { bar.PreviewFont = pf; bar.Invalidate(); }
+            });
+            bar.Click += delegate
+            {
+                if ((DateTime.Now - bar.ClosedAt).TotalMilliseconds < 300) return; // vừa bấm vào thanh để đóng bảng
+                var pop = new DropPopup(bar, Math.Max(width, UI.D(240)), search || labels.Length > 12, fBody);
+                int rw = pop.ClientSize.Width, cur = current();
+                var rows = new List<DropRow>();
+                DropRow curRow = null;
+                for (int i = 0; i < labels.Length; i++)
+                {
+                    var f = fontOf != null ? fontOf(i) : null;
+                    var row = new DropRow(i, labels[i], f ?? fBody, rw) { Selected = i == cur };
+                    row.Click += delegate
+                    {
+                        pick(row.Index);
+                        int now = current();   // bảng vẫn mở: dời dấu chọn sang mục vừa bấm
+                        foreach (var r in rows) { bool s = r.Index == now; if (r.Selected != s) { r.Selected = s; r.Invalidate(); } }
+                    };
+                    rows.Add(row);
+                    if (i == cur) curRow = row;
+                }
+                // chia trang, mỗi trang tối đa 10 dòng
+                const int per = 10;
+                pop.Match = delegate(string q, Control c) { return Fold(((DropRow)c).Hay).Contains(Fold(q)); };
+                // yêu thích: mã bảng lấy từ hai lựa chọn đầu, mã mục là tên lựa chọn
+                string favList = "l:" + (labels.Length > 0 ? labels[0] : "") + "," + (labels.Length > 1 ? labels[1] : "");
+                pop.EnableFavs(delegate(Control c) { return cat.Cfg.IsFav(favList, labels[((DropRow)c).Index]); },
+                    delegate(Control c) { cat.Cfg.ToggleFav(favList, labels[((DropRow)c).Index]); });
+                pop.SetItems(new List<Control>(rows), per, delegate(Control c, int k) { c.Location = new Point(0, UI.D(4) + k * UI.D(36)); });
+                pop.Open(Math.Min(rows.Count, per) * UI.D(36) + UI.D(8));
+                pop.ShowPageOf(curRow);
+            };
+            return bar;
+        }
+
+        // Một dòng chọn phông: danh sách thả xuống (tên vẽ bằng chính phông đó) + nút nạp file phông
+        readonly Dictionary<string, Font> fontPreview = new Dictionary<string, Font>();
+        void FontRow(Panel p, ref int y, string place, string title, string desc, List<string> specs)
+        {
+            var labels = new string[specs.Count + 1];
+            labels[0] = place == "ui" ? L.T("Mặc định (Segoe UI)", "Default (Segoe UI)") : L.T("Theo phông app", "Same as app");
+            for (int i = 0; i < specs.Count; i++) labels[i + 1] = AppFonts.Name(specs[i]);
+            Func<int, Font> fontOf = delegate(int i)
+            {
+                if (i <= 0) return null;
+                string spec = specs[i - 1];
+                Font f;
+                if (!fontPreview.TryGetValue(spec, out f)) { f = AppFonts.Make(AppFonts.Family(spec), 10.5f, FontStyle.Regular); fontPreview[spec] = f; }
+                return f;
+            };
+            var bar = DropList(labels, delegate(int i) { cat.SetFont(place, i <= 0 ? "" : specs[i - 1]); },
+                delegate { string cur = cat.FontOf(place); if (cur.Length == 0) return 0; int k = specs.IndexOf(cur); return k >= 0 ? k + 1 : -1; },
+                Math.Min(UI.D(320), PageW - UI.D(40)), fontOf, true);
+            var load = new Chip(L.T("Nạp file…", "Load file…"), fBody);
+            load.Click += delegate
+            {
+                using (var dlg = new OpenFileDialog { Filter = L.T("Phông chữ", "Fonts") + " (*.ttf;*.otf;*.ttc)|*.ttf;*.otf;*.ttc", Title = L.T("Chọn file phông chữ", "Choose a font file") })
+                {
+                    if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                    string spec = AppFonts.Import(dlg.FileName);
+                    if (spec == null)
+                    {
+                        MessageBox.Show(this, L.T("Windows không đọc được file phông này. Hãy thử bản .ttf (TrueType) của phông.",
+                            "Windows can't read this font file. Try the .ttf (TrueType) version of the font."), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+                    cat.SetFont(place, spec);
+                    if (place != "ui") BeginInvoke((Action)BuildAll);   // thêm phông mới vào các danh sách
+                }
+            };
+            Row(p, ref y, title, desc, load, bar, bar.Height + UI.D(16));
+        }
+
+        // Lưới ô chọn có ảnh. peek: loại xem thử khi rê chuột (cat, kb, mouse, head, neck, face), null = không
+        // Trong Cài đặt: gộp vào một thanh (ảnh + tên lựa chọn đang dùng); bấm vào mới hiện lưới ô trong bảng thả xuống.
         void TileGrid(Panel p, ref int y, string[] keys, Func<string, string[]> text, Func<string, Bitmap> image, int imgH,
-            Func<string> selected, Action<string> click, Func<string, string> locked = null)
+            Func<string> selected, Action<string> click, Func<string, string> locked = null, string peek = null)
+        {
+            if (welcome) { TileGridInline(p, ref y, keys, text, image, imgH, selected, click, locked, peek); return; }
+            var card = new CardPanel { Bounds = new Rectangle(X0, y, PageW, UI.D(80)) };
+            p.Controls.Add(card);
+            var bar = new DropBar(PageW - UI.D(24), UI.D(68), fBodyBold, fSmall) { Location = new Point(UI.D(12), UI.D(6)) };
+            card.Controls.Add(bar);
+            var info = new DropInfo { Keys = keys, Titles = new string[keys.Length], Subs = new string[keys.Length] };
+            for (int i = 0; i < keys.Length; i++) { var tx = text(keys[i]); info.Titles[i] = tx[0]; info.Subs[i] = tx[1] ?? ""; }
+            bar.AllText = string.Join(" ", info.Titles);
+            dropInfo[card] = info;
+            int thumbH = UI.D(54);
+            string shownKey = null;
+            // ảnh nhỏ của lựa chọn đang dùng: thu từ ảnh ô cỡ to
+            Action refresh = delegate
+            {
+                string s = selected();
+                int i = Array.IndexOf(keys, s);
+                string count = L.T(keys.Length + " lựa chọn", keys.Length + " options");
+                if (i < 0) bar.SetText(L.T("Chưa chọn", "None picked"), count);
+                else bar.SetText(info.Titles[i], (info.Subs[i].Length > 0 ? info.Subs[i] + " · " : "") + count);
+                if (s == shownKey) return;
+                shownKey = s;
+                if (i < 0) { bar.SetImage(null); return; }
+                using (var big = image(s))
+                {
+                    if (big == null) { bar.SetImage(null); return; }
+                    int tw = Math.Max(1, big.Width * thumbH / Math.Max(1, big.Height));
+                    if (tw > UI.D(110)) tw = UI.D(110);
+                    var th = new Bitmap(tw, thumbH);
+                    using (var g = Graphics.FromImage(th))
+                    {
+                        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                        float k = Math.Min(tw / (float)big.Width, thumbH / (float)big.Height);
+                        float w = big.Width * k, h = big.Height * k;
+                        g.DrawImage(big, (tw - w) / 2, (thumbH - h) / 2, w, h);
+                    }
+                    bar.SetImage(th);
+                }
+            };
+            syncers.Add(refresh);
+            imageJobs.Add(delegate { shownKey = "\u0001"; refresh(); });   // ngoại hình đổi: vẽ lại ảnh nhỏ
+            Action<string> open = delegate(string focusKey) { OpenTiles(bar, keys, info, text, image, imgH, selected, click, locked, peek, focusKey); };
+            bar.Click += delegate
+            {
+                if ((DateTime.Now - bar.ClosedAt).TotalMilliseconds < 300) return;
+                open(null);
+            };
+            info.Open = open;
+            y += card.Height + UI.D(14);
+        }
+
+        // Bảng thả xuống chứa lưới ô; ảnh ô vẽ lại mỗi lần mở (theo ngoại hình đang dùng)
+        void OpenTiles(DropBar bar, string[] keys, DropInfo info, Func<string, string[]> text, Func<string, Bitmap> image, int imgH,
+            Func<string> selected, Action<string> click, Func<string, string> locked, string peek, string focusKey)
+        {
+            int width = PageW;
+            var pop = new DropPopup(bar, width, true, fBody);
+            int innerW = PageW, tw = UI.D(124), gapMin = UI.D(10);
+            int cols = Math.Max(1, (innerW - UI.D(16) + gapMin) / (tw + gapMin));
+            int gap = cols > 1 ? (innerW - UI.D(16) - cols * tw) / (cols - 1) : 0;
+            string sel = selected();
+            var tiles = new List<PickTile>();
+            PickTile focus = null;
+            for (int i = 0; i < keys.Length; i++)
+            {
+                string key = keys[i];
+                var tile = new PickTile(key, info.Titles[i], info.Subs[i], fTile, fTileSub, tw, imgH) { Selected = key == sel };
+                if (locked != null) tile.Lock = locked(key);
+                tile.Click += delegate
+                {
+                    click(key);
+                    string now = selected();   // bảng vẫn mở: dời dấu chọn sang ô vừa bấm
+                    foreach (var t in tiles) t.Selected = t.Key == now;
+                };
+                if (peek != null) HookPeek(tile, peek);
+                tiles.Add(tile);
+                if (key == (focusKey ?? sel)) focus = tile;
+            }
+            int th = tiles.Count > 0 ? tiles[0].Height : 0, rowH = th + UI.D(12);
+            // chia trang: 3 hàng ô mỗi trang (màn hình thấp thì ít hàng hơn) — không phải cuộn
+            int roomRows = (Screen.FromControl(this).WorkingArea.Height - UI.D(200)) / Math.Max(1, rowH);
+            int rowsPer = Math.Max(1, Math.Min(3, roomRows));
+            pop.Match = delegate(string q, Control c) { var t = (PickTile)c; return Fold(t.Title + " " + t.Sub).Contains(Fold(q)); };
+            // yêu thích: mã bảng = loại xem thử (cat, kb, head…) hoặc hai mã lựa chọn đầu
+            string favList = "t:" + (peek ?? ((keys.Length > 0 ? keys[0] : "") + "," + (keys.Length > 1 ? keys[1] : "")));
+            pop.EnableFavs(delegate(Control c) { return cat.Cfg.IsFav(favList, ((PickTile)c).Key); },
+                delegate(Control c) { cat.Cfg.ToggleFav(favList, ((PickTile)c).Key); });
+            pop.SetItems(new List<Control>(tiles), cols * rowsPer, delegate(Control c, int k)
+            {
+                c.Location = new Point(UI.D(8) + (k % cols) * (tw + gap), UI.D(8) + (k / cols) * rowH);
+            });
+            pop.FormClosed += delegate
+            {
+                foreach (var t in tiles) peekKind.Remove(t);
+                EndPeek();
+            };
+            int rowsN = Math.Min(rowsPer, (keys.Length + cols - 1) / cols);
+            pop.Open(rowsN * rowH + UI.D(4));
+            // ảnh ô: vẽ sau khi bảng đã hiện, cho bảng mở ngay
+            pop.BeginInvoke((Action)delegate
+            {
+                foreach (var t in tiles) { if (pop.IsDisposed) return; t.SetImage(image(t.Key)); }
+            });
+            pop.ShowPageOf(focus);
+            if (focusKey != null && focus != null) { focus.Selected = true; }
+        }
+
+        void TileGridInline(Panel p, ref int y, string[] keys, Func<string, string[]> text, Func<string, Bitmap> image, int imgH,
+            Func<string> selected, Action<string> click, Func<string, string> locked = null, string peek = null)
         {
             int tw = UI.D(130), cols = Math.Max(1, (PageW + UI.D(12)) / (tw + UI.D(12)));
             int gap = cols > 1 ? (PageW - cols * tw) / (cols - 1) : 0;
@@ -427,6 +690,7 @@ namespace MeoGoPhim
                 var tile = new PickTile(key, tx[0], tx[1], fTile, fTileSub, tw, imgH);
                 tile.Location = new Point(X0 + (i % cols) * (tw + gap), y + (i / cols) * (tile.Height + UI.D(12)));
                 tile.Click += delegate { click(key); };
+                if (peek != null) HookPeek(tile, peek);
                 p.Controls.Add(tile);
                 tiles.Add(tile);
                 th = tile.Height;

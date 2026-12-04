@@ -100,7 +100,7 @@ namespace MeoGoPhim
             var renderer = new DarkRenderer();
             menu = new ContextMenuStrip();
             menu.Renderer = renderer;
-            menu.Font = new Font("Segoe UI", 9.5f);
+            menu.Font = MenuFont(FontStyle.Regular);
             int icon = (int)(20 * dpi);
             menu.ImageScalingSize = new Size(icon, icon);
 
@@ -110,6 +110,7 @@ namespace MeoGoPhim
 
             miLabels = new ToolStripMenuItem("", null, delegate { SetLabels(!cfg.Labels); });
             miCombo = new ToolStripMenuItem("", null, delegate { SetCombo(false, !cfg.Combo); });
+            miWpm = new ToolStripMenuItem("", null, delegate { SetWpm(!cfg.WpmOn); });
 
             // Tên ngôn ngữ luôn viết bằng chính ngôn ngữ đó để ai cũng tìm được
             miLang = new ToolStripMenuItem("");
@@ -136,12 +137,12 @@ namespace MeoGoPhim
             miHideCat = new ToolStripMenuItem("", null, delegate { ToggleVisible(); });
             miExitCat = new ToolStripMenuItem("", null, delegate { Close(); });
             miSettings = new ToolStripMenuItem("", null, delegate { OpenSettings(0); });
-            miSettings.Font = new Font(menu.Font, FontStyle.Bold);
+            miSettings.Font = MenuFont(FontStyle.Bold);
             miStats = new ToolStripMenuItem("", null, delegate { OpenSettings(SettingsForm.PageStats); });
             miReload = new ToolStripMenuItem("", null, delegate { Reload(); });
             miExit = new ToolStripMenuItem("", null, delegate { Close(); });
             miUpdate = new ToolStripMenuItem("", null, delegate { AskInstall(); }) { Visible = false };
-            miUpdate.Font = new Font(menu.Font, FontStyle.Bold);
+            miUpdate.Font = MenuFont(FontStyle.Bold);
             miUpdateSep = new ToolStripSeparator { Visible = false };
 
             // biểu tượng (Segoe Fluent Icons / MDL2) cho từng mục
@@ -159,6 +160,7 @@ namespace MeoGoPhim
                 { miSound, "" }, { miStartup, "" }, { miAdmin, "" }, { miReload, "" }, { miExit, "" } };
             menuGlyphs.Add(miAutoLock, ""); // tay cầm game
             menuGlyphs.Add(miCombo, ""); // tia sét
+            menuGlyphs.Add(miWpm, "\uEC4A"); // đồng hồ tốc độ
             menuGlyphs.Add(miMore, "");     // dấu ba chấm
             menuGlyphs.Add(miUpdate, ""); // mũi tên tải xuống
             menuGlyphs.Add(miMeow, ""); // bong bóng nói
@@ -239,6 +241,7 @@ namespace MeoGoPhim
                 miStartup.Checked = GetStartup();
                 miLabels.Checked = cfg.Labels;
                 miCombo.Checked = cfg.Combo;
+                miWpm.Checked = cfg.WpmOn;
                 miTop.Checked = cfg.TopMost;
                 miLock.Checked = cfg.ClickThrough;
                 miAutoLock.Checked = cfg.AutoLock;
@@ -265,7 +268,7 @@ namespace MeoGoPhim
         // ---- Menu chuột phải tuỳ chỉnh được (chuột phải › "Tuỳ chỉnh menu này…" hoặc Cài đặt › Chung › Menu chuột phải) ----
         // "Cài đặt…" luôn ở đầu, "Tuỳ chỉnh menu này…" luôn ở cuối. Ở giữa là các nút bạn chọn, theo đúng thứ tự bạn xếp (cfg.MenuOrder).
         // Kích thước và âm lượng là nút bấm, bấm vào mới hiện thanh kéo.
-        public static readonly string[] MenuOptIds = { "size", "vol", "reload", "count", "sound", "meow", "labels", "combo", "play", "stats", "char", "top", "lock", "hide", "theme", "lang", "startup", "exit" };
+        public static readonly string[] MenuOptIds = { "size", "vol", "reload", "count", "sound", "meow", "labels", "combo", "wpm", "play", "stats", "char", "top", "lock", "hide", "theme", "lang", "startup", "exit" };
         public static string MenuOptName(string id)
         {
             switch (id)
@@ -278,6 +281,7 @@ namespace MeoGoPhim
                 case "meow": return L.T("Mèo kêu meo", "Cat meows");
                 case "labels": return L.T("Hiện tên phím", "Show key names");
                 case "combo": return L.T("Hiện combo", "Show combo");
+                case "wpm": return L.T("Hiện tốc độ gõ (WPM)", "Show typing speed (WPM)");
                 case "play": return L.T("Chơi với mèo", "Play with the cat");
                 case "stats": return L.T("Thống kê", "Statistics");
                 case "char": return L.T("Chọn ảnh nhân vật", "Character image");
@@ -296,7 +300,7 @@ namespace MeoGoPhim
             switch (id)
             {
                 case "size": return miSize; case "vol": return miVol; case "reload": return miReload;
-                case "count": return miCount; case "sound": return miSound; case "meow": return miMeow; case "labels": return miLabels; case "combo": return miCombo;
+                case "count": return miCount; case "sound": return miSound; case "meow": return miMeow; case "labels": return miLabels; case "combo": return miCombo; case "wpm": return miWpm;
                 case "play": return miPlay; case "stats": return miStats; case "char": return miChar; case "top": return miTop;
                 case "lock": return miLockCat; case "hide": return miHideCat; case "theme": return miTheme; case "lang": return miLang;
                 case "startup": return miStartup; case "exit": return miExitCat;
@@ -358,6 +362,7 @@ namespace MeoGoPhim
             miShow.Text = L.T("Ẩn mèo", "Hide cat");
             miLabels.Text = L.T("Hiện tên phím", "Show key names");
             miCombo.Text = L.T("Hiện combo", "Show combo");
+            miWpm.Text = L.T("Hiện tốc độ gõ (WPM)", "Show typing speed (WPM)");
             miTop.Text = L.T("Luôn nằm trên cùng", "Always on top");
             miLock.Text = L.T("Khoá mèo (chuột bấm xuyên qua)", "Lock cat (clicks pass through)");
             miAutoLock.Text = L.T("Tự khoá khi toàn màn hình", "Auto-lock in full screen");

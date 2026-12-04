@@ -38,7 +38,7 @@ namespace MeoGoPhim
         readonly List<Action> statsLive = new List<Action>();   // thành tựu, WPM: cập nhật mỗi giây khi đang mở trang Thống kê
         readonly List<Action> imageJobs = new List<Action>();   // vẽ lại ảnh xem trước khi ngoại hình đổi
         readonly Timer liveTimer = new Timer { Interval = 1000 };
-        readonly Font fTitle, fH, fBody, fBodyBold, fSmall, fSmallBold, fBig, fTile, fTileSub;
+        Font fTitle, fH, fBody, fBodyBold, fSmall, fSmallBold, fBig, fTile, fTileSub;
         NavList nav;
         Panel[] pages;
         Panel results;          // trang kết quả tìm kiếm
@@ -47,7 +47,7 @@ namespace MeoGoPhim
         readonly Timer flashTimer = new Timer { Interval = 30 };
         CardPanel flashCard;
 
-        class SearchHit { public int Page; public Control Target; public string Title, Where, Hay; }
+        class SearchHit { public int Page; public Control Target; public string Title, Where, Hay, Key; } // Key: một lựa chọn trong thanh thả xuống
         int page;
         bool builtEn;
         IntPtr hIcon = IntPtr.Zero;
@@ -74,9 +74,7 @@ namespace MeoGoPhim
             page = Math.Max(0, Math.Min(PageGeneral, startPage));
             UI.Dpi = cat.DpiScale;
             UI.Apply(cat.LightTheme);
-            fTitle = UI.Display(20f); fH = UI.Display(11.5f); fBody = UI.Body(9.75f); fBodyBold = UI.Semi(9.75f);
-            fSmall = UI.Body(8.75f); fSmallBold = UI.Semi(8.5f); fBig = UI.Display(18f);
-            fTile = UI.Semi(9f); fTileSub = UI.Body(8.25f);
+            MakeFonts();
 
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
@@ -97,6 +95,21 @@ namespace MeoGoPhim
                 if (flashCard.Flash <= 0) { flashCard.Flash = 0; flashTimer.Stop(); }
                 flashCard.Invalidate();
             };
+        }
+
+        void MakeFonts()
+        {
+            fTitle = UI.Display(20f); fH = UI.Display(11.5f); fBody = UI.Body(9.75f); fBodyBold = UI.Semi(9.75f);
+            fSmall = UI.Body(8.75f); fSmallBold = UI.Semi(8.5f); fBig = UI.Display(18f);
+            fTile = UI.Semi(9f); fTileSub = UI.Body(8.25f);
+        }
+
+        // Đổi phông của app: tạo lại phông rồi dựng lại cả cửa sổ (sau khi sự kiện bấm hiện tại xong)
+        public void ApplyUiFont()
+        {
+            MakeFonts();
+            Font = fBody;
+            if (IsHandleCreated) BeginInvoke((Action)BuildAll); else BuildAll();
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -133,9 +146,13 @@ namespace MeoGoPhim
         }
 
         protected override void OnActivated(EventArgs e) { base.OnActivated(e); Sync(); }
+        protected override void OnDeactivate(EventArgs e) { if (peekOn != null || peekWant != null) EndPeek(); base.OnDeactivate(e); }
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
+            EndPeek();
+            if (peekPop != null) peekPop.Dispose();
+            if (peekTimer != null) peekTimer.Dispose();
             liveTimer.Stop();
             liveTimer.Dispose();
             flashTimer.Stop();
@@ -192,7 +209,7 @@ namespace MeoGoPhim
         {
             var c = cat.Cfg;
             return string.Join("|", new object[] { c.KbStyleId, c.Layout, c.CatCol, c.CFur, c.CStripe,
-                c.KBody, c.KCap, c.KAccent, c.KPress, c.KMouse, c.KGlow, c.KTexture, c.KMouseShape, c.KFade, c.Png1, c.AccHead, c.AccNeck, c.AccFace, c.AccHeadCol, c.AccNeckCol, c.AccFaceCol, c.AccFx, c.MShape, c.MCol, c.MLight, c.MWire });
+                c.KBody, c.KCap, c.KAccent, c.KPress, c.KMouse, c.KGlow, c.KTexture, c.KMouseShape, c.KFade, c.Png1, c.AccHead, c.AccNeck, c.AccFace, c.AccHeadCol, c.AccNeckCol, c.AccFaceCol, c.AccFx, c.MShape, c.MCol, c.MLight, c.MWire, c.Paint, c.CEyeStyle, c.CShape, c.CEars, c.KArt, c.KArtZoom, c.KArtX, c.KArtY, c.KArtAlpha, c.KArtBody });
         }
 
         Bitmap CurrentHead(int size) { return cat.AppImage(size); }
@@ -202,6 +219,8 @@ namespace MeoGoPhim
         {
             if (IsDisposed) return;
             SuspendLayout();
+            if (peekOn != null) EndPeek();
+            peekWant = null; peekKind.Clear();
             var old = new List<Control>();
             foreach (Control c in Controls) old.Add(c);
             Controls.Clear();
@@ -210,7 +229,7 @@ namespace MeoGoPhim
             folds.Clear(); foldOf.Clear(); lastSection = null;
             if (openFolds.Count == 0 && cat.Cfg.OpenGroups.Length > 0) openFolds.UnionWith(cat.Cfg.OpenGroups.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
             LivePreview.LoadView(cat.Cfg.Preview3D, cat.Cfg.PreviewSpin, cat.SetPreviewView);
-            imageJobs.Clear();
+            imageJobs.Clear(); dropInfo.Clear();
             lookKey = null;
             builtEn = L.En;
             statsKey = ""; listCount = -1;
@@ -440,7 +459,7 @@ namespace MeoGoPhim
             TileGrid(p, ref y, colIds.ToArray(),
                 delegate(string k) { return new[] { CatColors.Find(k).DisplayName, "" }; },
                 delegate(string k) { return MiniCat.Icon(CatColors.Find(k), UI.D(54)); },
-                UI.D(56), delegate { return cat.Cfg.CatCol; }, delegate(string k) { cat.SetCatColor(k); });
+                UI.D(56), delegate { return cat.Cfg.CatCol; }, delegate(string k) { cat.SetCatColor(k); }, null, "cat");
             var name = new TextBox { Font = fBody, BackColor = UI.Field, ForeColor = UI.Text, BorderStyle = BorderStyle.FixedSingle, Width = UI.D(220), MaxLength = 24 };
             name.TextChanged += delegate { cat.SetPetName(name.Text); };
             syncers.Add(delegate { if (!name.Focused && name.Text != cat.Cfg.PetName) name.Text = cat.Cfg.PetName; });
@@ -468,7 +487,7 @@ namespace MeoGoPhim
                 delegate(string k) { return Desk.Preview(KbStyle.Find(k), UI.D(118), UI.D(40)); },
                 UI.D(40),
                 delegate { return cat.Cfg.KbStyleId; },
-                delegate(string k) { cat.SetKbStyle(k); });
+                delegate(string k) { cat.SetKbStyle(k); }, null, "kb");
             AddSpacer(p, y);
             return p;
         }

@@ -3,6 +3,31 @@
 Mèo Gõ Phím (Typing Cat). Mỗi phiên bản có phần tiếng Việt và tiếng Anh; app đọc file này để hiện mục "Có gì mới".
 Each version has a Vietnamese and an English part; the app reads this file for its "What's new" window.
 
+## v3.5.0 · 2026-12-04
+### Tiếng Việt
+- **Bảng chọn mới, chia trang:** bấm vào thanh lựa chọn (loại mèo, phụ kiện, bàn phím, phông chữ…) là hiện một cửa sổ "Chọn" giữa Cài đặt. Lựa chọn chia thành **trang 1, 2, 3…**, bấm số trang (hoặc ‹ ›, lăn chuột) để sang trang, không phải cuộn hay kéo. Bấm một mục là áp dụng ngay, bảng vẫn mở; bấm **Xong**, × hoặc Esc mới quay về Cài đặt.
+- **Yêu thích:** rê chuột lên một mục rồi bấm ☆ ở góc (hoặc chuột phải) để đánh dấu ★. Mục yêu thích luôn đứng đầu trang 1; nút **★ Yêu thích** cạnh ô Tìm chỉ hiện mục yêu thích. Danh sách lưu trong thiết lập, đi theo khi xuất / nhập cài đặt.
+- **Xem thử khi rê chuột:** rê lên một ô (giống mèo, phụ kiện, bàn phím, chuột) là mèo đổi tạm để xem, kèm ảnh to cạnh ô; không lưu nếu không bấm.
+- **Nhiều lựa chọn hơn:** 53 giống mèo (thêm 24 giống trên thế giới), 52 mẫu bàn phím (thêm 14), 11 kiểu chuột (thêm chân mèo, góc cạnh, hạt đậu).
+- **Chi tiết mèo:** màu tai, màu mắt, kiểu mắt (hạt nút, to long lanh, hạnh nhân, tròn có tròng), dáng mèo (mũm mĩm, thon gọn, chibi đầu to, mèo con), kiểu tai (nhọn, cụp, nhỏ tròn, to, chóp lông).
+- **Phụ kiện mới:** tai thỏ, mũ cao bồi, mũ chong chóng, mũ dâu tây, dây chuyền tim, vòng kẹo, và kính mới: mắt mèo, phi công, gọng vuông, ngôi sao, pixel. Vòng nguyệt quế được vẽ lại.
+- **Tô màu từng chỗ:** "Mở bảng tô màu…" bắt đầu từ skin đang dùng, tô từng phần của mèo và bàn phím, có xem trước, hoàn tác, xuất / nhập.
+- **Ảnh trên bàn phím:** phủ ảnh của bạn lên mặt phím (hoặc cả thân bàn phím), chỉnh phóng to, vị trí và độ đậm.
+- **Phông chữ:** đổi phông cho cả app, hoặc riêng tên phím, chữ combo và bong bóng chữ; nạp được file phông .ttf / .otf của bạn.
+- **Mục tiêu gõ tuỳ chỉnh:** tự đặt số phím mỗi ngày.
+- **WPM tuỳ chỉnh:** luôn hiện, vị trí, kiểu chữ, cỡ, màu; thêm nút WPM trong menu chuột phải. Tiếng mèo có thanh âm lượng riêng.
+### English
+- **New paged picker:** clicking a choice bar (cat breed, accessories, keyboard, font…) opens a "Choose" window over Settings. Options are split into **pages 1, 2, 3…**: click a page number (or ‹ ›, or the mouse wheel) to switch, no scrolling or dragging. Clicking an item applies it right away and the window stays open; **Done**, × or Esc goes back to Settings.
+- **Favorites:** hover an item and click the ☆ in its corner (or right-click) to mark it ★. Favorites always come first on page 1; the **★ Favorites** button next to Search shows only favorites. They are saved in your settings and travel with settings export / import.
+- **Hover preview:** hovering a tile (breed, accessory, keyboard, mouse) shows it on the cat for a moment, with a big preview next to the tile; nothing is saved unless you click.
+- **More choices:** 53 cat breeds (24 new from around the world), 52 keyboard styles (14 new), 11 mouse styles (new: cat paw, angular, bean).
+- **Cat details:** ear color, eye color, eye style (button, big & sparkly, almond, round iris), body shape (chubby, slim, chibi, kitten), ear style (pointy, folded, small round, big, tufted).
+- **New accessories:** bunny ears, cowboy hat, propeller cap, strawberry hat, heart locket, candy necklace, and new glasses: cat-eye, aviators, square frames, star, pixel shades. The laurel wreath is redrawn.
+- **Paint mode:** "Open paint…" starts from your current skin; paint each part of the cat and keyboard, with preview, undo, export / import.
+- **Picture on the keyboard:** put your own image on the keycaps (or the whole keyboard), with zoom, position and opacity.
+- **Fonts:** change the font for the whole app, or just key names, combo text and the speech bubble; load your own .ttf / .otf files.
+- **Custom typing goal:** set your own number of keys per day.
+- **Custom WPM:** always show, position, style, size, color; a WPM button in the right-click menu. The cat's meow has its own volume slider.
 ## v3.4.0 · 2026-12-04
 ### Tiếng Việt
 - **Gộp chữ thành từ:** tên phím giờ hiện được theo **Từng chữ**, **Cả từ** (gõ liền các chữ thì gộp thành một nhãn, vd `MEOW`) hoặc **Cả câu** (giữ dấu cách và dấu câu, hiện vài từ gần nhất). Backspace xoá chữ cuối; gõ dấu tiếng Việt bằng Unikey / EVKey vẫn ra đúng chữ (`TÁ`, `TƯ`…). Ô mật khẩu vẫn không hiện gì.

@@ -307,6 +307,28 @@ namespace MeoGoPhim
             Row(p, ref y, L.T("Hiện tốc độ gõ (WPM)", "Show typing speed (WPM)"),
                 L.T("Số từ mỗi phút hiện cạnh mèo khi bạn gõ. Kỷ lục từng ngày xem ở trang Thống kê.", "Words per minute next to the cat while you type. Daily bests are on the Stats page."),
                 MakeToggle(delegate { return cat.Cfg.WpmOn; }, delegate(bool on) { cat.SetWpm(on); }));
+            Row(p, ref y, L.T("Luôn hiện tốc độ gõ", "Always show typing speed"),
+                L.T("Tắt: chỉ hiện lúc đang gõ. Bật: hiện suốt, nghỉ gõ thì số tụt dần về 0.", "Off: only while typing. On: always shown, dropping to 0 when you stop."),
+                MakeToggle(delegate { return cat.Cfg.WpmAlways; }, delegate(bool on) { cat.SetWpmAlways(on); }));
+            {
+                var wc = cat.Cfg;
+                int[] wpmSizes = { 80, 100, 125, 150 };
+                var wpmPos = ChipHolder(UI.Card, new[] { L.T("Phải trên bàn phím", "Keyboard right"), L.T("Trái trên bàn phím", "Keyboard left"),
+                        L.T("Giữa bàn phím", "Keyboard center"), L.T("Trên đầu mèo", "Above the cat"), L.T("Góc trên cửa sổ", "Window corner") },
+                    delegate(int i) { cat.SetWpmPos(Settings.WpmPosIds[i]); }, delegate { return Array.IndexOf(Settings.WpmPosIds, wc.WpmPos); }, LineW);
+                var wpmFmt = ChipHolder(UI.Card, new[] { "72 WPM", L.T("72 từ/phút", "72 words/min"), L.T("Chỉ số: 72", "Number: 72"), L.T("72 WPM · kỷ lục", "72 WPM · best") },
+                    delegate(int i) { cat.SetWpmFmt(Settings.WpmFmtIds[i]); }, delegate { return Array.IndexOf(Settings.WpmFmtIds, wc.WpmFmt); }, LineW);
+                var wpmSize = ChipHolder(UI.Card, new[] { "80%", "100%", "125%", "150%" }, delegate(int i) { cat.SetWpmScale(wpmSizes[i]); },
+                    delegate { return Array.IndexOf(wpmSizes, wc.WpmScale); }, LineW);
+                var wpmCol = ChipHolder(UI.Card, new[] { L.T("Tự đổi theo tốc độ", "Changes with speed"), L.T("Màu riêng", "Own color") },
+                    delegate(int i) { cat.SetWpmColor(i == 0 ? Color.Empty : Gfx.C(wc.WpmCol.Length == 6 ? wc.WpmCol : "9AE6B4")); },
+                    delegate { return wc.WpmCol.Length == 6 ? 1 : 0; }, LineW);
+                FieldCard(p, ref y,
+                    new[] { L.T("Màu riêng", "Own color") },
+                    new Control[] { MakeColor(UI.Card, delegate { return wc.WpmCol.Length == 6 ? wc.WpmCol : "9AE6B4"; }, delegate(Color c) { cat.SetWpmColor(c); }) },
+                    new[] { L.T("Vị trí", "Position"), L.T("Kiểu chữ", "Text"), L.T("Cỡ chữ", "Text size"), L.T("Màu chữ", "Text color") },
+                    new Control[] { wpmPos, wpmFmt, wpmSize, wpmCol });
+            }
             ExprSection(p, ref y);
 
             Section(p, ref y, L.T("Khoá chuột", "Click-through"));
@@ -345,6 +367,19 @@ namespace MeoGoPhim
                     "Applies to this window and the right-click menu. \"Follow Windows\" switches when you change Windows' color mode."),
                 ChipHolder(UI.Card, new[] { L.T("Tối", "Dark"), L.T("Sáng", "Light"), L.T("Theo Windows", "Follow Windows") },
                     delegate(int i) { cat.SetUiTheme(themes[i]); }, delegate { return Array.IndexOf(themes, cat.UiTheme); }));
+
+            // ----- Phông chữ: cả app, hoặc riêng từng chỗ trên mèo -----
+            Section(p, ref y, L.T("Phông chữ", "Fonts"),
+                L.T("Chọn phông có trong máy, hoặc bấm \"Nạp file…\" để dùng file .ttf / .otf của bạn. Tên phông trong danh sách được viết bằng chính phông đó.",
+                    "Pick a font installed on this PC, or press \"Load file…\" to use your own .ttf / .otf file. Each name in the list is written in its own font."));
+            var fontSpecs = AppFonts.All();
+            FontRow(p, ref y, "ui", L.T("Cả app", "Whole app"), L.T("Cửa sổ Cài đặt và menu chuột phải. Các chỗ bên dưới để \"Theo phông app\" cũng đổi theo.",
+                "The Settings window and the right-click menu. The places below set to \"Same as app\" follow it too."), fontSpecs);
+            FontRow(p, ref y, "key", L.T("Tên phím", "Key names"), L.T("Chữ trong ô tên phím hiện khi bạn gõ.", "The text in the key-name caps shown as you type."), fontSpecs);
+            FontRow(p, ref y, "combo", L.T("Combo, lời khen, WPM", "Combo, praise, WPM"), L.T("Chữ \"Combo ×N\", câu khen ở các mốc và số từ/phút.",
+                "The \"Combo ×N\" counter, the praise at each milestone and the words-per-minute counter."), fontSpecs);
+            FontRow(p, ref y, "bubble", L.T("Bong bóng chữ", "Speech bubbles"), L.T("Chữ trong bong bóng trên đầu mèo (tên mèo, lời nhắc).",
+                "The text in bubbles above the cat (its name, reminders)."), fontSpecs);
 
             Row(p, ref y, L.T("Hiện giải thích", "Show explanations"),
                 L.T("Tắt: Cài đặt gọn, chỉ có tiêu đề; trỏ vào ⓘ để đọc giải thích. Bật: hiện đủ chữ dưới mỗi mục.",
@@ -528,10 +563,28 @@ namespace MeoGoPhim
             for (int i = 0; i < goalNames.Length; i++) goalNames[i] = CatForm.GoalPresets[i] == 0 ? L.T("Tắt", "Off") : L.N(CatForm.GoalPresets[i]);
             var goalPanel = ChipHolder(UI.Card, goalNames, delegate(int i) { cat.SetGoal(CatForm.GoalPresets[i]); },
                 delegate { return Array.IndexOf(CatForm.GoalPresets, cat.Cfg.Goal); }, PageW - UI.D(40));
+            // tự đặt số phím bất kỳ (0 = tắt), ngoài các mức có sẵn
+            var goalBox = new Panel { BackColor = UI.Card };
+            var goalNum = new NumericUpDown
+            {
+                Minimum = 0, Maximum = 1000000, Increment = 100, ThousandsSeparator = true, Width = UI.D(104), Font = fBody,
+                BackColor = UI.Field, ForeColor = UI.Text, BorderStyle = BorderStyle.FixedSingle, TextAlign = HorizontalAlignment.Center
+            };
+            goalBox.Controls.Add(goalNum);
+            var goalUnit = AddLabel(goalBox, L.T("phím", "keys"), fBody, UI.Sub, goalNum.Width + UI.D(8), 0);
+            goalUnit.Top = (goalNum.Height - goalUnit.Height) / 2;
+            goalBox.Size = new Size(goalUnit.Right + UI.D(2), goalNum.Height);
+            bool goalSyncing = false;
+            goalNum.ValueChanged += delegate { if (!goalSyncing) cat.SetGoal((int)goalNum.Value); };
+            syncers.Add(delegate
+            {
+                decimal v = Math.Min(goalNum.Maximum, Math.Max(0, cat.Cfg.Goal));
+                if (goalNum.Value != v) { goalSyncing = true; goalNum.Value = v; goalSyncing = false; }
+            });
             Row(p, ref y, L.T("Mục tiêu mỗi ngày", "Daily goal"),
-                L.T("Gõ đủ số phím này trong ngày thì mèo ăn mừng. Tiến độ hiện ở dòng đầu menu chuột phải.",
-                    "Type this many keys in a day and the cat celebrates. Progress shows at the top of the right-click menu."),
-                null, goalPanel, goalPanel.Height + UI.D(16));
+                L.T("Gõ đủ số phím này trong ngày thì mèo ăn mừng. Chọn mức có sẵn hoặc tự gõ số bất kỳ (0 = tắt). Tiến độ hiện ở dòng đầu menu chuột phải.",
+                    "Type this many keys in a day and the cat celebrates. Pick a preset or type any number (0 = off). Progress shows at the top of the right-click menu."),
+                goalBox, goalPanel, goalPanel.Height + UI.D(16));
             Func<string> wpmText = delegate
             {
                 int today = cat.WpmBestOn(UI.Key(DateTime.Today));

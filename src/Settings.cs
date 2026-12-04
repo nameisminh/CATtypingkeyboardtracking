@@ -45,13 +45,33 @@ namespace MeoGoPhim
         // Cửa sổ: độ đậm (0,2–1), khoá cho chuột bấm xuyên qua, âm thanh
         public bool AutoLock = true; // app toàn màn hình (game, phim) đang mở → tự cho chuột bấm xuyên qua nhân vật
         public float Opacity = 1f; public bool ClickThrough, Sound = true; public int Volume = 70; // âm lượng 0–100
+        public int MeowVol = -1;  // âm lượng tiếng mèo 0–100, riêng với tiếng gõ (-1: bản cũ chưa có, lấy theo Volume)
         // Ghim theo màn hình: tên thiết bị + vị trí tương đối trong vùng làm việc (0–1)
         public string ScreenDev = ""; public float RelX = -1, RelY = -1;
         // Mèo nhỏ: mẫu màu hoặc "custom" (lông + sọc), và hiệu ứng: bụi khi chạy, lấp lánh ở phím vừa bấm
         public string CatCol = "trang", CFur = "FFFFFF", CStripe = "A8A8AE";
         public bool FxDust = true, FxSpark = true;
         public string AccHead = "", AccNeck = "", AccFace = ""; // phụ kiện của mèo
-        public string AccHeadCol = "", AccNeckCol = "", AccFaceCol = "", AccFx = ""; // màu riêng (hex, "" = màu gốc) + hiệu ứng phụ kiện
+        public string AccHeadCol = "", AccNeckCol = "", AccFaceCol = "", AccFx = "";
+        // Tô màu phủ lên skin (SkinPaint) + chi tiết mèo: kiểu mắt, dáng, kiểu tai (0 = theo giống)
+        public string Paint = "";
+        // Mục yêu thích trong các bảng chọn: "bảng/mục|bảng/mục|…" (bảng: mã của bảng chọn, mục: mã lựa chọn)
+        public string Favs = "";
+        static string FavId(string list, string key) { return (list + "/" + key).Replace("|", "").Replace("\n", "").Replace("\r", ""); }
+        public bool IsFav(string list, string key) { return Favs.Length > 0 && ("|" + Favs + "|").Contains("|" + FavId(list, key) + "|"); }
+        public void ToggleFav(string list, string key)
+        {
+            string id = FavId(list, key);
+            var l = new List<string>(Favs.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries));
+            if (!l.Remove(id)) l.Add(id);
+            Favs = string.Join("|", l.ToArray());
+            Save();
+        }
+        // Ảnh phủ bàn phím: tên file trong thư mục kbart, phóng to %, dời (phần nghìn bề rộng / cao), độ đậm %, phủ cả thân
+        public string KArt = "";
+        public int KArtZoom = 100, KArtX, KArtY, KArtAlpha = 100;
+        public bool KArtBody;
+        public int CEyeStyle, CShape, CEars; // màu riêng (hex, "" = màu gốc) + hiệu ứng phụ kiện
         // Màu tùy chỉnh của bàn phím + chuột
         public string KBody = "2B2D42", KCap = "EDF2F4", KAccent = "EF233C", KPress = "FFD166", KMouse = "EDF2F4";
         public int KGlow, KTexture, KMouseShape; public bool KFade;
@@ -70,10 +90,17 @@ namespace MeoGoPhim
         public string MouseStyle = "paw";                   // mèo làm gì khi bạn dùng chuột: paw / tail / off
         // v2.5: tiếng meo, nhắc nghỉ mắt, tốc độ gõ, chế độ họp
         public bool Meow = true, BreakOn = true, WpmOn = true, MeetOn = true; public int BreakMin = 50;
+        // Tốc độ gõ: WpmPos vị trí (kbr phải trên bàn phím, kbl trái, mid giữa, cat trên đầu mèo, tr góc cửa sổ),
+        // WpmFmt kiểu chữ (wpm "72 WPM", vi "72 từ/phút", num "72", best "72 WPM · kỷ lục 95"), WpmCol "" = tự đổi theo tốc độ,
+        // WpmAlways: hiện cả khi không gõ (không thì chỉ hiện lúc đang gõ).
+        public string WpmPos = "kbr", WpmFmt = "wpm", WpmCol = ""; public int WpmScale = 100; public bool WpmAlways;
+        public static readonly string[] WpmPosIds = { "kbr", "kbl", "mid", "cat", "tr" }, WpmFmtIds = { "wpm", "vi", "num", "best" };
         // v3.3: các nút trong menu chuột phải theo đúng thứ tự (CatForm.MenuOptIds, cách nhau dấu phẩy)
         public string MenuOrder = "size,vol,reload";
         // v3.3: tiếng mèo (KeySound.MeowIds) và file tiếng mèo của bạn
         public string MeowSnd = KeySound.DefaultMeow, MeowFile = "";
+        // Phông chữ (AppFonts): cả app, tên phím, chữ combo + lời khen + WPM, bong bóng chữ. "" = mặc định / theo phông app
+        public string FontUi = "", FontKey = "", FontCombo = "", FontBubble = "";
         // Bộ đếm cho thành tựu (chỉ cộng dồn, không có điểm danh / chuỗi ngày)
         public int TreatsUsed, Fed, Pets, Lifts, Relaxes, Swats, BestCombo, GoalHits, Breaks, WpmBest;
         // Tuỳ chỉnh chữ: định dạng combo ({n} = số phím), lời khen từng mốc (cách nhau bằng |, để trống = mặc định), màu, cỡ; lời nhắc nghỉ
@@ -244,6 +271,7 @@ namespace MeoGoPhim
                         case "autolock": s.AutoLock = v == "1"; break;
                         case "sound": s.Sound = v == "1"; break;
                         case "volume": s.Volume = Int(v, 0, 100, 70); break;
+                        case "meowvol": s.MeowVol = Int(v, 0, 100, -1); break;
                         case "uilight": s.UiTheme = v == "1" ? "light" : "dark"; break; // bản cũ chỉ có bật/tắt sáng
                         case "theme": if (v == "dark" || v == "light" || v == "auto") s.UiTheme = v; break;
                         case "screen": s.ScreenDev = v; break;
@@ -257,6 +285,17 @@ namespace MeoGoPhim
                         case "acc_neckcol": s.AccNeckCol = v; break;
                         case "acc_facecol": s.AccFaceCol = v; break;
                         case "acc_fx": s.AccFx = v; break;
+                        case "favs": s.Favs = v; break;
+                        case "paint": s.Paint = SkinPaint.Format(SkinPaint.Parse(v)); break;
+                        case "kart": s.KArt = Path.GetFileName(v); break;
+                        case "kart_zoom": s.KArtZoom = Int(v, 50, 400, 100); break;
+                        case "kart_x": s.KArtX = Int(v, -1000, 1000, 0); break;
+                        case "kart_y": s.KArtY = Int(v, -1000, 1000, 0); break;
+                        case "kart_alpha": s.KArtAlpha = Int(v, 10, 100, 100); break;
+                        case "kart_body": s.KArtBody = v == "1"; break;
+                        case "c_eyestyle": s.CEyeStyle = Int(v, 0, 4, 0); break;
+                        case "c_shape": s.CShape = Int(v, 0, 4, 0); break;
+                        case "c_ears": s.CEars = Int(v, 0, 5, 0); break;
                         case "mc_fur": s.CFur = Hex(v, s.CFur); break;
                         case "mc_stripe": s.CStripe = Hex(v, s.CStripe); break;
                         case "fx_dust": s.FxDust = v == "1"; break;
@@ -303,9 +342,18 @@ namespace MeoGoPhim
                         case "breakon": s.BreakOn = v != "0"; break;
                         case "breakmin": s.BreakMin = Int(v, 10, 180, 50); break;
                         case "wpmon": s.WpmOn = v != "0"; break;
+                        case "wpmpos": s.WpmPos = Array.IndexOf(WpmPosIds, v) >= 0 ? v : "kbr"; break;
+                        case "wpmfmt": s.WpmFmt = Array.IndexOf(WpmFmtIds, v) >= 0 ? v : "wpm"; break;
+                        case "wpmcol": s.WpmCol = Hex(v, ""); break;
+                        case "wpmscale": s.WpmScale = Int(v, 60, 200, 100); break;
+                        case "wpmalways": s.WpmAlways = v == "1"; break;
                         case "meeton": s.MeetOn = v != "0"; break;
                         case "menuorder": s.MenuOrder = v; break;
                         case "meowsnd": s.MeowSnd = Array.IndexOf(KeySound.MeowIds, v) >= 0 ? v : KeySound.DefaultMeow; break;
+                        case "font_ui": s.FontUi = v; break;
+                        case "font_key": s.FontKey = v; break;
+                        case "font_combo": s.FontCombo = v; break;
+                        case "font_bubble": s.FontBubble = v; break;
                         case "meowfile": s.MeowFile = v; break;
                         case "treatsused": s.TreatsUsed = Int(v, 0, int.MaxValue, 0); break;
                         case "fed": s.Fed = Int(v, 0, int.MaxValue, 0); break;
@@ -332,6 +380,7 @@ namespace MeoGoPhim
                 if (!(s.Scale >= MinScale && s.Scale <= MaxScale)) s.Scale = 1f;
                 if (!(s.PngScale >= 0.5f && s.PngScale <= 1.5f)) s.PngScale = 1f;
                 if (!(s.LabelSec >= 0.3f && s.LabelSec <= 10f)) s.LabelSec = 0.8f;
+                if (s.MeowVol < 0) s.MeowVol = s.Volume; // nâng cấp từ bản cũ: tiếng mèo to như trước
                 if (!(s.Opacity >= 0.2f && s.Opacity <= 1f)) s.Opacity = 1f;
             }
             catch { }
@@ -352,20 +401,20 @@ namespace MeoGoPhim
                     "labelsec=" + LabelSec.ToString(inv), "labelstyle=" + LabelStyle, "opengroups=" + OpenGroups, "preview3d=" + (Preview3D ? "1" : "0"), "previewspin=" + (PreviewSpin ? "1" : "0"),
                     "petname=" + PetName.Replace("\r", "").Replace("\n", " "), "png1=" + Png1, "png2=" + Png2,
                     "pnghands=" + (PngHands ? "1" : "0"), "pngscale=" + PngScale.ToString(inv), "handcol=" + HandCol, "kbstyle=" + KbStyleId,
-                    "layout=" + Layout, "opacity=" + Opacity.ToString(inv), "clickthrough=" + (ClickThrough ? "1" : "0"), "autolock=" + (AutoLock ? "1" : "0"),"sound=" + (Sound ? "1" : "0"), "volume=" + Volume, "theme=" + UiTheme,
+                    "layout=" + Layout, "opacity=" + Opacity.ToString(inv), "clickthrough=" + (ClickThrough ? "1" : "0"), "autolock=" + (AutoLock ? "1" : "0"),"sound=" + (Sound ? "1" : "0"), "volume=" + Volume, "meowvol=" + MeowVol, "theme=" + UiTheme,
                     "screen=" + ScreenDev, "relx=" + RelX.ToString(inv), "rely=" + RelY.ToString(inv),
-                    "catcol=" + CatCol, "mc_fur=" + CFur, "mc_stripe=" + CStripe, "fx_dust=" + (FxDust ? "1" : "0"), "fx_spark=" + (FxSpark ? "1" : "0"), "acc_head=" + AccHead, "acc_neck=" + AccNeck, "acc_face=" + AccFace, "acc_headcol=" + AccHeadCol, "acc_neckcol=" + AccNeckCol, "acc_facecol=" + AccFaceCol, "acc_fx=" + AccFx,
+                    "catcol=" + CatCol, "mc_fur=" + CFur, "mc_stripe=" + CStripe, "fx_dust=" + (FxDust ? "1" : "0"), "fx_spark=" + (FxSpark ? "1" : "0"), "acc_head=" + AccHead, "acc_neck=" + AccNeck, "acc_face=" + AccFace, "acc_headcol=" + AccHeadCol, "acc_neckcol=" + AccNeckCol, "acc_facecol=" + AccFaceCol, "acc_fx=" + AccFx, "paint=" + Paint, "favs=" + Favs, "kart=" + KArt, "kart_zoom=" + KArtZoom, "kart_x=" + KArtX, "kart_y=" + KArtY, "kart_alpha=" + KArtAlpha, "kart_body=" + (KArtBody ? "1" : "0"), "c_eyestyle=" + CEyeStyle, "c_shape=" + CShape, "c_ears=" + CEars,
                     "k_body=" + KBody, "k_cap=" + KCap, "k_accent=" + KAccent, "k_press=" + KPress, "k_mouse=" + KMouse,
                     "k_glow=" + KGlow, "k_texture=" + KTexture, "k_mouseshape=" + KMouseShape,
                     "fx_type=" + TypeFx, "fx_typecol=" + TypeFxCol, "fx_typeamt=" + TypeFxAmt, "fx_typesize=" + TypeFxSize,
                     "kb_fx=" + KbFx, "kb_fxcol=" + KbFxCol, "kb_tilt=" + KbTilt, "m_shape=" + MShape, "m_light=" + MLight, "m_col=" + MCol, "m_wire=" + (MWire ? "1" : "0"),
                     "keysnd=" + KeySnd, "keypack=" + KeyPack, "combo=" + (Combo ? "1" : "0"), "combosnd=" + (ComboSnd ? "1" : "0"), "combo_pos=" + ComboPos, "welcomed=" + (Welcomed ? "1" : "0"), "updcheck=" + (UpdCheck ? "1" : "0"),
                     "goal=" + Goal, "goaldone=" + GoalDone, "battery=" + (BatterySaver ? "1" : "0"), "seasonal=" + (Seasonal ? "1" : "0"), "seasongreet=" + SeasonGreet, "mousestyle=" + MouseStyle,
-                    "meow=" + (Meow ? "1" : "0"), "breakon=" + (BreakOn ? "1" : "0"), "breakmin=" + BreakMin, "wpmon=" + (WpmOn ? "1" : "0"), "meeton=" + (MeetOn ? "1" : "0"),
+                    "meow=" + (Meow ? "1" : "0"), "breakon=" + (BreakOn ? "1" : "0"), "breakmin=" + BreakMin, "wpmon=" + (WpmOn ? "1" : "0"), "wpmpos=" + WpmPos, "wpmfmt=" + WpmFmt, "wpmcol=" + WpmCol, "wpmscale=" + WpmScale, "wpmalways=" + (WpmAlways ? "1" : "0"), "meeton=" + (MeetOn ? "1" : "0"),
                     "treatsused=" + TreatsUsed, "fed=" + Fed, "pets=" + Pets, "lifts=" + Lifts, "relaxes=" + Relaxes, "swats=" + Swats,
                     "bestcombo=" + BestCombo, "goalhits=" + GoalHits, "breaks=" + Breaks, "wpmbest=" + WpmBest, "ach=" + Ach, "wpmhist=" + WpmHist,
                     "combofmt=" + ComboFmt, "combomsgs=" + ComboMsgs, "combocol=" + ComboCol, "breakmsg=" + BreakMsg, "comboscale=" + ComboScale,
-                    "combomsgon=" + (ComboMsgOn ? "1" : "0"), "leftclick=" + LeftClick, "menuorder=" + MenuOrder, "meowsnd=" + MeowSnd, "meowfile=" + MeowFile, "showhelp=" + (ShowHelp ? "1" : "0"),
+                    "combomsgon=" + (ComboMsgOn ? "1" : "0"), "leftclick=" + LeftClick, "menuorder=" + MenuOrder, "meowsnd=" + MeowSnd, "meowfile=" + MeowFile, "font_ui=" + FontUi, "font_key=" + FontKey, "font_combo=" + FontCombo, "font_bubble=" + FontBubble, "showhelp=" + (ShowHelp ? "1" : "0"),
                     "k_fade=" + (KFade ? "1" : "0"), "expron=" + (ExprOn ? "1" : "0"), "faces=" + Faces,
                     "notify=" + (Notify ? "1" : "0"), "notifyoff=" + NotifyOff, "seenver=" + SeenVer });
             }

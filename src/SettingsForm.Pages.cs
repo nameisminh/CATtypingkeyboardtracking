@@ -42,7 +42,7 @@ namespace MeoGoPhim
             TileGrid(p, ref y, colIds.ToArray(),
                 delegate(string k) { return k == "custom" ? new[] { L.T("Tùy chỉnh", "Custom"), L.T("Màu của bạn", "Your colors") } : new[] { CatColors.Find(k).DisplayName, "" }; },
                 delegate(string k) { return MiniCat.Icon(k == "custom" ? CatColors.Custom(cat.Cfg.CFur, cat.Cfg.CStripe) : CatColors.Find(k), UI.D(54)); },
-                UI.D(56), delegate { return cat.Cfg.CatCol; }, delegate(string k) { cat.SetCatColor(k); });
+                UI.D(56), delegate { return cat.Cfg.CatCol; }, delegate(string k) { cat.SetCatColor(k); }, null, "cat");
             var fCol = FoldBegin(p, ref y, "cat.colors");
             FieldCard(p, ref y,
                 new[] { L.T("Lông", "Fur"), L.T("Sọc & chóp đuôi", "Stripes & tail tip") },
@@ -51,6 +51,34 @@ namespace MeoGoPhim
                     MakeColor(UI.Card, delegate { return Hex(cat.CurrentCat.Stripe); }, delegate(Color c) { cat.SetCatCustom(true, c); }) },
                 new string[0], new Control[0]);
             FoldEnd(p, ref y, fCol);
+
+            // ----- Chi tiết mèo: tai, mắt, dáng; tô màu từng chỗ -----
+            Section(p, ref y, L.T("Chi tiết mèo", "Cat details"),
+                L.T("Chỉnh riêng tai, mắt và dáng, phủ lên giống mèo đang chọn. Đổi sang giống khác vẫn giữ các chi tiết này.",
+                    "Fine-tune the ears, eyes and body shape on top of the chosen breed. They stay when you switch breeds."));
+            Func<string, Func<string>> partHex = delegate(string part) { return delegate { return Hex(cat.PartColor(part)); }; };
+            FieldCard(p, ref y,
+                new[] { L.T("Lòng tai", "Inner ears"), L.T("Màu mắt", "Eye color"), L.T("Mắt bên kia", "Other eye") },
+                new Control[] {
+                    MakeColor(UI.Card, partHex("cat.ear"), delegate(Color c) { cat.SetPaint("cat.ear", c); }),
+                    MakeColor(UI.Card, partHex("cat.eye"), delegate(Color c) { cat.SetPaint("cat.eye", c); }),
+                    MakeColor(UI.Card, partHex("cat.eye2"), delegate(Color c) { cat.SetPaint("cat.eye2", c); }) },
+                new[] { L.T("Kiểu mắt", "Eye type"), L.T("Dáng mèo", "Body shape"), L.T("Kiểu tai", "Ears"), L.T("Về như giống mèo", "Back to the breed") },
+                new Control[] {
+                    ChipHolder(UI.Card, CatColors.EyeStyleNames(), delegate(int i) { cat.SetCatDetail("eyestyle", i); }, delegate { return cat.CatDetail("eyestyle"); }, LineW),
+                    ChipHolder(UI.Card, CatColors.ShapeNames(), delegate(int i) { cat.SetCatDetail("shape", i); }, delegate { return cat.CatDetail("shape"); }, LineW),
+                    ChipHolder(UI.Card, CatColors.EarNames(), delegate(int i) { cat.SetCatDetail("ears", i); }, delegate { return cat.CatDetail("ears"); }, LineW),
+                    ChipHolder(UI.Card, new[] { L.T("Màu tai & mắt", "Ear & eye colors"), L.T("Kiểu mắt, dáng, tai", "Eyes, shape, ears") },
+                        delegate(int i)
+                        {
+                            if (i == 0) { foreach (var pp in new[] { "cat.ear", "cat.eye", "cat.eye2" }) cat.SetPaint(pp, Color.Empty); }
+                            else { cat.SetCatDetail("eyestyle", 0); cat.SetCatDetail("shape", 0); cat.SetCatDetail("ears", 0); }
+                        }, delegate { return -1; }, LineW) });
+            var paintBtn = new Chip(L.T("Mở bảng tô màu…", "Open the paint tool…"), fBodyBold);
+            paintBtn.Click += delegate { PaintForm.Open(cat, this); };
+            Row(p, ref y, L.T("Tô màu từng chỗ", "Paint each part"),
+                L.T("Bấm thẳng vào tai, mắt, lông, bàn phím, chuột, mũ… trên hình lớn để tô. Có hoàn tác, xem trước, lưu và mở file skin (.meoskin).",
+                    "Click the ears, eyes, fur, keyboard, mouse, hat… on a big picture to paint them. With undo, live preview, and saving/opening skin files (.meoskin)."), paintBtn);
 
             Section(p, ref y, L.T("Phụ kiện", "Accessories"),
                 L.T("Đeo thêm đồ cho mèo. Mỗi nhóm chọn một món, phối thoải mái. Vài món có ổ khoá là quà của thành tựu: chơi với mèo là tự mở, không cần điểm danh.",
@@ -79,7 +107,7 @@ namespace MeoGoPhim
                         if (!CatAcc.IsLocked(k)) return null;
                         var a = CatForm.AchForReward(k);
                         return a != null ? a.How : L.T("Chưa mở khoá", "Locked");
-                    });
+                    }, sl == 0 ? "head" : sl == 1 ? "neck" : "face");
             }
 
             // Màu riêng cho từng nhóm + hiệu ứng phụ kiện: gập lại
@@ -280,7 +308,7 @@ namespace MeoGoPhim
                 },
                 UI.D(40),
                 delegate { string id = cat.Cfg.KbStyleId; return id == "custom" || KbStyle.Find(id) != null ? id : KbStyle.All[0].Id; },
-                delegate(string k) { cat.SetKbStyle(k); });
+                delegate(string k) { cat.SetKbStyle(k); }, null, "kb");
 
             Section(p, ref y, L.T("Tự phối bàn phím & chuột", "Mix your own"),
                 L.T("Đổi bất kỳ mục nào ở đây sẽ tự chuyển sang mẫu Tùy chỉnh.", "Changing anything here switches to the Custom style."));
@@ -304,6 +332,18 @@ namespace MeoGoPhim
                         delegate(int i) { cat.SetCustomInt("k_fade", i); }, delegate { return isCustom() ? (cfg.KFade ? 1 : 0) : -1; }, LineW) });
             FoldEnd(p, ref y, fMix);
 
+            // ----- Ảnh phủ lên mặt phím -----
+            Section(p, ref y, L.T("Ảnh trên bàn phím", "Keyboard image"),
+                L.T("Một ảnh phủ kín mọi mặt phím (ảnh của bạn, hình nền, ảnh tự vẽ). Dùng chung với mẫu bàn phím đang chọn.",
+                    "One image spread across every keycap (your photo, a wallpaper, your own drawing). Works with any keyboard style."));
+            var artBtns = new Panel { BackColor = UI.Card };
+            var ab = ChipRow(artBtns, 0, 0, new[] { L.T("Mở công cụ ảnh…", "Open the image tool…"), L.T("Bỏ ảnh", "Remove") },
+                delegate(int i) { if (i == 0) KbArtForm.Open(cat, this); else cat.SetKbArt("", cfg.KArtZoom, cfg.KArtX, cfg.KArtY, cfg.KArtAlpha, cfg.KArtBody); }, null);
+            artBtns.Size = new Size(ab[1].Right + 1, ab[1].Height + 1);
+            Row(p, ref y, L.T("Ảnh phủ phím", "Keycap image"),
+                L.T("Chọn ảnh, kéo để dời, lăn chuột để phóng to, chỉnh độ đậm. Có khung mẫu PNG để tự vẽ ảnh khớp từng phím.",
+                    "Choose an image, drag to move, scroll to zoom, set the opacity. A PNG template helps you draw an image that fits every key."), artBtns);
+
             // ----- Góc nghiêng -----
             Section(p, ref y, L.T("Góc đặt", "Angle"),
                 L.T("Xoay nghiêng cả bàn phím sang trái hoặc phải (mèo nằm theo).", "Tilt the whole keyboard left or right (the cat tilts with it)."));
@@ -318,12 +358,23 @@ namespace MeoGoPhim
                 L.T("Chuột riêng, dùng với mọi mẫu bàn phím. Chọn \"Theo mẫu\" để dùng chuột của mẫu đang chọn.",
                     "Your own mouse, used with any keyboard style. Pick \"From style\" to use the style's mouse."));
             var fMouse = FoldBegin(p, ref y, "kb.mouse");
+            // kiểu chuột: ô có hình, rê chuột lên là xem thử
+            var shapeKeys = new string[Desk.MouseShapeCount + 1];
+            for (int i = 0; i < shapeKeys.Length; i++) shapeKeys[i] = (i - 1).ToString();
+            TileGrid(p, ref y, shapeKeys,
+                delegate(string k) { int s = int.Parse(k); return new[] { s < 0 ? L.T("Theo mẫu", "From style") : Desk.MouseShapeName(s), "" }; },
+                delegate(string k)
+                {
+                    int s = int.Parse(k);
+                    var st = cat.CurrentKb;
+                    return Desk.MousePreview(st, s < 0 ? (KbStyle.Find(cfg.KbStyleId) ?? st).MouseShape : s, UI.D(56));
+                },
+                UI.D(56), delegate { return cfg.MShape.ToString(); }, delegate(string k) { cat.SetMouseInt("shape", int.Parse(k)); }, null, "mouse");
             FieldCard(p, ref y,
                 new[] { L.T("Màu chuột", "Mouse color") },
                 new Control[] { MakeColor(UI.Card, delegate { return Hex(cat.CurrentKb.MouseCol); }, delegate(Color c) { cat.SetMouseColor(c); }) },
-                new[] { L.T("Kiểu chuột", "Shape"), L.T("Đèn chuột", "Mouse light"), L.T("Dây", "Cable"), L.T("Màu", "Color") },
+                new[] { L.T("Đèn chuột", "Mouse light"), L.T("Dây", "Cable"), L.T("Màu", "Color") },
                 new Control[] {
-                    ChipHolder(UI.Card, MouseShapeNames(), delegate(int i) { cat.SetMouseInt("shape", i - 1); }, delegate { return cfg.MShape + 1; }, LineW),
                     ChipHolder(UI.Card, new[] { L.T("Không", "None"), L.T("RGB cầu vồng", "RGB rainbow"), L.T("Màu đèn phím", "Key light color") },
                         delegate(int i) { cat.SetMouseInt("light", i); }, delegate { return cfg.MLight; }, LineW),
                     ChipHolder(UI.Card, new[] { L.T("Có dây", "Wired"), L.T("Không dây", "Wireless") },
@@ -333,14 +384,6 @@ namespace MeoGoPhim
             FoldEnd(p, ref y, fMouse);
             AddSpacer(p, y);
             return p;
-        }
-
-        static string[] MouseShapeNames()
-        {
-            var n = new string[Desk.MouseShapeCount + 1];
-            n[0] = L.T("Theo mẫu", "From style");
-            for (int i = 0; i < Desk.MouseShapeCount; i++) n[i + 1] = Desk.MouseShapeName(i);
-            return n;
         }
 
         static string[] AccFxNames()
@@ -492,8 +535,8 @@ namespace MeoGoPhim
             vol.Changed += delegate { cat.SetVolume(vol.Value, false); };
             vol.Committed += delegate { cat.SetVolume(vol.Value, true); };
             syncers.Add(delegate { vol.Value = cfg.Volume; vol.Enabled = cfg.Sound; });
-            Row(p, ref y, L.T("Âm lượng", "Volume"),
-                L.T("Kéo từ 0 đến 100. Thả tay ra sẽ nghe thử.", "Drag from 0 to 100. Release to hear a sample."), vol);
+            Row(p, ref y, L.T("Âm lượng tiếng gõ", "Key sound volume"),
+                L.T("Kéo từ 0 đến 100. Thả tay ra sẽ nghe thử. Tiếng mèo có thanh âm lượng riêng bên dưới.", "Drag from 0 to 100. Release to hear a sample. Cat sounds have their own volume below."), vol);
             var sndNames = new string[KeySound.Ids.Length];
             for (int i = 0; i < sndNames.Length; i++) sndNames[i] = KeySound.Name(KeySound.Ids[i]);
             var packBtn = new Chip(L.T("Chọn gói âm thanh…", "Choose a sound pack…"), fBody);
@@ -514,6 +557,12 @@ namespace MeoGoPhim
                 L.T("Meo khi được nhấc lên, ăn xong, nhắc bạn nghỉ mắt. Thỉnh thoảng thôi, không ồn.",
                     "Meows when lifted, after eating or when reminding you to rest. Only now and then, never noisy."),
                 MakeToggle(delegate { return cfg.Meow; }, delegate(bool on) { cat.SetMeow(on); }));
+            var meowVol = new Slider { Font = fBody };
+            meowVol.Changed += delegate { cat.SetMeowVolume(meowVol.Value, false); };
+            meowVol.Committed += delegate { cat.SetMeowVolume(meowVol.Value, true); };
+            syncers.Add(delegate { meowVol.Value = cfg.MeowVol; meowVol.Enabled = cfg.Sound && cfg.Meow; });
+            Row(p, ref y, L.T("Âm lượng tiếng mèo", "Cat sound volume"),
+                L.T("Riêng với tiếng gõ phím. Thả tay ra là mèo kêu thử.", "Separate from key sounds. Release to hear the cat."), meowVol);
             var meowNames = new string[KeySound.MeowIds.Length];
             for (int i = 0; i < meowNames.Length; i++) meowNames[i] = KeySound.MeowName(KeySound.MeowIds[i]);
             var meowBtn = new Chip(L.T("Chọn file tiếng mèo…", "Choose a cat sound…"), fBody);

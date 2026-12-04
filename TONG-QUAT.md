@@ -2,9 +2,9 @@
 
 > Bản tóm tắt để chuyển dự án sang phiên làm việc, máy hoặc công cụ khác. Đọc file này trước.
 >
-> - **Cập nhật:** 03/12/2026
-> - **Bản đã phát hành mới nhất:** v3.4.0
-> - **Trên máy:** khớp với GitHub (không có thay đổi chưa commit)
+> - **Cập nhật:** 04/12/2026
+> - **Bản đã phát hành mới nhất:** v3.4.0 · **v3.5.0 đã đóng gói trong `dist\`, chưa đăng lên GitHub**
+> - **Trên máy:** có thay đổi của v3.5.0 chưa commit
 > - **Chi tiết từng bản:** `CHANGELOG.md` · Nhật ký làm app cho người không lập trình: `docs/TONG-QUAN.md`
 
 ---
@@ -62,6 +62,9 @@
 - Cửa sổ Cài đặt có 9 trang: Tổng quan, Mèo, Hiển thị, Bàn phím & chuột, Âm thanh, Hiệu ứng, Chơi với mèo, Thống kê & thành tựu, Chung. Trang **Hiển thị** (thay "Cửa sổ mèo" cũ) gộp mọi thứ về cách mèo hiện: kích thước, độ đậm, hiện mèo, trên cùng, màn hình, tên phím, combo, WPM, nét mặt, khoá chuột, pin.
 - Mọi nhóm luôn hiện đủ (không còn gập sau "Tuỳ chỉnh ▾"); giải thích ẩn vào ⓘ cho gọn. Bật / tắt 3D ở khung xem trước được lưu (`preview3d`, `previewspin`).
 - Tên phím hiện theo **Từng chữ / Cả từ / Cả câu**; nhãn từ chỉnh được chữ (HOA / thường / như khi gõ), vị trí (trên phím vừa gõ / giữa bàn phím / trên đầu mèo), cỡ chữ và màu; hiểu cả dấu tiếng Việt của Unikey/EVKey.
+- Từ v3.5.0: WPM tuỳ chỉnh (luôn hiện, vị trí, kiểu chữ, cỡ, màu; nút WPM trong menu chuột phải). Âm lượng tiếng mèo riêng (`meowvol`). 53 giống mèo (thêm 24 giống thế giới), 52 mẫu bàn phím (thêm 14), 11 kiểu chuột (thêm chân mèo, góc cạnh, hạt đậu) chọn bằng ô có hình. Rê chuột lên ô (giống mèo, phụ kiện, bàn phím, chuột) là xem thử: mèo đổi tạm + ảnh to nổi cạnh ô (CatForm.Peek, PeekPopup), không lưu.
+- Từ v3.5.0: mọi thanh lựa chọn mở **bảng chọn** (`DropPopup`, cửa sổ riêng giữa Cài đặt, khoá Cài đặt tới khi đóng): ô tìm, lựa chọn **chia trang** (ô ảnh 3 hàng / trang, danh sách chữ 10 dòng / trang; nút ‹ 1 2 3 ›, lăn chuột, PageUp/PageDown), nút Xong. Bấm mục là áp dụng, bảng vẫn mở. **Yêu thích:** ☆ ở góc mục (hoặc chuột phải), mục yêu thích xếp đầu, nút "★ Yêu thích" lọc; lưu ở `favs=` (`bảng/mục|…`).
+- Từ v3.5.0: chi tiết mèo (màu tai, màu mắt, kiểu mắt, dáng, kiểu tai), phụ kiện mới + kính mới, vòng nguyệt quế vẽ lại, tô màu từng chỗ (`SkinPaint`, `PaintForm`), ảnh trên bàn phím (`KbArtForm`, thư mục `kbart`), phông chữ cả app / từng chỗ (`AppFonts`, thư mục `fonts`), mục tiêu gõ tuỳ chỉnh.
 - Tìm kiếm Ctrl+F. Xem trước 3D. Giao diện tối / sáng / theo Windows. Tiếng Việt / English.
 - Menu chuột phải tự chọn và xếp thứ tự nút (kéo thả hoặc ↑ ↓): chuột phải › "Tuỳ chỉnh menu này…" hoặc Cài đặt › Chung › Menu chuột phải. Mặc định: Kích thước, Âm lượng, Tải lại. Kích thước / âm lượng bấm vào mới hiện thanh kéo.
 - Bấm một lựa chọn về bàn phím thì mèo gõ thử để thấy hiệu ứng ngay.
@@ -96,6 +99,7 @@
 | v3.2.2 | Sửa "không bật được tiếng gõ": cài mới có sẵn F65, bật âm thanh tự chọn gói, "Kiểu tiếng" luôn hiện; chế độ họp chỉ tính app họp/gọi đang chạy, ghi tên app. Đổi link repo sang CATtypingkeyboardtracking. |
 | v3.3.0 | Chọn tiếng mèo (3 tiếng Pixabay mới, tiếng cũ, file của bạn; phát nguyên bản, bỏ tiếng tổng hợp). Menu chuột phải tự chọn và xếp thứ tự nút, kích thước / âm lượng gọn thành nút bấm. Phần Rust đầu tiên (`core/`): đọc file âm thanh. |
 | v3.4.0 | Trang Hiển thị gộp mọi thứ về cách mèo hiện. Tên phím theo từng chữ / cả từ / cả câu, nhãn từ chỉnh chữ hoa-thường, vị trí, cỡ, màu (hiểu dấu Unikey/EVKey). Bỏ gập "Tuỳ chỉnh ▾". Nhớ nút 3D. Dòng phiên bản trong Cài đặt mở GitHub. |
+| v3.5.0 | Bảng chọn chia trang + yêu thích, xem thử khi rê chuột. 53 giống mèo, 52 bàn phím, 11 chuột. Chi tiết mèo (tai, mắt, dáng), phụ kiện + kính mới, tô màu từng chỗ, ảnh trên bàn phím, phông chữ, mục tiêu gõ tuỳ chỉnh, WPM tuỳ chỉnh, âm lượng tiếng mèo riêng. (Đã đóng gói, chưa đăng.) |
 
 **Chi tiết v3.2.0:**
 - **Gõ nhanh không còn đơ.** Hook phím / chuột chuyển sang luồng riêng.
@@ -148,6 +152,13 @@ src/Audio.cs             Tiếng gõ phím (KeySound): gói có sẵn, gói Mech
 src/Vorbis.cs            Bộ giải mã Ogg Vorbis (dự phòng khi không nạp được phần Rust)
 src/RustCore.cs          Giải nén + nạp meogo_core.dll (nhúng trong exe), gọi vào phần Rust
 src/UiMenuOrder.cs       Danh sách kéo thả xếp thứ tự nút menu chuột phải
+src/DropPicker.cs        Thanh chọn (DropBar), dòng chữ (DropRow), bảng chọn chia trang + yêu thích (DropPopup)
+src/Fonts.cs             Phông chữ (AppFonts): phông hệ thống + file .ttf/.otf nạp thêm
+src/SkinPaint.cs         Tô màu từng chỗ: dữ liệu + áp lên mèo / bàn phím
+src/CatForm.Paint.cs     …cửa sổ mèo: áp phần tô màu
+src/PaintForm.cs         Cửa sổ tô màu (xem trước, hoàn tác, xuất / nhập)
+src/CatForm.KbArt.cs     …cửa sổ mèo: ảnh phủ bàn phím (thư mục kbart)
+src/KbArtForm.cs         Cửa sổ chỉnh ảnh trên bàn phím
 core/                    Phần Rust (meogo_core.dll): đọc MP3/OGG/WAV/FLAC/M4A bằng symphonia
 src/Play.cs              Cuộn len, cho ăn, nhắc nghỉ, WPM, chế độ họp, thành tựu, thẻ tổng kết tuần
 src/Notes.cs             Ghi chú cập nhật (CHANGELOG.md nhúng trong exe)

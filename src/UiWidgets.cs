@@ -386,4 +386,77 @@ namespace MeoGoPhim
             }
         }
     }
+
+    // Ảnh xem thử to, nổi cạnh ô đang rê chuột trong Cài đặt (giống mèo, bàn phím, chuột, phụ kiện).
+    // Không cướp focus, không có viền cửa sổ; vẽ lại liên tục để mèo cử động như thật.
+    class PeekPopup : Form
+    {
+        readonly Action<Graphics, Rectangle> draw;
+        readonly Timer tick = new Timer { Interval = 40 };
+        readonly Font titleFont;
+        string title = "";
+
+        public PeekPopup(Action<Graphics, Rectangle> draw)
+        {
+            this.draw = draw;
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            StartPosition = FormStartPosition.Manual;
+            TopMost = true;
+            DoubleBuffered = true;
+            Size = new Size(UI.D(300), UI.D(268));
+            titleFont = UI.Semi(10.5f);
+            tick.Tick += delegate { if (Visible) Invalidate(); };
+        }
+        protected override bool ShowWithoutActivation { get { return true; } }
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                var cp = base.CreateParams;
+                cp.ExStyle |= 0x08000000 | 0x80 | 0x8; // WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST
+                cp.ClassStyle |= 0x20000;              // CS_DROPSHADOW
+                return cp;
+            }
+        }
+        protected override void Dispose(bool disposing) { if (disposing) { tick.Dispose(); titleFont.Dispose(); } base.Dispose(disposing); }
+
+        // Hiện cạnh ô (toạ độ màn hình): bên phải nếu đủ chỗ, không thì bên trái
+        public void ShowNear(Rectangle tile, string text)
+        {
+            title = text ?? "";
+            var wa = Screen.FromRectangle(tile).WorkingArea;
+            int gap = UI.D(10);
+            int x = tile.Right + gap + Width <= wa.Right ? tile.Right + gap : tile.Left - gap - Width;
+            int y = Math.Max(wa.Top, Math.Min(tile.Top + tile.Height / 2 - Height / 2, wa.Bottom - Height));
+            x = Math.Max(wa.Left, Math.Min(x, wa.Right - Width));
+            Location = new Point(x, y);
+            if (!Visible) Show();
+            tick.Start();
+            Invalidate();
+        }
+        public void HidePeek() { tick.Stop(); if (Visible) Hide(); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics; UI.Prep(g);
+            var r = new Rectangle(0, 0, Width - 1, Height - 1);
+            Color top = UI.Light ? Gfx.C("DCE6FB") : Gfx.C("1B2B57"), bottom = UI.Light ? Gfx.C("EEE8FB") : Gfx.C("171230");
+            using (var b = new LinearGradientBrush(r, top, bottom, 90f)) g.FillRectangle(b, r);
+            using (var pen = new Pen(UI.Border)) g.DrawRectangle(pen, r);
+            int th = UI.D(34);
+            using (var b = new SolidBrush(Color.FromArgb(UI.Light ? 200 : 170, UI.Card))) g.FillRectangle(b, 1, 1, Width - 2, th);
+            TextRenderer.DrawText(g, title, titleFont, new Rectangle(UI.D(12), 1, Width - UI.D(24), th), UI.Text,
+                TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            var dst = new Rectangle(UI.D(8), th + UI.D(4), Width - UI.D(16), Height - th - UI.D(12));
+            var st = g.Save();
+            g.SetClip(dst);
+            // phóng to vào chỗ mèo + bàn phím (nửa dưới cảnh), bỏ bớt khoảng trời trống phía trên
+            float z = 1.38f;
+            var big = new Rectangle((int)(dst.X + dst.Width * 0.5f - dst.Width * z * 0.46f), (int)(dst.Y + dst.Height * 0.55f - dst.Height * z * 0.7f),
+                (int)(dst.Width * z), (int)(dst.Height * z));
+            draw(g, big);
+            g.Restore(st);
+        }
+    }
 }
