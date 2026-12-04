@@ -3,7 +3,7 @@
 > Bản tóm tắt để chuyển dự án sang phiên làm việc, máy hoặc công cụ khác. Đọc file này trước.
 >
 > - **Cập nhật:** 04/12/2026
-> - **Bản đã phát hành mới nhất:** v3.4.0 · **v3.5.0 đã đóng gói trong `dist\`, chưa đăng lên GitHub**
+> - **Bản đã phát hành mới nhất:** v3.5.0
 > - **Trên máy:** khớp với GitHub (không có thay đổi chưa commit)
 > - **Chi tiết từng bản:** `CHANGELOG.md` · Nhật ký làm app cho người không lập trình: `docs/TONG-QUAN.md`
 
