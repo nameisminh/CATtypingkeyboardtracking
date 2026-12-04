@@ -3,6 +3,21 @@
 Mèo Gõ Phím (Typing Cat). Mỗi phiên bản có phần tiếng Việt và tiếng Anh; app đọc file này để hiện mục "Có gì mới".
 Each version has a Vietnamese and an English part; the app reads this file for its "What's new" window.
 
+## v3.4.0 · 2026-12-04
+### Tiếng Việt
+- **Gộp chữ thành từ:** tên phím giờ hiện được theo **Từng chữ**, **Cả từ** (gõ liền các chữ thì gộp thành một nhãn, vd `MEOW`) hoặc **Cả câu** (giữ dấu cách và dấu câu, hiện vài từ gần nhất). Backspace xoá chữ cuối; gõ dấu tiếng Việt bằng Unikey / EVKey vẫn ra đúng chữ (`TÁ`, `TƯ`…). Ô mật khẩu vẫn không hiện gì.
+- **Tuỳ chỉnh nhãn từ:** chữ HOA / thường / như khi gõ; vị trí trên phím vừa gõ, giữa bàn phím hoặc trên đầu mèo; cỡ chữ 80–150%; màu nhãn trắng như phím hoặc màu riêng. Ở Cài đặt › Hiển thị › Tên phím.
+- **Trang "Hiển thị" mới:** gộp mọi thứ về cách mèo hiện (kích thước, độ đậm, mèo trên màn hình, tên phím, combo, tốc độ gõ, biểu cảm, khoá chuột, ghim) vào một trang.
+- **Cài đặt hiện hết, không còn "Tuỳ chỉnh ▾":** mọi nhóm mở sẵn; giải thích dài nằm trong ⓘ cho gọn (bật "Hiện giải thích" để thấy đủ).
+- **Nhớ nút 3D:** tắt góc nhìn 3D (hoặc tự xoay) ở khung xem trước trong Cài đặt thì lần sau mở vẫn tắt.
+- Bấm dòng "v3.4 · bởi nameisminh" trong Cài đặt là mở mã nguồn trên GitHub.
+### English
+- **Letters merge into words:** key names can now show as **Letters**, **Word** (letters typed in a row merge into one label, e.g. `MEOW`) or **Sentence** (keeps spaces and punctuation, showing the last few words). Backspace removes the last letter; Vietnamese typed with Unikey / EVKey comes out right. Nothing is shown in password boxes.
+- **Customize the word label:** UPPERCASE / lowercase / as typed; above the last key, keyboard center or above the cat; size 80–150%; white keycap or your own color. In Settings › Display › Key names.
+- **New "Display" page:** everything about how the cat shows (size, opacity, on-screen cat, key names, combo, typing speed, expressions, click-through, pin) on one page.
+- **Settings show everything, no more "Customize ▾":** every group is open; long explanations sit behind ⓘ (turn on "Show explanations" to see them all).
+- **3D button is remembered:** turn off the 3D view (or auto-turn) in the Settings preview and it stays off next time.
+- Clicking "v3.4 · by nameisminh" in Settings opens the source on GitHub.
 ## v3.3.0 · 2026-12-03
 ### Tiếng Việt
 - **Tiếng mèo mới, chọn được:** Cài đặt › Âm thanh có 3 tiếng mèo thật mới ("Meo 1" đến "Meo 3", mặc định "Meo 1"), "Meo cũ" hoặc "File của bạn" (chọn file .wav, .mp3, .ogg, .m4a, .flac). Bấm chọn là mèo kêu thử một tiếng. Bỏ tiếng mèo tổng hợp.

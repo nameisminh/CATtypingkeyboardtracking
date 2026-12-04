@@ -697,15 +697,24 @@ namespace MeoGoPhim
         const float RowGap = 3f;
         static bool IsSpace(Popup p) { return p.Text == "Space"; }
         float PopW(Popup p) { return p.W > 0 ? p.W : IsSpace(p) ? 34 : 17; }
+        // Nhãn từ đặt cố định giữa bàn phím / trên đầu mèo: không nằm trong hàng, không bay lên
+        bool Pinned(Popup p) { return p.Word && cfg.WordPos != "key"; }
+        string WordText(Popup p)
+        {
+            if (!p.Word) return p.Text;
+            return cfg.WordCase == "upper" ? p.Text.ToUpper(L.Culture) : cfg.WordCase == "lower" ? p.Text.ToLower(L.Culture) : p.Text;
+        }
+        static Color Shade(Color c, float k, int a) { return Color.FromArgb(a, (int)(c.R * k), (int)(c.G * k), (int)(c.B * k)); }
         void LayoutPopupRow(float dt)
         {
             if (popups.Count == 0) return;
             float total = -RowGap;
-            foreach (var p in popups) total += PopW(p) + RowGap;
+            foreach (var p in popups) if (!Pinned(p)) total += PopW(p) + RowGap;
             float x = KX + KW / 2 - total / 2, rowY = KY - 24;
             float follow = 1f - (float)Math.Exp(-dt * 16);
             foreach (var p in popups)
             {
+                if (Pinned(p)) continue;
                 float w = PopW(p), tx = Gfx.Clamp(x, 4, W - 4 - w) + w / 2;
                 if (!p.Placed) { p.Placed = true; p.RX = p.X; p.RY = p.Y; }
                 p.RX += (tx - p.RX) * follow;
@@ -726,14 +735,26 @@ namespace MeoGoPhim
                 float pop = Math.Min(1f, p.Age / 0.08f);
                 float y = p.Y - 22f * (1f - (float)Math.Exp(-p.Age * 3.5f)) - 10;
                 // nhãn hình keycap trắng nhỏ; phím cách: keycap dài, không chữ
-                bool space = row && IsSpace(p);
-                string label = space ? "" : p.Text;
-                SizeF ts = g.MeasureString(label.Length > 0 ? label : " ", labelFont, 200, fmt);
+                bool space = row && IsSpace(p) && !p.Word, pinned = Pinned(p);
+                string label = space ? "" : WordText(p);
+                float ws = p.Word ? cfg.WordScale / 100f : 1f; // cỡ nhãn từ
+                SizeF ts = g.MeasureString(label.Length > 0 ? label : " ", labelFont, 600, fmt);
                 float h = 17, w = space ? 34 : Math.Max(h, ts.Width + 10);
-                p.W = w;
+                p.W = w * ws;
                 float x = Gfx.Clamp(p.X - w / 2, 6, W - 6 - w);
                 var state = g.Save();
-                if (row && p.Placed)
+                if (pinned)
+                {
+                    float ax, ay, half = w * ws / 2;
+                    if (cfg.WordPos == "cat")
+                    {
+                        var hp = MiniCat.World(catX, CatY, catFacing, -16, -78);
+                        ax = hp.X; ay = Math.Max(16, hp.Y + 12);
+                    }
+                    else { ax = KX + KW / 2; ay = KY - 58; } // cao hơn đầu mèo đang nằm trên bàn phím
+                    g.TranslateTransform(Gfx.Clamp(ax, 6 + half, W - 6 - half), ay);
+                }
+                else if (row && p.Placed)
                 {
                     // xếp hàng: nghiêng nhẹ khi đang bay lên, nằm thẳng khi đã vào hàng
                     float fly = Gfx.Clamp(1 - p.Age / 0.25f, 0, 1);
@@ -741,20 +762,26 @@ namespace MeoGoPhim
                     g.RotateTransform(fly * ((p.Text.Length + (int)p.X) % 2 == 0 ? -14 : 14));
                 }
                 else g.TranslateTransform(x + w / 2, y + h / 2);
-                float sc = 0.7f + 0.3f * pop;
+                float sc = (0.7f + 0.3f * pop) * ws;
                 g.ScaleTransform(sc, sc);
                 using (var b = new SolidBrush(Color.FromArgb((int)(50 * a), 0, 0, 0)))
                 using (var path = Gfx.RR(-w / 2, -h / 2 + 3f, w, h, 4)) g.FillPath(b, path);
-                using (var b = new SolidBrush(Color.FromArgb((int)(255 * a), 0xC4, 0xC8, 0xD0)))
+                // nhãn từ có màu riêng: mặt phím theo màu đó, chữ đen hoặc trắng cho dễ đọc
+                bool own = p.Word && cfg.WordCol.Length == 6;
+                Color face = own ? Gfx.C(cfg.WordCol) : Color.FromArgb(0xFB, 0xFB, 0xFC);
+                Color side = own ? Shade(face, 0.72f, 255) : Color.FromArgb(0xC4, 0xC8, 0xD0);
+                Color edge = own ? Shade(face, 0.55f, 255) : Color.FromArgb(0xA8, 0xAD, 0xB6);
+                Color ink = own && (face.R * 299 + face.G * 587 + face.B * 114) / 1000 < 150 ? Color.White : Color.FromArgb(0x2A, 0x2B, 0x33);
+                using (var b = new SolidBrush(Color.FromArgb((int)(255 * a), side)))
                 using (var path = Gfx.RR(-w / 2, -h / 2 + 1.8f, w, h, 4)) g.FillPath(b, path);
-                using (var b = new SolidBrush(Color.FromArgb((int)(255 * a), 0xFB, 0xFB, 0xFC)))
-                using (var pen = new Pen(Color.FromArgb((int)(220 * a), 0xA8, 0xAD, 0xB6), 0.9f))
+                using (var b = new SolidBrush(Color.FromArgb((int)(255 * a), face)))
+                using (var pen = new Pen(Color.FromArgb((int)(220 * a), edge), 0.9f))
                 using (var path = Gfx.RR(-w / 2, -h / 2, w, h, 4))
                 {
                     g.FillPath(b, path);
                     g.DrawPath(pen, path);
                 }
-                using (var b = new SolidBrush(Color.FromArgb((int)(255 * a), 0x2A, 0x2B, 0x33)))
+                using (var b = new SolidBrush(Color.FromArgb((int)(255 * a), ink)))
                 {
                     if (space) g.FillRectangle(b, -8, 1.5f, 16, 1.6f); // vạch ⎵ trên phím cách
                     else g.DrawString(label, labelFont, b, -ts.Width / 2, -ts.Height / 2 - 0.5f, fmt);

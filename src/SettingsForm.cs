@@ -22,17 +22,17 @@ namespace MeoGoPhim
         [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
         [DllImport("user32.dll", EntryPoint = "SendMessageW", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageStr(IntPtr h, int msg, IntPtr w, string l);
 
-        public const int PageOverview = 0, PageCharacter = 1, PageKeyboard = 2, PageSound = 3, PageEffects = 4, PagePlay = 5, PageStats = 6, PageWindow = 7, PageGeneral = 8;
+        public const int PageOverview = 0, PageCharacter = 1, PageWindow = 2, PageKeyboard = 3, PageSound = 4, PageEffects = 5, PagePlay = 6, PageStats = 7, PageGeneral = 8;
         const int LogicalW = 860, LogicalH = 660;
         int SideW { get { return welcome ? 300 : 210; } }   // màn hình chào mừng: cột trái rộng hơn để xem mèo cho rõ
 
         // Tên + biểu tượng (Segoe MDL2) của từng trang, dùng chung cho thanh bên và tìm kiếm
         static string[] PageNames()
         {
-            return new[] { L.T("Tổng quan", "Overview"), L.T("Mèo", "Cat"), L.T("Bàn phím & chuột", "Keyboard & mouse"), L.T("Âm thanh", "Sound"), L.T("Hiệu ứng", "Effects"),
-                L.T("Chơi với mèo", "Play"), L.T("Thống kê & thành tựu", "Stats & achievements"), L.T("Cửa sổ mèo", "Cat window"), L.T("Chung", "General") };
+            return new[] { L.T("Tổng quan", "Overview"), L.T("Mèo", "Cat"), L.T("Hiển thị", "Display"), L.T("Bàn phím & chuột", "Keyboard & mouse"), L.T("Âm thanh", "Sound"),
+                L.T("Hiệu ứng", "Effects"), L.T("Chơi với mèo", "Play"), L.T("Thống kê & thành tựu", "Stats & achievements"), L.T("Chung", "General") };
         }
-        static readonly string[] PageGlyphs = { "", "", "", "", "", "", "", "", "" };
+        static readonly string[] PageGlyphs = { "", "", "", "", "", "", "", "", "" };
         readonly CatForm cat;
         readonly List<Action> syncers = new List<Action>();
         readonly List<Action> statsLive = new List<Action>();   // thành tựu, WPM: cập nhật mỗi giây khi đang mở trang Thống kê
@@ -209,6 +209,7 @@ namespace MeoGoPhim
             syncers.Clear(); statsLive.Clear();
             folds.Clear(); foldOf.Clear(); lastSection = null;
             if (openFolds.Count == 0 && cat.Cfg.OpenGroups.Length > 0) openFolds.UnionWith(cat.Cfg.OpenGroups.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
+            LivePreview.LoadView(cat.Cfg.Preview3D, cat.Cfg.PreviewSpin, cat.SetPreviewView);
             imageJobs.Clear();
             lookKey = null;
             builtEn = L.En;
@@ -227,7 +228,15 @@ namespace MeoGoPhim
             side.Controls.Add(preview);
             var appName = AddLabel(side, L.T("Mèo Gõ Phím", "Typing Cat"), fH, UI.Text, UI.D(20), UI.D(172), sideW - UI.D(28));
             appName.AutoEllipsis = true;
-            AddLabel(side, "v" + Assembly.GetExecutingAssembly().GetName().Version.ToString(2) + " · " + L.T("bởi ", "by ") + CatForm.Author, fSmall, UI.Sub, UI.D(21), UI.D(196));
+            // "v3.4 · bởi nameisminh": bấm vào mở mã nguồn trên GitHub
+            var byLine = AddLabel(side, "v" + Assembly.GetExecutingAssembly().GetName().Version.ToString(2) + " · " + L.T("bởi ", "by ") + CatForm.Author, fSmall, UI.Sub, UI.D(21), UI.D(196));
+            byLine.Cursor = Cursors.Hand;
+            helpTip.SetToolTip(byLine, L.T("Mở mã nguồn trên GitHub", "Open the source code on GitHub") + "\n" + CatForm.RepoUrl);
+            var fLink = new Font(fSmall, FontStyle.Underline);
+            byLine.Disposed += delegate { fLink.Dispose(); };
+            byLine.MouseEnter += delegate { byLine.ForeColor = UI.Accent; byLine.Font = fLink; };
+            byLine.MouseLeave += delegate { byLine.ForeColor = UI.Sub; byLine.Font = fSmall; };
+            byLine.Click += delegate { try { Process.Start(CatForm.RepoUrl); } catch { } };
             imageJobs.Add(delegate { SetWindowIcon(); });
             syncers.Add(delegate { appName.Text = cat.Cfg.PetName.Length > 0 ? cat.Cfg.PetName : L.T("Mèo Gõ Phím", "Typing Cat"); });
 
@@ -250,7 +259,7 @@ namespace MeoGoPhim
             var pKeyboard = BuildKeyboard(); var pSound = BuildSound(); var pEffects = BuildEffects(); var pPlay = BuildPlay();
             var pStats = BuildStats(); var pWindow = BuildWindow(); var pGeneral = BuildGeneral();
             gridRows = false;
-            pages = new[] { pOverview, pCharacter, pKeyboard, pSound, pEffects, pPlay, pStats, pWindow, pGeneral };
+            pages = new[] { pOverview, pCharacter, pWindow, pKeyboard, pSound, pEffects, pPlay, pStats, pGeneral };
             foreach (var p in pages)
             {
                 p.Bounds = new Rectangle(0, 0, content.Width, content.Height);

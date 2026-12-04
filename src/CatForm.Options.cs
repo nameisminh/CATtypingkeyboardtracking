@@ -508,6 +508,14 @@ namespace MeoGoPhim
         }
 
         public void SetLabels(bool on) { cfg.Labels = on; cfg.Save(); NotifySettings(); if (on) Demo(); }
+        // Nhãn tên phím: từng chữ / cả từ / cả câu và kiểu nhãn từ. Đổi xong mèo gõ thử cho thấy ngay.
+        void WordChanged() { cfg.Save(); wordPop = null; popups.Clear(); NotifySettings(); Demo(); }
+        public void SetLabelMode(string id) { cfg.LabelMode = Array.IndexOf(Settings.LabelModeIds, id) >= 0 ? id : "word"; WordChanged(); }
+        public void SetWordCase(string id) { cfg.WordCase = Array.IndexOf(Settings.WordCaseIds, id) >= 0 ? id : "upper"; WordChanged(); }
+        public void SetWordPos(string id) { cfg.WordPos = Array.IndexOf(Settings.WordPosIds, id) >= 0 ? id : "key"; WordChanged(); }
+        public void SetWordScale(int pct) { cfg.WordScale = Math.Max(60, Math.Min(200, pct)); WordChanged(); }
+        public void SetWordColor(Color c) { cfg.WordCol = c.IsEmpty ? "" : (c.R.ToString("X2") + c.G.ToString("X2") + c.B.ToString("X2")); WordChanged(); }
+        public void SetPreviewView(bool d3, bool spin) { if (cfg.Preview3D != d3 || cfg.PreviewSpin != spin) { cfg.Preview3D = d3; cfg.PreviewSpin = spin; cfg.Save(); } }
         public void SetOpenGroups(string s) { if (cfg.OpenGroups != s) { cfg.OpenGroups = s; cfg.Save(); } }
         public void SetLabelStyle(bool row) { cfg.LabelStyle = row ? "row" : "up"; cfg.Save(); popups.Clear(); NotifySettings(); Demo(); }
         public void SetLabelSeconds(float s) { cfg.LabelSec = (float)Math.Round(Gfx.Clamp(s, 0.3f, 10f), 1); cfg.Save(); NotifySettings(); }

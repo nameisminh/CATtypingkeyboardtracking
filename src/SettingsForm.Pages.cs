@@ -423,8 +423,8 @@ namespace MeoGoPhim
                 new Action<bool>[] { delegate(bool on) { cat.SetStartup(on); }, delegate(bool on) { cat.SetAdminStartup(on); } });
             Section(p, ref y, L.T("Muốn chỉnh gì?", "What do you want to change?"));
             string[] go = { L.T("Đổi mèo, phụ kiện", "Cat & accessories"), L.T("Bàn phím & chuột", "Keyboard & mouse"), L.T("Chữ combo & lời khen", "Combo text"),
-                L.T("Bấm chuột trái vào mèo", "Left-click action"), L.T("Thành tựu", "Achievements"), L.T("Kích thước, độ mờ", "Size & opacity") };
-            int[] to = { PageCharacter, PageKeyboard, PageEffects, PagePlay, PageStats, PageWindow };
+                L.T("Bấm chuột trái vào mèo", "Left-click action"), L.T("Thành tựu", "Achievements"), L.T("Hiển thị: kích thước, tên phím…", "Display: size, key names…") };
+            int[] to = { PageCharacter, PageKeyboard, PageWindow, PagePlay, PageStats, PageWindow };
             var goChips = ChipHolder(UI.Bg, go, delegate(int i) { ShowPage(to[i]); }, null, PageW);
             goChips.Location = new Point(X0, y); p.Controls.Add(goChips);
             y += goChips.Height + UI.D(12);
@@ -432,7 +432,7 @@ namespace MeoGoPhim
             return p;
         }
 
-        // Combo: chữ hiện, lời khen từng mốc, màu, cỡ (trong trang Hiệu ứng)
+        // Combo: chữ hiện, lời khen từng mốc, màu, cỡ (trong trang Hiển thị)
         void ComboTextCards(Panel p, ref int y)
         {
             var cfg = cat.Cfg;

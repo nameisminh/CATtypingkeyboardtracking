@@ -225,12 +225,11 @@ namespace MeoGoPhim
         readonly ToolTip helpTip = new ToolTip { AutoPopDelay = 30000, InitialDelay = 150, ReshowDelay = 50 };
 
         // ---------- Nhóm thu gọn ----------
-        // Mỗi nhóm chỉ để lộ công tắc / lựa chọn chính. Phần chỉnh chi tiết (màu, kiểu, số lượng…) gập lại sau chữ
-        // "Tuỳ chỉnh ▾" ở cuối dòng tiêu đề nhóm; bấm chữ đó hoặc tiêu đề để mở / đóng. Mở nhóm nào thì nhớ tới khi tắt app.
-        // Cách làm: trang xếp control theo toạ độ y, nên gập = ẩn các control của nhóm rồi kéo mọi thứ bên dưới lên.
+        // Trước đây phần chỉnh chi tiết gập sau chữ "Tuỳ chỉnh ▾". Giờ mọi nhóm luôn mở hết (người dùng muốn thấy tổng quan),
+        // FoldBegin/FoldEnd chỉ còn ghi nhận nhóm; SetFold/RevealFold giữ lại cho tìm kiếm nhưng không bao giờ phải gập.
         class FoldGroup
         {
-            public string Key; public Panel Page; public Label Btn, Head; public Control Anchor;
+            public string Key; public Panel Page; public Label Head; public Control Anchor;
             public readonly List<Control> Items = new List<Control>();
             public readonly List<int> Offsets = new List<int>();
             public int Start, Y0, Span; public bool Open;
@@ -243,17 +242,8 @@ namespace MeoGoPhim
         // Bắt đầu phần gập của nhóm vừa đặt tiêu đề (Section). Các control thêm vào trang sau lệnh này thuộc phần gập.
         FoldGroup FoldBegin(Panel p, ref int y, string key)
         {
+            // Không còn nút "Tuỳ chỉnh ▾": mọi nhóm luôn mở hết (giao diện gọn nhờ chế độ ⓘ của Section/Row).
             var f = new FoldGroup { Key = key, Page = p, Head = lastSection };
-            f.Btn = AddLabel(p, "", fSmallBold, UI.Accent, 0, 0);
-            f.Btn.Cursor = Cursors.Hand;
-            if (f.Head != null)
-            {
-                f.Btn.Top = f.Head.Top;
-                f.Head.Cursor = Cursors.Hand;
-                f.Head.Click += delegate { SetFold(f, !f.Open); };
-            }
-            else { f.Btn.Top = y; y += f.Btn.Height + UI.D(8); }
-            f.Btn.Click += delegate { SetFold(f, !f.Open); };
             // mốc vô hình đánh dấu chỗ bắt đầu phần gập (để biết cái gì nằm dưới)
             f.Anchor = new Panel { Bounds = new Rectangle(X0, y, 1, 0), BackColor = p.BackColor, Enabled = false };
             p.Controls.Add(f.Anchor);
@@ -270,20 +260,9 @@ namespace MeoGoPhim
             }
             f.Span = y - f.Y0;
             folds.Add(f);
-            f.Open = openFolds.Contains(f.Key);
-            if (!f.Open)
-            {
-                foreach (var c in f.Items) { c.Visible = false; c.Top = f.Anchor.Top; }
-                y -= f.Span;
-            }
-            FoldText(f);
+            f.Open = true;
         }
 
-        void FoldText(FoldGroup f)
-        {
-            f.Btn.Text = f.Open ? L.T("Thu gọn ▴", "Less ▴") : L.T("Tuỳ chỉnh ▾", "Customize ▾");
-            f.Btn.Left = X0 + PageW - f.Btn.Width - UI.D(4);
-        }
 
         void SetFold(FoldGroup f, bool open)
         {
@@ -301,7 +280,6 @@ namespace MeoGoPhim
             f.Open = open;
             if (open) openFolds.Add(f.Key); else openFolds.Remove(f.Key);
             cat.SetOpenGroups(string.Join(",", new List<string>(openFolds).ToArray()));
-            FoldText(f);
             p.ResumeLayout();
         }
 

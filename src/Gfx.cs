@@ -152,6 +152,6 @@ namespace MeoGoPhim
         public float CY { get { return Y + H / 2f; } }
     }
     class Paw { public float X, Y, RestX, RestY, TX, TY, Press, MinX, MaxX; }
-    class Popup { public string Text; public float X, Y, Age, RX, RY, W; public bool Placed; } // RX, RY, W: vị trí đang chạy và bề rộng (kiểu xếp hàng)
+    class Popup { public string Text; public float X, Y, Age, RX, RY, W; public bool Placed, Word; } // RX, RY, W: vị trí đang chạy và bề rộng (kiểu xếp hàng)
     class Heart { public float X, Y, Age, Drift; }
 }

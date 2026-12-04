@@ -23,11 +23,18 @@ namespace MeoGoPhim
         public float Scale = 1f;
         public const float MinScale = 0.3f, MaxScale = 3f; // kích thước cửa sổ nhân vật: 30% – 300%
         public bool Labels = true, TopMost = true, Admin;
+        // Nhãn tên phím: LabelMode "char" từng chữ, "word" gộp chữ thành từ, "phrase" giữ cả câu (vài từ gần nhất).
+        // Nhãn từ: WordCase "upper" / "lower" / "typed" (như khi gõ), WordPos "key" (trên phím vừa gõ) / "mid" / "cat",
+        // WordScale cỡ chữ (%), WordCol màu nhãn ("" = trắng như phím).
+        public string LabelMode = "word", WordCase = "upper", WordPos = "key", WordCol = ""; public int WordScale = 100;
+        public static readonly string[] LabelModeIds = { "char", "word", "phrase" }, WordCaseIds = { "upper", "lower", "typed" }, WordPosIds = { "key", "mid", "cat" };
+        public bool LabelWords { get { return LabelMode != "char"; } }
         public int Today; public string Date = "";
         public string Lang = ""; // "vi", "en" hoặc trống (theo Windows)
         public string UiTheme = "dark"; // chủ đề giao diện (Cài đặt + menu): "dark", "light" hoặc "auto" (theo Windows)
         public float LabelSec = 0.8f; // số giây hiện tên phím
         public string LabelStyle = "row"; // tên phím: "row" xếp hàng chạy ngang, "up" bay lên
+        public bool Preview3D = true, PreviewSpin = true; // khung xem trước trong Cài đặt: góc nhìn 3D, tự xoay nhẹ
         public string OpenGroups = "";    // các nhóm "Tuỳ chỉnh" đang mở trong Cài đặt (mã nhóm, cách nhau dấu phẩy)
 
         // Nhân vật: ảnh PNG của người dùng
@@ -208,6 +215,12 @@ namespace MeoGoPhim
                         case "y": int.TryParse(v, out s.Y); break;
                         case "scale": float.TryParse(v, System.Globalization.NumberStyles.Float, inv, out s.Scale); break;
                         case "labels": s.Labels = v == "1"; break;
+                        case "labelwords": if (v == "0") s.LabelMode = "char"; break; // bản cũ: chỉ có bật / tắt
+                        case "labelmode": s.LabelMode = Array.IndexOf(LabelModeIds, v) >= 0 ? v : "word"; break;
+                        case "wordcase": s.WordCase = Array.IndexOf(WordCaseIds, v) >= 0 ? v : "upper"; break;
+                        case "wordpos": s.WordPos = Array.IndexOf(WordPosIds, v) >= 0 ? v : "key"; break;
+                        case "wordscale": s.WordScale = Int(v, 60, 200, 100); break;
+                        case "wordcol": s.WordCol = Hex(v, ""); break;
                         case "topmost": s.TopMost = v == "1"; break;
                         case "today": int.TryParse(v, out s.Today); break;
                         case "date": s.Date = v; break;
@@ -216,6 +229,8 @@ namespace MeoGoPhim
                         case "labelsec": float.TryParse(v, System.Globalization.NumberStyles.Float, inv, out s.LabelSec); break;
                         case "labelstyle": s.LabelStyle = v == "up" ? "up" : "row"; break;
                         case "opengroups": s.OpenGroups = v; break;
+                        case "preview3d": s.Preview3D = v == "1"; break;
+                        case "previewspin": s.PreviewSpin = v == "1"; break;
                         case "petname": s.PetName = v.Length > 24 ? v.Substring(0, 24) : v; break;
                         case "png1": s.Png1 = v; break;
                         case "png2": s.Png2 = v; break;
@@ -332,9 +347,9 @@ namespace MeoGoPhim
                 var inv = System.Globalization.CultureInfo.InvariantCulture;
                 File.WriteAllLines(FilePath, new[] {
                     "x=" + X, "y=" + Y, "scale=" + Scale.ToString(inv),
-                    "labels=" + (Labels ? "1" : "0"), "topmost=" + (TopMost ? "1" : "0"),
+                    "labels=" + (Labels ? "1" : "0"), "labelmode=" + LabelMode, "wordcase=" + WordCase, "wordpos=" + WordPos, "wordscale=" + WordScale, "wordcol=" + WordCol, "topmost=" + (TopMost ? "1" : "0"),
                     "today=" + Today, "date=" + Date, "admin=" + (Admin ? "1" : "0"), "lang=" + Lang,
-                    "labelsec=" + LabelSec.ToString(inv), "labelstyle=" + LabelStyle, "opengroups=" + OpenGroups,
+                    "labelsec=" + LabelSec.ToString(inv), "labelstyle=" + LabelStyle, "opengroups=" + OpenGroups, "preview3d=" + (Preview3D ? "1" : "0"), "previewspin=" + (PreviewSpin ? "1" : "0"),
                     "petname=" + PetName.Replace("\r", "").Replace("\n", " "), "png1=" + Png1, "png2=" + Png2,
                     "pnghands=" + (PngHands ? "1" : "0"), "pngscale=" + PngScale.ToString(inv), "handcol=" + HandCol, "kbstyle=" + KbStyleId,
                     "layout=" + Layout, "opacity=" + Opacity.ToString(inv), "clickthrough=" + (ClickThrough ? "1" : "0"), "autolock=" + (AutoLock ? "1" : "0"),"sound=" + (Sound ? "1" : "0"), "volume=" + Volume, "theme=" + UiTheme,

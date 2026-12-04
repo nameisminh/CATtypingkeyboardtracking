@@ -1,4 +1,4 @@
-// Cửa sổ Cài đặt: trang Hiệu ứng, Chơi với mèo, Cửa sổ mèo, Chung, Thống kê.
+// Cửa sổ Cài đặt: trang Hiệu ứng, Chơi với mèo, Hiển thị, Chung, Thống kê.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -19,7 +19,7 @@ namespace MeoGoPhim
         {
             int y;
             var p = NewPage(L.T("Hiệu ứng", "Effects"),
-                L.T("Những gì hiện lên khi bạn gõ: hạt lấp lánh, tên phím, đèn bàn phím và combo.", "What shows up as you type: sparkles, key names, keyboard lights and combos."), out y);
+                L.T("Hạt lấp lánh khi gõ, đèn bàn phím và bụi khi mèo chạy. Tên phím, combo và nét mặt của mèo nằm ở trang Hiển thị.", "Sparkles as you type, keyboard lights and dust when the cat runs. Key names, combo and the cat's faces are on the Display page."), out y);
             var cfg = cat.Cfg;
 
             // ----- Khi gõ phím -----
@@ -47,12 +47,63 @@ namespace MeoGoPhim
                         delegate(int i) { cat.SetTypeFxInt(true, i); }, delegate { return cfg.TypeFxSize; }, LineW) });
             FoldEnd(p, ref y, fSpark);
 
+            // ----- Đèn bàn phím -----
+            Section(p, ref y, L.T("Đèn bàn phím", "Keyboard lights"),
+                L.T("Hiệu ứng đèn chạy trên phím. Màu \"Theo bàn phím\" dùng màu đèn bấm (hoặc cầu vồng với bàn phím RGB).",
+                    "Light effects on the keys. \"From keyboard\" uses the press light color (or rainbow on RGB keyboards)."));
+            var kbFxNames = new string[Desk.FxIds.Length];
+            for (int i = 0; i < kbFxNames.Length; i++) kbFxNames[i] = Desk.FxName(Desk.FxIds[i]);
+            FieldCard(p, ref y,
+                new[] { L.T("Màu riêng", "Own color") },
+                new Control[] { MakeColor(UI.Card, delegate { return cfg.KbFxCol == "" ? Hex(cat.CurrentKb.Press) : cfg.KbFxCol; }, delegate(Color c) { cat.SetKbFxColor(c); }) },
+                new[] { L.T("Hiệu ứng", "Effect"), L.T("Màu", "Color") },
+                new Control[] {
+                    ChipHolder(UI.Card, kbFxNames, delegate(int i) { cat.SetKbFx(Desk.FxIds[i]); },
+                        delegate { return Array.IndexOf(Desk.FxIds, cfg.KbFx); }, LineW),
+                    ChipHolder(UI.Card, new[] { L.T("Theo bàn phím", "From keyboard"), L.T("Cầu vồng", "Rainbow"), L.T("Màu riêng", "Own color") },
+                        delegate(int i) { cat.SetKbFxColor(i == 0 ? Color.Empty : i == 1 ? Color.Transparent : Gfx.C(cfg.KbFxCol.Length == 6 ? cfg.KbFxCol : Hex(cat.CurrentKb.Press))); },
+                        delegate { return cfg.KbFxCol == "" ? 0 : cfg.KbFxCol == "rainbow" ? 1 : 2; }, LineW) });
+
+            Section(p, ref y, L.T("Mèo chạy", "Running cat"));
+            Row(p, ref y, L.T("Bụi khi mèo chạy", "Dust when the cat runs"),
+                L.T("Mấy cụm bụi nhỏ bay sau chân khi mèo chạy tới phím bạn bấm.", "Little dust puffs behind its feet as it runs to the key you pressed."),
+                MakeToggle(delegate { return cfg.FxDust; }, delegate(bool on) { cat.SetFx(true, on); }));
+            AddSpacer(p, y);
+            return p;
+        }
+
+        // Tên phím bay lên khi gõ (trang Hiển thị)
+        void KeyNameSection(Panel p, ref int y)
+        {
+            var cfg = cat.Cfg;
             // ----- Tên phím -----
             Section(p, ref y, L.T("Tên phím", "Key names"));
             Row(p, ref y, L.T("Hiện tên phím khi gõ", "Show key names while typing"),
                 L.T("Tên phím vừa bấm bay lên phía trên bàn phím. Ô mật khẩu thì không bao giờ hiện.", "The key you just pressed floats up above the keyboard. Never shown in password boxes."),
                 MakeToggle(delegate { return cfg.Labels; }, delegate(bool on) { cat.SetLabels(on); }));
             var fLabels = FoldBegin(p, ref y, "fx.labels");
+            Row(p, ref y, L.T("Hiện theo", "Show as"),
+                L.T("Từng chữ: mỗi phím một nhãn. Cả từ: gõ liền các chữ thì gộp thành một nhãn (vd MEOW), dấu cách / dấu câu kết thúc từ. Cả câu: giữ luôn dấu cách và dấu câu, hiện vài từ gần nhất (vd mèo gõ phím). Backspace xoá chữ cuối; dấu tiếng Việt (Unikey, EVKey) gộp đúng.",
+                    "Letters: one label per key. Word: letters typed in a row merge into one label (e.g. MEOW); space and punctuation end it. Sentence: keeps spaces and punctuation, showing the last few words. Backspace removes the last letter."),
+                ChipHolder(UI.Card, new[] { L.T("Từng chữ", "Letters"), L.T("Cả từ", "Word"), L.T("Cả câu", "Sentence") },
+                    delegate(int i) { cat.SetLabelMode(Settings.LabelModeIds[i]); }, delegate { return Array.IndexOf(Settings.LabelModeIds, cfg.LabelMode); }));
+            // kiểu nhãn từ / câu
+            SubLabel(p, ref y, L.T("Nhãn từ & câu", "Word & sentence label"));
+            int[] wSizes = { 80, 100, 125, 150 };
+            var caseChips = ChipHolder(UI.Card, new[] { L.T("CHỮ HOA", "UPPERCASE"), L.T("chữ thường", "lowercase"), L.T("Như khi gõ", "As typed") },
+                delegate(int i) { cat.SetWordCase(Settings.WordCaseIds[i]); }, delegate { return Array.IndexOf(Settings.WordCaseIds, cfg.WordCase); }, LineW);
+            var posChips = ChipHolder(UI.Card, new[] { L.T("Trên phím vừa gõ", "Above the last key"), L.T("Giữa bàn phím", "Keyboard center"), L.T("Trên đầu mèo", "Above the cat") },
+                delegate(int i) { cat.SetWordPos(Settings.WordPosIds[i]); }, delegate { return Array.IndexOf(Settings.WordPosIds, cfg.WordPos); }, LineW);
+            var wSizeChips = ChipHolder(UI.Card, new[] { "80%", "100%", "125%", "150%" }, delegate(int i) { cat.SetWordScale(wSizes[i]); },
+                delegate { return Array.IndexOf(wSizes, cfg.WordScale); }, LineW);
+            var wColChips = ChipHolder(UI.Card, new[] { L.T("Trắng như phím", "White keycap"), L.T("Màu riêng", "Own color") },
+                delegate(int i) { cat.SetWordColor(i == 0 ? Color.Empty : Gfx.C(cfg.WordCol.Length == 6 ? cfg.WordCol : "FFD84A")); },
+                delegate { return cfg.WordCol.Length == 6 ? 1 : 0; }, LineW);
+            FieldCard(p, ref y,
+                new[] { L.T("Màu riêng", "Own color") },
+                new Control[] { MakeColor(UI.Card, delegate { return cfg.WordCol.Length == 6 ? cfg.WordCol : "FFD84A"; }, delegate(Color c) { cat.SetWordColor(c); }) },
+                new[] { L.T("Chữ", "Letters"), L.T("Vị trí", "Position"), L.T("Cỡ chữ", "Text size"), L.T("Màu nhãn", "Label color") },
+                new Control[] { caseChips, posChips, wSizeChips, wColChips });
             Row(p, ref y, L.T("Kiểu tên phím", "Key name style"),
                 L.T("Chạy ngang: các phím vừa gõ xếp thành hàng phía trên bàn phím, phím mới vào là cả hàng trượt sang trái. Bay lên: mỗi tên phím bay lên rồi mờ đi.",
                     "Running row: the keys you type line up above the keyboard and slide left as new ones arrive. Float up: each key name rises and fades."),
@@ -88,24 +139,12 @@ namespace MeoGoPhim
                 L.T("Mỗi tên phím ở lại bao lâu trước khi mờ đi (0,3 – 10 giây).", "How long each key name stays before it fades (0.3 – 10 seconds)."),
                 holder, presetPanel, presetPanel.Height + UI.D(16));
             FoldEnd(p, ref y, fLabels);
+        }
 
-            // ----- Đèn bàn phím -----
-            Section(p, ref y, L.T("Đèn bàn phím", "Keyboard lights"),
-                L.T("Hiệu ứng đèn chạy trên phím. Màu \"Theo bàn phím\" dùng màu đèn bấm (hoặc cầu vồng với bàn phím RGB).",
-                    "Light effects on the keys. \"From keyboard\" uses the press light color (or rainbow on RGB keyboards)."));
-            var kbFxNames = new string[Desk.FxIds.Length];
-            for (int i = 0; i < kbFxNames.Length; i++) kbFxNames[i] = Desk.FxName(Desk.FxIds[i]);
-            FieldCard(p, ref y,
-                new[] { L.T("Màu riêng", "Own color") },
-                new Control[] { MakeColor(UI.Card, delegate { return cfg.KbFxCol == "" ? Hex(cat.CurrentKb.Press) : cfg.KbFxCol; }, delegate(Color c) { cat.SetKbFxColor(c); }) },
-                new[] { L.T("Hiệu ứng", "Effect"), L.T("Màu", "Color") },
-                new Control[] {
-                    ChipHolder(UI.Card, kbFxNames, delegate(int i) { cat.SetKbFx(Desk.FxIds[i]); },
-                        delegate { return Array.IndexOf(Desk.FxIds, cfg.KbFx); }, LineW),
-                    ChipHolder(UI.Card, new[] { L.T("Theo bàn phím", "From keyboard"), L.T("Cầu vồng", "Rainbow"), L.T("Màu riêng", "Own color") },
-                        delegate(int i) { cat.SetKbFxColor(i == 0 ? Color.Empty : i == 1 ? Color.Transparent : Gfx.C(cfg.KbFxCol.Length == 6 ? cfg.KbFxCol : Hex(cat.CurrentKb.Press))); },
-                        delegate { return cfg.KbFxCol == "" ? 0 : cfg.KbFxCol == "rainbow" ? 1 : 2; }, LineW) });
-
+        // Combo: số phím gõ liền, vị trí, chữ & lời khen (trang Hiển thị)
+        void ComboSection(Panel p, ref int y)
+        {
+            var cfg = cat.Cfg;
             // ----- Combo -----
             Section(p, ref y, L.T("Combo", "Combo"),
                 L.T("Đếm số phím gõ liên tục (nghỉ quá 1,3 giây là về 0). Mốc 10, 25, 50, 100… thì bàn phím loé sáng và mèo phấn khích. Tiếng \"ting\" chỉnh ở trang Âm thanh.",
@@ -125,7 +164,12 @@ namespace MeoGoPhim
             SubLabel(p, ref y, L.T("Chữ combo & lời khen", "Combo text & praise"));
             ComboTextCards(p, ref y);
             FoldEnd(p, ref y, fCombo);
+        }
 
+        // Nét mặt của mèo theo việc bạn làm (trang Hiển thị)
+        void ExprSection(Panel p, ref int y)
+        {
+            var cfg = cat.Cfg;
             Section(p, ref y, L.T("Biểu cảm của mèo", "Cat expressions"),
                 L.T("Mèo đổi nét mặt theo việc bạn làm. Bấm một thẻ để chọn nét mặt khác, Ngẫu nhiên, hoặc Không đổi mặt. Chọn xong mèo làm thử ngay.",
                     "The cat changes its face based on what you do. Click a card to pick another face, Random, or No change. The cat shows it right away."));
@@ -135,13 +179,6 @@ namespace MeoGoPhim
             var fExpr = FoldBegin(p, ref y, "fx.expr");
             ExprCards(p, ref y);
             FoldEnd(p, ref y, fExpr);
-
-            Section(p, ref y, L.T("Mèo chạy", "Running cat"));
-            Row(p, ref y, L.T("Bụi khi mèo chạy", "Dust when the cat runs"),
-                L.T("Mấy cụm bụi nhỏ bay sau chân khi mèo chạy tới phím bạn bấm.", "Little dust puffs behind its feet as it runs to the key you pressed."),
-                MakeToggle(delegate { return cfg.FxDust; }, delegate(bool on) { cat.SetFx(true, on); }));
-            AddSpacer(p, y);
-            return p;
         }
 
         // ---------- Trang: Chơi với mèo ----------
@@ -233,12 +270,13 @@ namespace MeoGoPhim
             return p;
         }
 
-        // ---------- Trang: Cửa sổ mèo ----------
+        // ---------- Trang: Hiển thị (mọi thứ về cách mèo hiện trên màn hình) ----------
         Panel BuildWindow()
         {
             int y;
-            var p = NewPage(L.T("Cửa sổ mèo", "Cat window"),
-                L.T("Mèo nằm ở đâu, to cỡ nào, đậm hay mờ, và có cho bấm vào hay không.", "Where the cat sits, how big and how see-through it is, and whether it can be clicked."), out y);
+            var p = NewPage(L.T("Hiển thị", "Display"),
+                L.T("Mọi thứ về cách mèo hiện trên màn hình: to cỡ nào, đậm hay mờ, nằm ở đâu, những gì hiện quanh mèo (tên phím, combo, tốc độ gõ, nét mặt) và có cho bấm vào hay không.",
+                    "Everything about how the cat shows on screen: how big and how see-through, where it sits, what shows around it (key names, combo, typing speed, faces) and whether it can be clicked."), out y);
 
             Section(p, ref y, L.T("Kích thước & độ đậm", "Size & opacity"));
             SizeRow(p, ref y);
@@ -248,7 +286,7 @@ namespace MeoGoPhim
                 ChipHolder(UI.Card, new[] { "100%", "85%", "70%", "50%", "30%" }, delegate(int i) { cat.SetOpacity(ops[i]); },
                     delegate { for (int k = 0; k < ops.Length; k++) if (Math.Abs(cat.Cfg.Opacity - ops[k]) < 0.01f) return k; return -1; }));
 
-            Section(p, ref y, L.T("Hiển thị", "Display"));
+            Section(p, ref y, L.T("Mèo trên màn hình", "Cat on screen"));
             Row(p, ref y, L.T("Hiện mèo trên màn hình", "Show the cat on screen"),
                 L.T("Tắt để giấu đi; app vẫn đếm phím. Bật lại ở đây hoặc ở biểu tượng dưới khay.", "Turn off to hide it; keys are still counted. Turn it back on here or from the tray icon."),
                 MakeToggle(delegate { return cat.Visible; }, delegate(bool on) { cat.SetCatVisible(on); }));
@@ -261,6 +299,15 @@ namespace MeoGoPhim
                     L.T("Nhân vật ghim vào màn hình này và tự về đúng chỗ khi bạn cắm / rút màn hình.",
                         "The character stays pinned to this display and returns there when displays are plugged in or out."),
                     ChipHolder(UI.Card, screens, delegate(int i) { cat.MoveToScreen(i); }, delegate { return cat.ScreenIndex(); }));
+
+            // những gì hiện quanh mèo khi bạn gõ
+            KeyNameSection(p, ref y);
+            ComboSection(p, ref y);
+            Section(p, ref y, L.T("Tốc độ gõ", "Typing speed"));
+            Row(p, ref y, L.T("Hiện tốc độ gõ (WPM)", "Show typing speed (WPM)"),
+                L.T("Số từ mỗi phút hiện cạnh mèo khi bạn gõ. Kỷ lục từng ngày xem ở trang Thống kê.", "Words per minute next to the cat while you type. Daily bests are on the Stats page."),
+                MakeToggle(delegate { return cat.Cfg.WpmOn; }, delegate(bool on) { cat.SetWpm(on); }));
+            ExprSection(p, ref y);
 
             Section(p, ref y, L.T("Khoá chuột", "Click-through"));
             Row(p, ref y, L.T("Khoá mèo (chuột bấm xuyên qua)", "Lock the cat (clicks pass through)"),

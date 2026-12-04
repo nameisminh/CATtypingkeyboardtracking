@@ -270,13 +270,15 @@ namespace MeoGoPhim
         // thì mỗi phím phải đợi khung hình đang vẽ xong; gõ nhanh (nhiều hiệu ứng) là cả máy gõ bị khựng.
         // Nên hook chạy ở luồng riêng: phát tiếng gõ ngay, bỏ phím vào hàng đợi rồi trả lời liền.
         // Mèo lấy phím ra xử lý ở đầu mỗi khung hình (DrainInput); gõ dồn dập thì nhiều phím gộp vào một khung.
-        struct InputEv { public byte Kind; public int Code; }
-        const byte EvKey = 1, EvChar = 2, EvClickL = 3, EvClickR = 4, EvClickM = 5, EvWheel = 6, EvZoom = 7;
-        const int CtrlBit = 0x10000;
+        struct InputEv { public byte Kind; public int Code; public uint Time; } // Time: mốc ms của Windows (KBDLLHOOKSTRUCT.time)
+        const byte EvKey = 1, EvChar = 2, EvClickL = 3, EvClickR = 4, EvClickM = 5, EvWheel = 6, EvZoom = 7, EvImeBack = 8;
+        const int CtrlBit = 0x10000, UpperBit = 0x20000; // UpperBit: chữ cái gõ ra là chữ hoa (Shift xor Caps Lock)
+        volatile bool capsOn;    // Caps Lock đang bật (luồng hook tự theo dõi)
         readonly System.Collections.Concurrent.ConcurrentQueue<InputEv> inputQ = new System.Collections.Concurrent.ConcurrentQueue<InputEv>();
         Thread hookThread;
         volatile uint hookThreadId;
         bool keyCtrl;              // Ctrl lúc bấm phím đang xử lý (xem CtrlDown)
+        bool keyUpper;             // phím đang xử lý gõ ra chữ hoa / ký hiệu có Shift
         // để luồng hook tự quyết có nuốt cú lăn chuột (Ctrl + lăn trên mèo = phóng to) mà không phải hỏi luồng giao diện
         volatile bool zoomable;
         volatile int zoomL, zoomTop, zoomR, zoomB;
@@ -288,6 +290,7 @@ namespace MeoGoPhim
             hookThread = new Thread(delegate()
             {
                 hookThreadId = Native.GetCurrentThreadId();
+                capsOn = (Native.GetKeyState(0x14) & 1) != 0;
                 IntPtr mod = Native.GetModuleHandle(null);
                 kbHook = Native.SetWindowsHookEx(13 /*WH_KEYBOARD_LL*/, kbProc, mod, 0);
                 msHook = Native.SetWindowsHookEx(14 /*WH_MOUSE_LL*/, msProc, mod, 0);
@@ -313,7 +316,7 @@ namespace MeoGoPhim
             th.Join(1500);
         }
 
-        void Post(byte kind, int code) { inputQ.Enqueue(new InputEv { Kind = kind, Code = code }); }
+        void Post(byte kind, int code, uint time = 0) { inputQ.Enqueue(new InputEv { Kind = kind, Code = code, Time = time }); }
 
         // Luồng giao diện, đầu mỗi khung hình: xử lý các phím / cú chuột đang chờ. Trả về true nếu có gì mới.
         bool DrainInput()
@@ -327,8 +330,9 @@ namespace MeoGoPhim
                 n++;
                 switch (e.Kind)
                 {
-                    case EvKey: keyCtrl = (e.Code & CtrlBit) != 0; OnKey(e.Code & 0xFFFF); break;
-                    case EvChar: OnTypedChar((char)e.Code); break;
+                    case EvKey: keyCtrl = (e.Code & CtrlBit) != 0; keyUpper = (e.Code & UpperBit) != 0; evTime = e.Time; OnKey(e.Code & 0xFFFF); break;
+                    case EvChar: evTime = e.Time; OnTypedChar((char)e.Code); break;
+                    case EvImeBack: evTime = e.Time; OnImeBack(); break;
                     case EvClickL: OnClick(true); break;
                     case EvClickR: OnClick(false); break;
                     case EvClickM: clickM = 1f; mouseT = t; PawReact(2); break; // nút giữa
@@ -353,12 +357,13 @@ namespace MeoGoPhim
                 int msg = wParam.ToInt32();
                 int vk = Marshal.ReadInt32(lParam);          // KBDLLHOOKSTRUCT.vkCode
                 int flags = Marshal.ReadInt32(lParam, 8);    // KBDLLHOOKSTRUCT.flags
+                uint time = (uint)Marshal.ReadInt32(lParam, 12); // KBDLLHOOKSTRUCT.time
                 bool down = msg == 0x100 || msg == 0x104;
                 if (vk == 0xE7) // VK_PACKET: bộ gõ (Unikey, EVKey…) gửi chữ có dấu, mã chữ nằm ở trường scanCode
                 {
-                    if (down) Post(EvChar, Marshal.ReadInt32(lParam, 4) & 0xFFFF);
+                    if (down) Post(EvChar, Marshal.ReadInt32(lParam, 4) & 0xFFFF, time);
                 }
-                else if (vk == 0x08 && (flags & 0x10) != 0) { } // Backspace do bộ gõ tự gửi để xoá chữ cũ: bỏ qua
+                else if (vk == 0x08 && (flags & 0x10) != 0) { if (down) Post(EvImeBack, 0, time); } // Backspace do bộ gõ tự gửi để xoá chữ cũ: không đếm, chỉ sửa nhãn từ
                 else if (down)
                 {
                     // bỏ qua lặp phím khi giữ. Phím có trong held mà thật ra đã nhả (Windows không báo lúc nhả
@@ -366,7 +371,10 @@ namespace MeoGoPhim
                     if (held.Add(vk) || !KeyIsDown(vk))
                     {
                         KeySound.Play(vk); // tiếng gõ phát ngay, không đợi khung hình
-                        Post(EvKey, vk | (CtrlIsDown() ? CtrlBit : 0));
+                        if (vk == 0x14) capsOn = !capsOn;
+                        bool shift = KeyIsDown(0x10);
+                        bool upper = vk >= 0x41 && vk <= 0x5A ? shift != capsOn : shift; // chữ: Shift xor Caps; ký hiệu: theo Shift
+                        Post(EvKey, vk | (CtrlIsDown() ? CtrlBit : 0) | (upper ? UpperBit : 0), time);
                     }
                 }
                 else if (msg == 0x101 || msg == 0x105) { if (held.Remove(vk)) KeySound.Release(vk); } // tiếng nhả phím
@@ -489,7 +497,7 @@ namespace MeoGoPhim
         {
             if (demoKeys.Count == 0) return false;
             demoT -= dt;
-            if (demoT <= 0) { PressKey(demoKeys.Dequeue(), true); demoT = 0.11f; }
+            if (demoT <= 0) { keyCtrl = keyUpper = false; PressKey(demoKeys.Dequeue(), true); demoT = 0.11f; }
             return true;
         }
 
@@ -501,6 +509,7 @@ namespace MeoGoPhim
             if (!demo && (passwordFocus || PwUnsure))
             {
                 // Ô mật khẩu: mèo che mắt; không sáng phím, không hiện tên phím, chỉ cộng vào tổng số phím
+                wordPop = null;
                 RollDay();
                 cfg.Today++;
                 countDirty = true;
@@ -540,7 +549,7 @@ namespace MeoGoPhim
             p.TY = cap.CY - 1f;
             p.Press = 0.13f;
 
-            if (cfg.Labels)
+            if (cfg.Labels && !(cfg.LabelWords && WordLabel(vk, cap)))
             {
                 var pop = new Popup();
                 pop.Text = KeyName(vk); pop.X = cap.CX; pop.Y = cap.Y - 6;
@@ -749,8 +758,23 @@ namespace MeoGoPhim
         // nên không đếm; chỉ thay nhãn của phím vừa bấm (vd "S" → "Á") bằng chữ thật.
         void OnTypedChar(char ch)
         {
-            if (!cfg.Labels || passwordFocus || PwUnsure || char.IsControl(ch) || char.IsWhiteSpace(ch)) return;
+            if (!cfg.Labels || passwordFocus || PwUnsure) { wordPop = null; return; }
+            bool phrase = cfg.LabelMode == "phrase";
+            if (char.IsControl(ch)) { wordPop = null; return; }
+            if (char.IsWhiteSpace(ch))
+            {
+                if (phrase && WordAlive()) { ImeTrigger(); AppendWord(' '); } else wordPop = null;
+                return;
+            }
             string s = char.ToUpperInvariant(ch).ToString();
+            if (cfg.LabelWords && (char.IsLetterOrDigit(ch) || phrase && WordAlive()))
+            {
+                if (WordAlive()) { ImeTrigger(); AppendWord(ch); return; }
+                wordPop = new Popup { Text = ch.ToString(), Word = true, X = wordX > 0 ? wordX : KX + KW / 2, Y = wordX > 0 ? wordY : KY - 6 };
+                AddPopup(wordPop);
+                return;
+            }
+            wordPop = null;
             if (popups.Count > 0 && popups[popups.Count - 1].Age < 0.4f)
             {
                 var last = popups[popups.Count - 1];
@@ -762,6 +786,127 @@ namespace MeoGoPhim
             pop.Text = s; pop.X = KX + KW / 2; pop.Y = KY - 6;
             popups.Add(pop);
             if (popups.Count > MaxPopups) popups.RemoveAt(0);
+        }
+
+        // ---------- Gộp chữ thành từ ----------
+        // Gõ liền các chữ cái / chữ số thì gộp vào một nhãn (vd "MEOW") nằm trên phím vừa gõ, thay vì mỗi chữ một nhãn.
+        // Dấu cách, Enter, dấu câu, phím tắt… kết thúc từ. Backspace xoá chữ cuối của từ. Shift / Caps giữa từ không cắt từ.
+        // Bộ gõ tiếng Việt (Unikey, EVKey): phím dấu (s f r x j w, aa, dd…) bị bộ gõ nuốt, rồi bộ gõ gửi Backspace (EvImeBack)
+        // và chữ có dấu (EvChar). Mèo có thể đã thấy phím dấu (hook của mèo chạy trước bộ gõ) hoặc không (chạy sau):
+        // nếu sự kiện đầu tiên của bộ gõ tới ngay sau một chữ (≤ 35 ms, người gõ hiếm khi nhanh vậy) thì chữ đó là phím dấu, bỏ đi.
+        Popup wordPop;
+        float wordX, wordY;      // chỗ nhãn từ đang đứng (để chữ bộ gõ gửi tới mọc lại đúng chỗ)
+        uint evTime;             // mốc ms của sự kiện đang xử lý
+        uint lastLetterTime;     // mốc ms của chữ vừa gõ (0: phím vừa rồi không phải chữ)
+        bool imeBurst;           // đã bắt đầu một loạt sự kiện của bộ gõ sau phím vừa rồi
+        int MaxWord { get { return cfg.LabelMode == "phrase" ? 32 : 18; } }
+
+        bool WordAlive() { return wordPop != null && wordPop.Age < cfg.LabelSec && popups.Contains(wordPop); }
+
+        void AddPopup(Popup pop)
+        {
+            popups.Add(pop);
+            if (popups.Count > MaxPopups) popups.RemoveAt(0);
+        }
+
+        void SetWord(string text)
+        {
+            if (text.Length > MaxWord) text = "…" + text.Substring(text.Length - (MaxWord - 1));
+            wordPop.Text = text;
+            wordPop.Age = 0; // hiện lại từ đầu, nảy nhẹ mỗi chữ
+        }
+
+        // Thêm một ký tự vào nhãn từ; cả câu: không để hai dấu cách liền nhau
+        void AppendWord(char c)
+        {
+            string w = wordPop.Text;
+            if (c == ' ' && (w.Length == 0 || w[w.Length - 1] == ' ')) { wordPop.Age = 0; return; }
+            SetWord(w + c);
+        }
+
+        // Xoá chữ cuối của từ. keepEmpty: bộ gõ xoá để gõ lại ngay, giữ nhãn rỗng chờ chữ mới.
+        void DropChar(bool keepEmpty)
+        {
+            string w = wordPop.Text;
+            if (w.Length > 0) w = w.Substring(0, w.Length - 1);
+            if (!keepEmpty) w = w.TrimEnd(' ').Length == 0 ? "" : w;
+            if (w == "…") w = "";
+            if (w.Length == 0 && !keepEmpty) { popups.Remove(wordPop); wordPop = null; return; }
+            SetWord(w);
+        }
+
+        // Chữ cái / chữ số của phím (theo chữ hoa / thường thật khi gõ); 0 nếu không phải
+        static char WordChar(int vk, bool upper)
+        {
+            if (vk >= 0x41 && vk <= 0x5A) return upper ? (char)vk : char.ToLowerInvariant((char)vk);
+            if (vk >= 0x30 && vk <= 0x39 && !upper) return (char)vk;   // Shift + số là ký hiệu (! @ #…)
+            if (vk >= 0x60 && vk <= 0x69) return (char)('0' + vk - 0x60);
+            return (char)0;
+        }
+
+        // Dấu câu / ký hiệu của phím theo bàn phím Mỹ (dùng cho chế độ cả câu); 0 nếu không phải
+        static char PunctChar(int vk, bool shift)
+        {
+            if (vk >= 0x30 && vk <= 0x39 && shift) return ")!@#$%^&*("[vk - 0x30];
+            switch (vk)
+            {
+                case 0xBA: return shift ? ':' : ';';
+                case 0xBB: return shift ? '+' : '=';
+                case 0xBC: return shift ? '<' : ',';
+                case 0xBD: return shift ? '_' : '-';
+                case 0xBE: return shift ? '>' : '.';
+                case 0xBF: return shift ? '?' : '/';
+                case 0xC0: return shift ? '~' : '`';
+                case 0xDB: return shift ? '{' : '[';
+                case 0xDC: return shift ? '|' : '\\';
+                case 0xDD: return shift ? '}' : ']';
+                case 0xDE: return shift ? '"' : '\'';
+                case 0x6A: return '*'; case 0x6B: return '+'; case 0x6D: return '-'; case 0x6E: return '.'; case 0x6F: return '/';
+            }
+            return (char)0;
+        }
+
+        // Trả về true nếu phím đã được ghép vào nhãn từ (không cần nhãn riêng)
+        bool WordLabel(int vk, KeyCap cap)
+        {
+            imeBurst = false;
+            bool alive = WordAlive();
+            bool shortcut = keyCtrl || KeyIsDown(0x12); // Ctrl / Alt + phím là phím tắt, không phải gõ chữ
+            char c = WordChar(vk, keyUpper);
+            if (c != (char)0 && !shortcut)
+            {
+                lastLetterTime = evTime == 0 ? 1 : evTime;
+                if (alive) AppendWord(c);
+                else { wordPop = new Popup { Text = c.ToString(), Word = true }; AddPopup(wordPop); }
+                wordPop.X = wordX = cap.CX; wordPop.Y = wordY = cap.Y - 6;
+                return true;
+            }
+            lastLetterTime = 0;
+            if (alive && vk == 0x08) { DropChar(false); return true; }
+            if (alive && !shortcut && cfg.LabelMode == "phrase")
+            {
+                // cả câu: dấu cách và dấu câu nằm trong câu; Enter, Tab, mũi tên… mới kết thúc
+                char pc = vk == 0x20 ? ' ' : PunctChar(vk, keyUpper);
+                if (pc != (char)0) { AppendWord(pc); wordPop.X = wordX = cap.CX; wordPop.Y = wordY = cap.Y - 6; return true; }
+            }
+            if (alive && (vk == 0x10 || vk == 0xA0 || vk == 0xA1 || vk == 0x14)) return true; // Shift / Caps để viết hoa
+            wordPop = null;
+            return false;
+        }
+
+        // Sự kiện đầu tiên của bộ gõ sau một phím: nếu tới ngay sau chữ vừa gõ thì chữ đó là phím dấu bộ gõ đã nuốt
+        void ImeTrigger()
+        {
+            if (imeBurst) return;
+            imeBurst = true;
+            if (lastLetterTime != 0 && unchecked(evTime - lastLetterTime) <= 35 && WordAlive()) DropChar(true);
+        }
+
+        void OnImeBack()
+        {
+            if (!cfg.Labels || !cfg.LabelWords || passwordFocus || PwUnsure || !WordAlive()) return;
+            ImeTrigger();
+            if (wordPop != null) DropChar(true);
         }
 
         void OnClick(bool isLeft)

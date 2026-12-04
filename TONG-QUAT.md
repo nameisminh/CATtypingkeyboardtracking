@@ -3,7 +3,7 @@
 > Bản tóm tắt để chuyển dự án sang phiên làm việc, máy hoặc công cụ khác. Đọc file này trước.
 >
 > - **Cập nhật:** 03/12/2026
-> - **Bản đã phát hành mới nhất:** v3.3.0
+> - **Bản đã phát hành mới nhất:** v3.4.0
 > - **Trên máy:** khớp với GitHub (không có thay đổi chưa commit)
 > - **Chi tiết từng bản:** `CHANGELOG.md` · Nhật ký làm app cho người không lập trình: `docs/TONG-QUAN.md`
 
@@ -26,8 +26,8 @@
 |---|---|
 | Repo trên máy | `C:\Users\ming\Documents\GitHub\typingkeyboardtracking` |
 | Repo GitHub | `https://github.com/nameisminh/CATtypingkeyboardtracking` (**Public**, nhánh `main`) |
-| Bản mới nhất | Release **v3.3.0** (Latest) |
-| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2, v3.3.0 |
+| Bản mới nhất | Release **v3.4.0** (Latest) |
+| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2, v3.3.0, v3.4.0 |
 | Dữ liệu người dùng | Thư mục `MeoGoPhim-data` cạnh file exe (xem mục 7) |
 
 ---
@@ -59,8 +59,9 @@
 - 12 thành tựu (không điểm danh), mục tiêu số phím mỗi ngày, thẻ tổng kết tuần.
 
 **Cài đặt và hệ thống**
-- Cửa sổ Cài đặt có 9 trang: Tổng quan, Mèo, Bàn phím & chuột, Âm thanh, Hiệu ứng, Chơi với mèo, Thống kê & thành tựu, Cửa sổ mèo, Chung.
-- Mỗi nhóm chỉ hiện công tắc chính, phần chi tiết gập sau "Tuỳ chỉnh ▾".
+- Cửa sổ Cài đặt có 9 trang: Tổng quan, Mèo, Hiển thị, Bàn phím & chuột, Âm thanh, Hiệu ứng, Chơi với mèo, Thống kê & thành tựu, Chung. Trang **Hiển thị** (thay "Cửa sổ mèo" cũ) gộp mọi thứ về cách mèo hiện: kích thước, độ đậm, hiện mèo, trên cùng, màn hình, tên phím, combo, WPM, nét mặt, khoá chuột, pin.
+- Mọi nhóm luôn hiện đủ (không còn gập sau "Tuỳ chỉnh ▾"); giải thích ẩn vào ⓘ cho gọn. Bật / tắt 3D ở khung xem trước được lưu (`preview3d`, `previewspin`).
+- Tên phím hiện theo **Từng chữ / Cả từ / Cả câu**; nhãn từ chỉnh được chữ (HOA / thường / như khi gõ), vị trí (trên phím vừa gõ / giữa bàn phím / trên đầu mèo), cỡ chữ và màu; hiểu cả dấu tiếng Việt của Unikey/EVKey.
 - Tìm kiếm Ctrl+F. Xem trước 3D. Giao diện tối / sáng / theo Windows. Tiếng Việt / English.
 - Menu chuột phải tự chọn và xếp thứ tự nút (kéo thả hoặc ↑ ↓): chuột phải › "Tuỳ chỉnh menu này…" hoặc Cài đặt › Chung › Menu chuột phải. Mặc định: Kích thước, Âm lượng, Tải lại. Kích thước / âm lượng bấm vào mới hiện thanh kéo.
 - Bấm một lựa chọn về bàn phím thì mèo gõ thử để thấy hiệu ứng ngay.
@@ -94,6 +95,7 @@
 | v3.2.1 | Trình cài một file `MeoGoPhim-Setup-vX.Y.Z.exe` (setup/Setup.cs), icon mèo cho exe, gỡ app xoá cả lối tắt Desktop. |
 | v3.2.2 | Sửa "không bật được tiếng gõ": cài mới có sẵn F65, bật âm thanh tự chọn gói, "Kiểu tiếng" luôn hiện; chế độ họp chỉ tính app họp/gọi đang chạy, ghi tên app. Đổi link repo sang CATtypingkeyboardtracking. |
 | v3.3.0 | Chọn tiếng mèo (3 tiếng Pixabay mới, tiếng cũ, file của bạn; phát nguyên bản, bỏ tiếng tổng hợp). Menu chuột phải tự chọn và xếp thứ tự nút, kích thước / âm lượng gọn thành nút bấm. Phần Rust đầu tiên (`core/`): đọc file âm thanh. |
+| v3.4.0 | Trang Hiển thị gộp mọi thứ về cách mèo hiện. Tên phím theo từng chữ / cả từ / cả câu, nhãn từ chỉnh chữ hoa-thường, vị trí, cỡ, màu (hiểu dấu Unikey/EVKey). Bỏ gập "Tuỳ chỉnh ▾". Nhớ nút 3D. Dòng phiên bản trong Cài đặt mở GitHub. |
 
 **Chi tiết v3.2.0:**
 - **Gõ nhanh không còn đơ.** Hook phím / chuột chuyển sang luồng riêng.
@@ -107,7 +109,7 @@
 - **Nhật ký lỗi:** ghi vào `log.txt`.
 - **Bớt tốn CPU** khi mèo ngủ, bị che kín hoặc khoá máy.
 - **Cài đặt gọn lại:**
-  - Phần chi tiết gập sau "Tuỳ chỉnh ▾"; tìm kiếm tự mở đúng nhóm.
+  - Mọi nhóm luôn mở hết; tìm kiếm cuộn tới đúng mục.
   - Bỏ thanh "Trên trang này".
   - Mục ít dùng gộp vào nhóm "Nâng cao".
   - Hàng nút tự xuống dòng khi thiếu chỗ.
@@ -134,7 +136,7 @@ src/CatForm.Preview.cs   …ảnh chụp để kiểm tra (--preview, --settings
 src/Settings.cs          Thiết lập (settings.txt), lịch sử theo ngày (history.txt), sao lưu, xuất / nhập
 src/Gfx.cs               Tiện ích vẽ, màu menu, trạng thái hoạt ảnh nhỏ
 src/SettingsForm.cs      Cửa sổ Cài đặt: khung, thanh bên, màn hình chào mừng
-src/SettingsForm.Helpers.cs  …tìm kiếm, dòng / thẻ / hàng nút, nhóm gập "Tuỳ chỉnh ▾"
+src/SettingsForm.Helpers.cs  …tìm kiếm, dòng / thẻ / hàng nút, nhóm (FoldBegin/FoldEnd, nay luôn mở)
 src/SettingsForm.Pages.cs    …trang Tổng quan, Mèo, Bàn phím, Âm thanh
 src/SettingsForm.Pages2.cs   …trang Hiệu ứng, Chơi với mèo, Thống kê, Cửa sổ, Chung
 src/UiControls.cs        Control tự vẽ: Toggle, Slider, Chip, PickTile, Swatch, ExprCard…

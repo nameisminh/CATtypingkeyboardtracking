@@ -22,6 +22,15 @@ namespace MeoGoPhim
         static float zoom = 1f, panX, panY;
         static float yaw = -0.32f, pitch = 0.5f;   // góc nhìn 3D (radian)
         static bool flip, threeD = true, spin = true;
+        // Bật / tắt 3D và tự xoay được lưu vào thiết lập (đọc một lần khi mở Cài đặt lần đầu)
+        static bool viewLoaded;
+        static Action<bool, bool> saveView;
+        public static void LoadView(bool d3, bool sp, Action<bool, bool> save)
+        {
+            saveView = save;
+            if (viewLoaded) return;
+            viewLoaded = true; threeD = d3; spin = sp && d3;
+        }
         Point dragFrom; int dragMode; float a0, b0;  // 1: xoay 3D, 2: dời khung
         int hotBtn = -1;
         Bitmap layer;
@@ -66,8 +75,9 @@ namespace MeoGoPhim
                 case 2: threeD = !threeD; break;
                 case 3: spin = !spin; if (spin) threeD = true; break;
                 case 4: flip = !flip; break;
-                case 5: zoom = 1; panX = panY = 0; flip = false; yaw = -0.32f; pitch = 0.5f; threeD = true; spin = true; break;
+                case 5: zoom = 1; panX = panY = 0; flip = false; yaw = -0.32f; pitch = 0.5f; break; // giữ nguyên bật / tắt 3D, tự xoay (người dùng đã chọn, có lưu)
             }
+            if ((i == 2 || i == 3) && saveView != null) saveView(threeD, spin);
             Invalidate();
         }
 
