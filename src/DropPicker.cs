@@ -165,7 +165,12 @@ namespace MeoGoPhim
                 favChip.Click += delegate { favOnly = !favOnly; favChip.Selected = favOnly; ApplyFilter(Search.Text.Trim()); };
                 Search.Width = favChip.Left - UI.D(18);
                 top.Controls.Add(favChip);
-                Search.TextChanged += delegate { ApplyFilter(Search.Text.Trim()); };
+                // Gõ nhanh: lọc sau khi ngừng gõ 120 ms, không lọc + xếp lại ô sau từng phím
+                var wait = new Timer { Interval = 120 };
+                wait.Tick += delegate { wait.Stop(); if (!IsDisposed) ApplyFilter(Search.Text.Trim()); };
+                Search.TextChanged += delegate { wait.Stop(); wait.Start(); };
+                Search.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter && wait.Enabled) { wait.Stop(); ApplyFilter(Search.Text.Trim()); } };
+                Disposed += delegate { wait.Dispose(); };
                 Search.HandleCreated += delegate { SendMessage(Search.Handle, 0x1501, (IntPtr)1, L.T("Tìm…", "Search…")); }; // chữ gợi ý (EM_SETCUEBANNER)
                 top.Controls.Add(Search);
                 Controls.Add(top);
@@ -223,17 +228,22 @@ namespace MeoGoPhim
             ShowPage(0);
         }
 
+        // Báo các mục của trang vừa hiện (để chỉ vẽ ảnh cho những ô đang thấy, ô trang khác vẽ khi sang trang)
+        public event Action<List<Control>> PageShown;
+
         public void ShowPage(int p)
         {
             page = Math.Max(0, Math.Min(Pages - 1, p));
             int from = page * perPage, to = Math.Min(shown.Count, from + perPage);
             var on = new HashSet<Control>();
+            var list = new List<Control>();
             Content.SuspendLayout();
-            for (int i = from; i < to; i++) { place(shown[i], i - from); on.Add(shown[i]); }
+            for (int i = from; i < to; i++) { place(shown[i], i - from); on.Add(shown[i]); list.Add(shown[i]); }
             foreach (var c in items) c.Visible = on.Contains(c);
             none.Visible = shown.Count == 0;
             Content.ResumeLayout();
             UpdatePager();
+            if (PageShown != null) PageShown(list);
         }
 
         // Mở đúng trang có mục c (mục đang chọn)

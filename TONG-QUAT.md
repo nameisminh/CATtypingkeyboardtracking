@@ -3,8 +3,8 @@
 > Bản tóm tắt để chuyển dự án sang phiên làm việc, máy hoặc công cụ khác. Đọc file này trước.
 >
 > - **Cập nhật:** 04/12/2026
-> - **Bản đã phát hành mới nhất:** v3.5.0
-> - **Trên máy:** khớp với GitHub (không có thay đổi chưa commit)
+> - **Bản đã phát hành mới nhất:** v3.6.0
+> - **Trên máy:** có thay đổi **chưa commit** (04/12/2026): trình cài chờ mèo cũ thoát, bảng chọn chỉ vẽ trang đang xem, yêu thích theo mã cố định, thư mục `tests\` (xem mục 8 và 10)
 > - **Chi tiết từng bản:** `CHANGELOG.md` · Nhật ký làm app cho người không lập trình: `docs/TONG-QUAN.md`
 
 ---
@@ -26,8 +26,8 @@
 |---|---|
 | Repo trên máy | `C:\Users\ming\Documents\GitHub\typingkeyboardtracking` |
 | Repo GitHub | `https://github.com/nameisminh/CATtypingkeyboardtracking` (**Public**, nhánh `main`) |
-| Bản mới nhất | Release **v3.5.0** (Latest) |
-| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2, v3.3.0, v3.4.0, v3.5.0 |
+| Bản mới nhất | Release **v3.6.0** (Latest) |
+| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2, v3.3.0, v3.4.0, v3.5.0, v3.6.0 |
 | Dữ liệu người dùng | Thư mục `MeoGoPhim-data` cạnh file exe (xem mục 7) |
 
 ---
@@ -100,6 +100,7 @@
 | v3.3.0 | Chọn tiếng mèo (3 tiếng Pixabay mới, tiếng cũ, file của bạn; phát nguyên bản, bỏ tiếng tổng hợp). Menu chuột phải tự chọn và xếp thứ tự nút, kích thước / âm lượng gọn thành nút bấm. Phần Rust đầu tiên (`core/`): đọc file âm thanh. |
 | v3.4.0 | Trang Hiển thị gộp mọi thứ về cách mèo hiện. Tên phím theo từng chữ / cả từ / cả câu, nhãn từ chỉnh chữ hoa-thường, vị trí, cỡ, màu (hiểu dấu Unikey/EVKey). Bỏ gập "Tuỳ chỉnh ▾". Nhớ nút 3D. Dòng phiên bản trong Cài đặt mở GitHub. |
 | v3.5.0 | Bảng chọn chia trang + yêu thích, xem thử khi rê chuột. 53 giống mèo, 52 bàn phím, 11 chuột. Chi tiết mèo (tai, mắt, dáng), phụ kiện + kính mới, tô màu từng chỗ, ảnh trên bàn phím, phông chữ, mục tiêu gõ tuỳ chỉnh, WPM tuỳ chỉnh, âm lượng tiếng mèo riêng. |
+| v3.6.0 | Chọn fps (FrameTimer, nhịp rảnh 15), đồng hồ fps/CPU, giao diện "Trang web", phông có sẵn, tô màu từng phím (kéo, cả hàng, theo nhóm, chuyển màu), tìm kiếm không khựng, mở exe lần hai hiện mèo + Cài đặt, sửa rò bộ nhớ Cài đặt (tooltip), chế độ họp so đường dẫn exe, gỡ cài đặt thoát ngay. |
 
 **Chi tiết v3.2.0:**
 - **Gõ nhanh không còn đơ.** Hook phím / chuột chuyển sang luồng riêng.
@@ -174,6 +175,7 @@ CHANGELOG.md             Ghi chú từng bản (song ngữ), nhúng trong exe
 README.md                Giới thiệu song ngữ EN/VI
 docs/TONG-QUAN.md        Nhật ký làm app (tiếng Việt, cho người không lập trình)
 docs/images/             Ảnh minh hoạ cho README
+tests/                   Bài thử tự động (TestKit.cs + mỗi bài một file .cs) và run-tests.ps1 chạy hết
 LICENSE                  MIT
 ```
 
@@ -249,10 +251,23 @@ Nếu app đang chạy thì build không ghi đè được exe; thoát app trư�
 
 Nếu đặt biến môi trường `MEO_SHOT_SEARCH=">từ khoá"`, lệnh `--settings-shot` sẽ tìm kiếm rồi nhảy tới kết quả đầu tiên.
 
+**Bài thử tự động** (chạy trước mỗi lần ra bản):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tests\run-tests.ps1            # build rồi chạy hết, khoảng 1–2 phút
+powershell -ExecutionPolicy Bypass -File .\tests\run-tests.ps1 Picker     # chỉ các bài có tên chứa "Picker"
+```
+
+- Mỗi bài là một file `tests\<Tên>.cs`, biên dịch kèm `TestKit.cs`, nạp `build\MeoGoPhim.exe` bằng reflection và in `PASS` / `FAIL` từng mục.
+- Dữ liệu thử nằm trong thư mục tạm (không đụng thiết lập thật). Mèo thật đang chạy không bị tắt.
+- Các bài `Picker*` và `FavLanguage` **bấm chuột thật** và mở cửa sổ Cài đặt; `TypingJank` mở cửa sổ mèo. Đừng dùng máy (hay chơi game) trong lúc chạy.
+- Bài hiện có: `PickerSpeed` (thời gian mở bảng, chỉ vẽ trang đang xem), `PickerPaging` (chia trang, lăn chuột, tìm, Xong), `PickerStaysOpen` (bảng không tự đóng khi rê / lăn / kéo), `PickerFavorites` (☆, lọc yêu thích, chuột phải), `FavLanguage` (yêu thích còn sau khi đổi ngôn ngữ, chuyển yêu thích kiểu cũ), `TypingJank` (thời gian khung khi gõ 20 phím/giây, có ảnh phủ bàn phím, tô màu, phông riêng).
+
 **Ra bản mới:**
-1. Tăng `AssemblyVersion` ở đầu `src/MeoGoPhim.cs`, và thêm mục cho bản đó vào `CHANGELOG.md`.
-2. Chạy `package.ps1`. Muốn ký số thì đặt trước `$env:MEO_SIGN_PFX` và `$env:MEO_SIGN_PASS` (cần Windows SDK).
-3. Commit, push, rồi tạo Release `vX.Y.Z`.
+1. Chạy `tests\run-tests.ps1`. Có `FAIL` thì sửa trước.
+2. Tăng `AssemblyVersion` ở đầu `src/MeoGoPhim.cs`, và thêm mục cho bản đó vào `CHANGELOG.md`.
+3. Chạy `package.ps1`. Muốn ký số thì đặt trước `$env:MEO_SIGN_PFX` và `$env:MEO_SIGN_PASS` (cần Windows SDK).
+4. Commit, push, rồi tạo Release `vX.Y.Z`.
 
 **Để các bản cũ (từ v2.4.0) tự thấy bản mới:**
 - Release phải ở chế độ **Latest** (không Draft, không Pre-release).
@@ -264,6 +279,7 @@ Bản v2.3.0 trở về trước không tự cập nhật được.
 **Cài đặt:**
 - `MeoGoPhim.exe --install` chép exe vào `%LOCALAPPDATA%\Programs\MeoGoPhim`, tạo lối tắt Start Menu và đăng ký trong Settings › Apps. Không cần quyền Admin.
 - `--uninstall` để gỡ.
+- Cài khi mèo đang chạy: báo mèo thoát, **giữ** khoá "một bản" và chờ tiến trình cũ thoát hẳn (tối đa 20 giây) rồi mới chép file; xong thì tự mở lại bản mới (`--relaunch`). Mèo cũ không chịu thoát thì báo lỗi, không lặng lẽ đổi tên file rồi báo xong. Mèo mở lên mà thấy exe trên đĩa đã bị thay (so dấu thời gian build) thì tự mở lại từ file mới.
 - Chạy thẳng exe vẫn được, như bản portable.
 
 **Winget (tuỳ chọn):** chép `dist\winget\manifests\…` vào một fork của `microsoft/winget-pkgs`, rồi mở pull request.
@@ -306,12 +322,25 @@ Bản v2.3.0 trở về trước không tự cập nhật được.
 
 **Đã thử và bỏ (03/12/2026):** viết phần phát tiếng gõ bằng Rust (WASAPI qua cpal). Đo bằng đồng hồ âm lượng của Windows: Rust trễ ~25 ms, waveOut cũ ~5 ms, nên giữ waveOut. Hook bàn phím đã nhẹ (luồng riêng, gần như không tạo đối tượng mỗi phím), không đáng chuyển sang Rust. Chỉ chuyển sang Rust phần nào đo được là tốt hơn.
 
-**Còn mở** (tìm được khi test 03/12/2026, chưa sửa):
-- Mở / đóng Cài đặt nhiều lần thì bộ nhớ tăng dần (~0,2 MB mỗi lần, 36 lần: 5 → 12 MB managed).
-- Hiệu ứng › Đèn bàn phím: dòng "Màu riêng" nằm trên "Hiệu ứng" và vẫn hiện khi màu là "Theo bàn phím".
-- Mở exe lần hai khi mèo đang chạy thì không làm gì, không báo gì.
-- Gỡ cài đặt: sau khi bấm OK lần cuối, tiến trình gỡ còn chạy thêm 8–25 giây.
-- Chế độ họp nhận app theo tên tiến trình: app khác trùng tên (ví dụ "Zoom") đang chạy cũng bị tính là đang họp.
+**Đã làm 04/12/2026, chưa commit.** Đã chạy 04/12 chiều: cả 8 bài trong `tests\` đạt trừ `FrameRate` (xem dưới); đã cài thử một lần, trình cài chờ mèo cũ thoát rồi tự mở bản mới, đúng file.
+- Đo `TypingJank` (gõ 20 phím/giây): p95 một khung 5–6 ms, chậm nhất 8–13 ms ở cả 4 cách bày (mặc định / ảnh phủ / + tô màu / + phông), không khung nào quá 16,7 ms. Không cần sửa.
+- `FrameRate` (màn 180 Hz) tìm ra hai lỗi, **đã sửa**: (1) chọn 60 thật ra chỉ được ~38 nhịp/giây (đồng hồ WinForms 16 ms bị Windows làm tròn lên ~31 ms; có từ trước): mèo giờ luôn chạy bằng `FrameTimer`, đo được đúng 30 / 60 / 144 / 180. (2) chọn 144 / 180 thì lúc rảnh vẫn chạy đủ nhịp (CPU ~9% / ~17%): giờ rảnh quá 0,2 giây thì hạ còn 15 nhịp/giây (`PaceIdle`), có phím / chuột thì đánh thức ngay (đo 3–5 ms). Sau khi sửa, rảnh: 144 → 15 nhịp/giây, 180 → ~29 (lúc mèo giật tai thì chạy đủ nhịp), CPU ~2%. Lúc gõ: 60 ~13–18%, 144 ~33–47%, 180 ~48–53% một nhân (gồm cả vòng của bài đo).
+- Trình cài chờ mèo cũ thoát hẳn rồi mới chép, sau đó tự mở lại đúng bản mới (`src/Install.cs`); tự cập nhật chờ mèo cũ tối đa 30 giây (trước 10). Lỗi "bảng chọn tự đóng" hôm 04/12 thật ra là do máy chạy nhầm bản cũ vì lỗ hổng này. **Chưa cài thử** (phải cài đè mèo đang chạy).
+- Bảng chọn có ảnh chỉ vẽ ảnh ô của trang đang xem (12 ô thay vì 54), sang trang thì vẽ tiếp (`DropPopup.PageShown`). Đo với thiết lập mặc định: mở bảng mèo ~150 ms, bàn phím ~105 ms (trước ~150 / ~118 ms); phần lớn thời gian là dựng 54 ô, không phải vẽ ảnh.
+- Yêu thích của danh sách chữ lưu theo mã cố định (`k:<danh sách>/<mã>`, ví dụ `k:font/<spec>`, `k:keysnd/x68`), không theo tên hiển thị; yêu thích kiểu cũ (`l:…`) tự chuyển khi mở danh sách.
+- Thư mục `tests\` (mục 8). `PickerSpeed` đã chạy đạt; các bài khác mới biên dịch, **chưa chạy**.
+- Tuỳ chọn khung hình/giây (Cài đặt › Chung › "Độ mượt", ngay dưới Ngôn ngữ & giao diện): 30, 60 (mặc định), 90, 120, 144, 165, 240, theo màn hình (`cfg.Fps`, khoá `fps`, 0 = theo màn hình). Mọi mức đều chạy bằng `src/FrameTimer.cs` (luồng riêng, đồng hồ chờ độ phân giải cao, gộp nhịp) vì đồng hồ WinForms bị làm tròn (16 ms thành ~31 ms). Cùng số khung áp cho khung xem trước trong Cài đặt và ảnh xem thử nổi (trước 25 khung/giây), cửa sổ Tô màu (trước 20). Lúc rảnh hạ còn 15 nhịp/giây, vẽ 15 / 6 khung/giây (ngủ) tính theo thời gian. Chạy pin + tiết kiệm pin vẫn 30. Đã chạy thử bằng `testsFrameRate.cs`, đạt.
+- Ô tìm cài đặt và ô tìm trong bảng chọn không còn khựng khi gõ nhanh: đợi ngừng gõ 150 / 120 ms mới tìm (Enter tìm ngay), chữ bỏ dấu của mỗi mục tính một lần rồi dùng lại, thẻ kết quả dựng một lần rồi chỉ đổi chữ (trước đây mỗi phím huỷ và tạo lại tới 60 thẻ). Bài thử `tests\SearchTyping.cs` đã biên dịch, **chưa chạy**.
+- Tô màu từng phím: trong cửa sổ Tô màu, bấm một phím chỉ tô phím đó (lưu `kb.k.<mã phím>=RRGGBB` trong `cfg.Paint`, `KbStyle.KeyCols`, `KeyCap.Vk`); giữ Shift khi bấm để tô cả nhóm như trước (mặt phím / phím điểm nhấn). Nút "Bỏ màu từng phím" dưới nhóm Bàn phím. Nút "Hiện mèo" ở góc hình: tắt thì mèo biến mất khỏi hình để tô các phím mèo đang nằm lên. Bài thử `testsPaintKeys.cs` đạt (tô A, vẽ ra đúng A đỏ, S không đổi, bấm chuột thật vào F, bỏ màu, hoàn tác). Chưa thử bằng tay: giữ Shift khi bấm.
+- Phông giống trang web (steamapikey): Be Vietnam Pro (chữ), Bricolage Grotesque (tiêu đề, combo / WPM), JetBrains Mono (tên phím, đồng hồ bàn phím). File `assetsonts*.ttf` (Google Fonts, SIL OFL 1.1) nhúng vào exe dạng `font/<file>` (exe +~675 KB), lúc chạy chép ra `<dữ liệu>onts-builtin` rồi nạp như phông người dùng (nạp thẳng từ bộ nhớ có lúc mất một họ phông). Là phông mặc định; chọn phông khác trong Cài đặt thì phông đó thắng. Mọi chỗ viết cứng "Segoe UI" đổi sang `AppFonts.Std` / `MonoFont`. Bài thử `testsBuiltinFonts.cs` đạt 10/10 lần. **Còn thiếu:** file giấy phép OFL đi kèm phông (giấy phép yêu cầu).
+- **Chưa đo:** độ giật khi gõ 20 phím/giây có ảnh phủ bàn phím (`tests\TypingJank.cs` đã viết sẵn). Đo xong báo số trước khi sửa gì.
+
+**Đã sửa ở v3.6.0** (tìm được khi test 03/12/2026):
+- Rò bộ nhớ khi mở / đóng Cài đặt: `helpTip` (ToolTip) không được Dispose, cửa sổ ToolTip giữ cả cửa sổ Cài đặt. Đã Dispose, và khi đóng Cài đặt buông hết trang / danh sách. Còn lại: chương trình trợ năng / bộ gõ (UI Automation) đôi khi giữ cửa sổ đã đóng qua đối tượng trợ năng, app không chặn được; cửa sổ bị giữ chỉ còn ~15 KB. Bài thử `testsSettingsMemory.cs` (30 lần mở / đóng, đừng chạy khi người dùng đang dùng máy).
+- Đèn bàn phím: hàng Hiệu ứng trước hàng Màu, ô màu riêng chỉ hiện khi chọn "Màu riêng" (`WithOwnColor`).
+- Mở exe lần hai: bản mới bật sự kiện `MeoGoPhim_Show_7f3a`, mèo đang chạy gọi `Summon` (hiện mèo, mở / đưa Cài đặt lên trước).
+- Gỡ cài đặt: `Environment.Exit(0)` ngay sau OK cuối; cmd xoá thư mục thử lại mỗi giây tới 30 lần. Chưa đo lại trên máy thật (gỡ thật sẽ gỡ bản đang cài).
+- Chế độ họp: dấu micro của app không đóng gói chỉ tính khi đúng file exe đó (so đường dẫn đầy đủ) đang chạy (`RunningAt`).
 - Chưa test: ô mật khẩu trong trình duyệt, Ctrl+Alt+Del / khoá máy thật, game quyền Admin, đổi màn hình / DPI, ngủ máy, tự cập nhật, chế độ họp với cuộc gọi Zoom / Teams thật, phần Rust trên máy khác (Windows 10, máy không có Media Foundation).
 
 **Việc tiếp theo:**

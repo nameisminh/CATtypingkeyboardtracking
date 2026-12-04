@@ -3,6 +3,27 @@
 Mèo Gõ Phím (Typing Cat). Mỗi phiên bản có phần tiếng Việt và tiếng Anh; app đọc file này để hiện mục "Có gì mới".
 Each version has a Vietnamese and an English part; the app reads this file for its "What's new" window.
 
+## v3.6.0 · 2026-12-04
+### Tiếng Việt
+- **Mượt hơn, chọn được fps:** Cài đặt › Chung › Độ mượt có 30 / 60 / 90 / 120 / 144 / 165 / 240 hoặc theo màn hình. Mèo, bàn phím và các khung xem trước chạy đúng số khung đã chọn (trước đây "60" thật ra chỉ ~38). Lúc rảnh tự hạ còn 15 khung/giây cho nhẹ máy.
+- **Đồng hồ fps & CPU:** bật ở Cài đặt › Chung để xem số khung, nhịp và CPU ở góc mèo.
+- **Giao diện "Trang web":** nền đen, viền mảnh, nhấn xanh lá như trang web của tác giả (Cài đặt › Chung › Giao diện, hoặc menu chuột phải).
+- **Phông có sẵn:** Be Vietnam Pro cho chữ, Bricolage Grotesque cho tiêu đề / combo, JetBrains Mono cho tên phím. Vẫn chọn được phông khác như trước.
+- **Tô màu từng phím:** bấm một phím để tô riêng phím đó, bấm rồi kéo để tô liền nhiều phím, Ctrl + bấm tô cả hàng, Shift + bấm tô cả nhóm. Có nút tô theo nhóm (chữ cái, số, phím F, phím khác), chuyển màu ngang bàn phím, "Bỏ màu từng phím", và nút "Hiện mèo" để tắt mèo đang nằm đè lên phím.
+- **Ô tìm kiếm không còn khựng** khi gõ nhanh, bảng chọn mở nhanh hơn.
+- **Mở exe lần nữa** khi mèo đang chạy: mèo hiện ra và Cài đặt bật lên, thay vì không có gì xảy ra.
+- **Đèn bàn phím:** hàng Hiệu ứng đứng trước hàng Màu; ô chọn màu riêng chỉ hiện khi chọn "Màu riêng".
+- **Sửa lỗi:** mở / đóng Cài đặt nhiều lần không còn làm tăng bộ nhớ; chế độ họp không nhầm app khác trùng tên; gỡ cài đặt thoát ngay sau khi bấm OK.
+### English
+- **Smoother, pick your fps:** Settings › General › Smoothness offers 30 / 60 / 90 / 120 / 144 / 165 / 240 or match display. The cat, keyboard and previews now really run at that rate (the old "60" was about 38). When idle it drops to 15 frames per second to save power.
+- **fps & CPU meter:** turn it on in Settings › General to see frames, clock rate and CPU in the cat's corner.
+- **"Website" theme:** black background, thin borders and a green accent, like the author's website (Settings › General › Theme, or the right-click menu).
+- **Built-in fonts:** Be Vietnam Pro for text, Bricolage Grotesque for titles / combo, JetBrains Mono for key names. You can still pick any other font.
+- **Paint single keys:** click a key to paint just that key, click and drag to paint several, Ctrl + click for a whole row, Shift + click for the whole group. Buttons paint a set of keys (letters, numbers, F keys, others) or a gradient across the keyboard; "Clear single-key colors"; and a "Show cat" button hides the cat when it lies on top of keys.
+- **Search no longer stutters** when typing fast; pickers open faster.
+- **Opening the exe again** while the cat runs now shows the cat and brings up Settings instead of doing nothing.
+- **Keyboard lights:** the Effect row comes before Color; the own-color box only shows when "Own color" is picked.
+- **Fixes:** opening and closing Settings many times no longer grows memory; meeting mode no longer mistakes another app with the same name; uninstall exits right after the final OK.
 ## v3.5.0 · 2026-12-04
 ### Tiếng Việt
 - **Bảng chọn mới, chia trang:** bấm vào thanh lựa chọn (loại mèo, phụ kiện, bàn phím, phông chữ…) là hiện một cửa sổ "Chọn" giữa Cài đặt. Lựa chọn chia thành **trang 1, 2, 3…**, bấm số trang (hoặc ‹ ›, lăn chuột) để sang trang, không phải cuộn hay kéo. Bấm một mục là áp dụng ngay, bảng vẫn mở; bấm **Xong**, × hoặc Esc mới quay về Cài đặt.

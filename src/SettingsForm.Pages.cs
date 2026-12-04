@@ -65,9 +65,9 @@ namespace MeoGoPhim
                     MakeColor(UI.Card, partHex("cat.eye2"), delegate(Color c) { cat.SetPaint("cat.eye2", c); }) },
                 new[] { L.T("Kiểu mắt", "Eye type"), L.T("Dáng mèo", "Body shape"), L.T("Kiểu tai", "Ears"), L.T("Về như giống mèo", "Back to the breed") },
                 new Control[] {
-                    ChipHolder(UI.Card, CatColors.EyeStyleNames(), delegate(int i) { cat.SetCatDetail("eyestyle", i); }, delegate { return cat.CatDetail("eyestyle"); }, LineW),
-                    ChipHolder(UI.Card, CatColors.ShapeNames(), delegate(int i) { cat.SetCatDetail("shape", i); }, delegate { return cat.CatDetail("shape"); }, LineW),
-                    ChipHolder(UI.Card, CatColors.EarNames(), delegate(int i) { cat.SetCatDetail("ears", i); }, delegate { return cat.CatDetail("ears"); }, LineW),
+                    ChipHolder(UI.Card, CatColors.EyeStyleNames(), delegate(int i) { cat.SetCatDetail("eyestyle", i); }, delegate { return cat.CatDetail("eyestyle"); }, LineW, favKey: "eyestyle"),
+                    ChipHolder(UI.Card, CatColors.ShapeNames(), delegate(int i) { cat.SetCatDetail("shape", i); }, delegate { return cat.CatDetail("shape"); }, LineW, favKey: "shape"),
+                    ChipHolder(UI.Card, CatColors.EarNames(), delegate(int i) { cat.SetCatDetail("ears", i); }, delegate { return cat.CatDetail("ears"); }, LineW, favKey: "ears"),
                     ChipHolder(UI.Card, new[] { L.T("Màu tai & mắt", "Ear & eye colors"), L.T("Kiểu mắt, dáng, tai", "Eyes, shape, ears") },
                         delegate(int i)
                         {
@@ -132,7 +132,7 @@ namespace MeoGoPhim
                         delegate(int i) { if (i == 3) for (int s = 0; s < 3; s++) cat.SetAccessoryColor(s, Color.Empty); else cat.SetAccessoryColor(i, Color.Empty); },
                         delegate { return -1; }, LineW),
                     ChipHolder(UI.Card, AccFxNames(), delegate(int i) { cat.SetAccessoryFx(CatAcc.FxIds[i]); },
-                        delegate { return Array.IndexOf(CatAcc.FxIds, cat.Cfg.AccFx); }, LineW) });
+                        delegate { return Array.IndexOf(CatAcc.FxIds, cat.Cfg.AccFx); }, LineW, favKey: "accfx", ids: CatAcc.FxIds) });
             FoldEnd(p, ref y, fAcc);
 
             Section(p, ref y, L.T("Tên", "Name"));
@@ -285,7 +285,7 @@ namespace MeoGoPhim
             var layoutNames = new string[KeyLayout.Ids.Length];
             for (int i = 0; i < layoutNames.Length; i++) layoutNames[i] = KeyLayout.Name(KeyLayout.Ids[i]);
             var layoutChips = ChipHolder(UI.Card, layoutNames, delegate(int i) { cat.SetLayout(KeyLayout.Ids[i]); },
-                delegate { return Array.IndexOf(KeyLayout.Ids, cat.LayoutId); });
+                delegate { return Array.IndexOf(KeyLayout.Ids, cat.LayoutId); }, favKey: "layout", ids: KeyLayout.Ids);
             Row(p, ref y, L.T("Bố cục bàn phím", "Keyboard layout"),
                 L.T("60% gọn · 65% thêm mũi tên · 98 và 108 phím có hàng F và bàn số · 108 + núm có màn hình nhỏ hiện giờ và núm xoay · Mac hàng F thấp.",
                     "60% compact · 65% adds arrows · 98 and 108 keys add F-row and numpad · 108 + knob adds a clock screen and a knob · Mac has a low F-row."),
@@ -352,7 +352,7 @@ namespace MeoGoPhim
                 new[] { L.T("Nghiêng", "Tilt") },
                 new Control[] {
                     ChipHolder(UI.Card, new[] { L.T("Trái 20°", "Left 20°"), L.T("Trái 10°", "Left 10°"), L.T("Trái 5°", "Left 5°"), L.T("Thẳng", "Level"), L.T("Phải 5°", "Right 5°"), L.T("Phải 10°", "Right 10°"), L.T("Phải 20°", "Right 20°") },
-                        delegate(int i) { cat.SetKbTilt(tilts[i]); }, delegate { return Array.IndexOf(tilts, cfg.KbTilt); }, LineW) });
+                        delegate(int i) { cat.SetKbTilt(tilts[i]); }, delegate { return Array.IndexOf(tilts, cfg.KbTilt); }, LineW, favKey: "tilt") });
             // ----- Chuột -----
             Section(p, ref y, L.T("Chuột", "Mouse"),
                 L.T("Chuột riêng, dùng với mọi mẫu bàn phím. Chọn \"Theo mẫu\" để dùng chuột của mẫu đang chọn.",
@@ -549,7 +549,7 @@ namespace MeoGoPhim
                             if (KeySound.Ids[i] == "pack" && cfg.KeyPack == "") { PickPack(); return; }
                             cat.SetKeySound(KeySound.Ids[i]);
                         },
-                        delegate { return Array.IndexOf(KeySound.Ids, cfg.Sound ? cfg.KeySnd : ""); }, LineW),
+                        delegate { return Array.IndexOf(KeySound.Ids, cfg.Sound ? cfg.KeySnd : ""); }, LineW, favKey: "keysnd", ids: KeySound.Ids),
                     PackRow(packBtn) });
 
             Section(p, ref y, L.T("Tiếng mèo & tiếng ting", "Cat sounds & dings"));
@@ -581,7 +581,7 @@ namespace MeoGoPhim
                             if (KeySound.MeowIds[i] == "file" && cfg.MeowFile == "") { PickMeow(); return; }
                             cat.SetMeowSound(KeySound.MeowIds[i]);
                         },
-                        delegate { return Array.IndexOf(KeySound.MeowIds, cfg.MeowSnd); }, LineW),
+                        delegate { return Array.IndexOf(KeySound.MeowIds, cfg.MeowSnd); }, LineW, favKey: "meow", ids: KeySound.MeowIds),
                     meowHolder });
             Row(p, ref y, L.T("Tiếng \"ting\" khi đạt mốc combo", "\"Ding\" at combo milestones"),
                 L.T("Kêu ting ở mốc 10, 25, 50, 100… phím gõ liền.", "Dings at 10, 25, 50, 100… keys in a row."),

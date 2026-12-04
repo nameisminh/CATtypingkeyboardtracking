@@ -18,6 +18,7 @@ namespace MeoGoPhim
         const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\MeoGoPhim";
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         public const string QuitEventName = "MeoGoPhim_Quit_7f3a"; // bản đang chạy nghe tín hiệu này để tự thoát
+        public const string ShowEventName = "MeoGoPhim_Show_7f3a"; // mở exe lần nữa: bản đang chạy hiện mèo + Cài đặt
 
         public static string Dir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "MeoGoPhim"); } }
         public static string Exe { get { return Path.Combine(Dir, "MeoGoPhim.exe"); } }
@@ -33,21 +34,85 @@ namespace MeoGoPhim
             get { return string.Equals(Path.GetFullPath(Application.ExecutablePath), Path.GetFullPath(Exe), StringComparison.OrdinalIgnoreCase); }
         }
 
-        // Báo bản đang chạy thoát (lưu số phím trước), rồi chờ nó nhả mutex
-        static void StopRunning()
+        // Báo bản đang chạy thoát (lưu số phím trước) rồi GIỮ mutex "một bản" cho tới khi chép xong file:
+        // trong lúc đó không bản nào mở lên được (vd lệnh --relaunch chạy song song sẽ phải chờ).
+        // Bản mới chiếm mutex giữa chừng thì báo thoát lại, mỗi giây một lần, tối đa 20 giây.
+        // Nhả mutex xong, tiến trình cũ còn phải dọn dẹp rồi mới thoát hẳn (và nhả file exe): chờ tới lúc đó,
+        // chứ không đoán một khoảng cố định. wasRunning = lúc gọi có một chú mèo đang chạy (cài xong thì mở lại).
+        // Trả về mutex đang giữ (gọi Release khi xong), null nếu không dừng được mèo đang chạy.
+        static Mutex StopRunning(out bool wasRunning)
         {
-            try { EventWaitHandle ev; if (EventWaitHandle.TryOpenExisting(QuitEventName, out ev)) using (ev) ev.Set(); } catch { }
+            wasRunning = false;
+            Mutex m = null;
             try
             {
-                using (var m = new Mutex(false, "MeoGoPhim_SingleInstance_7f3a"))
+                m = new Mutex(false, "MeoGoPhim_SingleInstance_7f3a");
+                var until = DateTime.Now.AddSeconds(20);
+                while (DateTime.Now < until)
                 {
                     bool got;
-                    try { got = m.WaitOne(8000); } catch (AbandonedMutexException) { got = true; }
-                    if (got) m.ReleaseMutex();
+                    try { got = m.WaitOne(0); } catch (AbandonedMutexException) { got = true; }
+                    if (!got)
+                    {
+                        wasRunning = true;
+                        try { EventWaitHandle ev; if (EventWaitHandle.TryOpenExisting(QuitEventName, out ev)) using (ev) ev.Set(); } catch { }
+                        try { got = m.WaitOne(1000); } catch (AbandonedMutexException) { got = true; }
+                    }
+                    if (got)
+                    {
+                        if (WaitOldCatsExit(until)) wasRunning = true;
+                        return m;
+                    }
                 }
             }
             catch { }
-            Thread.Sleep(400); // để tiến trình cũ thoát hẳn, nhả file exe
+            if (m != null) m.Dispose();
+            return null;
+        }
+
+        // Chờ các tiến trình MeoGoPhim mở trước tiến trình này (mèo cũ đang thoát) kết thúc hẳn.
+        // Bỏ qua tiến trình mở sau (vd "--relaunch" đang chờ mutex mình giữ, chờ nó thì kẹt nhau).
+        // Trả về true nếu có mèo cũ phải chờ.
+        static bool WaitOldCatsExit(DateTime until)
+        {
+            bool any = false;
+            try
+            {
+                var me = Process.GetCurrentProcess();
+                DateTime mine = me.StartTime; int myId = me.Id;
+                foreach (var p in Process.GetProcessesByName("MeoGoPhim"))
+                    using (p)
+                    {
+                        try
+                        {
+                            if (p.Id == myId || p.StartTime >= mine || p.HasExited) continue;
+                            any = true;
+                            p.WaitForExit(Math.Max(3000, (int)(until - DateTime.Now).TotalMilliseconds));
+                        }
+                        catch { }   // tiến trình của người dùng khác / quyền Admin: không đọc được thì thôi
+                    }
+            }
+            catch { }
+            return any;
+        }
+        static void Release(Mutex m) { if (m == null) return; try { m.ReleaseMutex(); } catch { } m.Dispose(); }
+
+        // Exe trên đĩa không còn là bản tiến trình này đang chạy (bị cài / cập nhật đè trong lúc nó mở lên):
+        // so dấu thời gian build (PE TimeDateStamp) của bản trong bộ nhớ với file trên đĩa.
+        public static bool StaleImage()
+        {
+            try
+            {
+                IntPtr b = Process.GetCurrentProcess().MainModule.BaseAddress;
+                int stamp = System.Runtime.InteropServices.Marshal.ReadInt32(b, System.Runtime.InteropServices.Marshal.ReadInt32(b, 0x3C) + 8);
+                using (var fs = new FileStream(Application.ExecutablePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                using (var br = new BinaryReader(fs))
+                {
+                    fs.Position = 0x3C; fs.Position = br.ReadInt32() + 8;
+                    return br.ReadInt32() != stamp;
+                }
+            }
+            catch { return false; }
         }
 
         // silent: do trình cài gọi (không hộp thoại, không mở mèo). desktop: tạo thêm lối tắt ngoài Desktop.
@@ -55,10 +120,17 @@ namespace MeoGoPhim
         public static bool Install(bool silent = false, bool desktop = false)
         {
             string self = Application.ExecutablePath;
+            Mutex held = null;
+            bool wasRunning;
             try
             {
                 try { File.Delete(SilentErrorFile); } catch { }
-                StopRunning();
+                held = StopRunning(out wasRunning);
+                // mèo cũ không chịu thoát: đừng chép rồi báo "xong" trong khi bản cũ vẫn chạy
+                // (mèo mới mở lên sẽ thấy đã có mèo và tự tắt, người dùng vẫn dùng bản cũ mà không biết)
+                if (held == null)
+                    throw new Exception(L.T("Mèo Gõ Phím đang chạy và chưa thoát được. Hãy chuột phải vào mèo › Thoát, rồi cài lại.",
+                                            "Typing Cat is running and couldn't be closed. Right-click the cat › Exit, then install again."));
                 Directory.CreateDirectory(Dir);
                 if (!IsInstalled)
                 {
@@ -80,7 +152,13 @@ namespace MeoGoPhim
                 // đang bật khởi động cùng Windows ở chỗ cũ → trỏ sang chỗ mới
                 using (var k = Registry.CurrentUser.OpenSubKey(RunKey, true))
                     if (k != null && k.GetValue("MeoGoPhim") != null) k.SetValue("MeoGoPhim", "\"" + Exe + "\"");
-                if (silent) return true;
+                Release(held); held = null;   // file đã ở chỗ mới: giờ mới cho mèo mở lên
+                if (silent)
+                {
+                    // đã tắt mèo cũ để cài: mở lại đúng bản vừa cài (trình cài có mở thêm thì bản sau tự nhường)
+                    if (wasRunning) try { Process.Start(new ProcessStartInfo(Exe, "--relaunch") { UseShellExecute = true, WorkingDirectory = Dir }); } catch { }
+                    return true;
+                }
 
                 MessageBox.Show(L.T("Đã cài Mèo Gõ Phím vào máy.\n\nTìm \"Mèo Gõ Phím\" trong Start Menu để mở. Muốn gỡ thì vào Settings › Apps hoặc Cài đặt › Hệ thống.",
                                     "Typing Cat is installed.\n\nFind \"Typing Cat\" in the Start Menu. To remove it, use Settings › Apps or the app's Settings › System."),
@@ -90,6 +168,7 @@ namespace MeoGoPhim
             }
             catch (Exception ex)
             {
+                Release(held); held = null;
                 if (silent) { try { File.WriteAllText(SilentErrorFile, ex.Message); } catch { } return false; }
                 MessageBox.Show(L.T("Chưa cài được: ", "Couldn't install: ") + ex.Message, L.T("Mèo Gõ Phím", "Typing Cat"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
@@ -103,7 +182,8 @@ namespace MeoGoPhim
             bool wipe = MessageBox.Show(L.T("Xoá luôn thiết lập và thống kê số phím?\n\nChọn No để giữ lại, lần sau cài lại vẫn còn.",
                                             "Also delete your settings and typing statistics?\n\nChoose No to keep them for a later reinstall."),
                                         title, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
-            StopRunning();
+            bool wasRunning;
+            Release(StopRunning(out wasRunning));
             try { using (var k = Registry.CurrentUser.OpenSubKey(RunKey, true)) if (k != null) k.DeleteValue("MeoGoPhim", false); } catch { }
             try { if (Elevation.TaskExists()) Elevation.DeleteTask(); } catch { }
             try { if (File.Exists(Shortcut)) File.Delete(Shortcut); } catch { }
@@ -119,10 +199,12 @@ namespace MeoGoPhim
             else Settings.Backup(true); // thư mục cài (có cả dữ liệu) sắp bị xoá: giữ một bản trong %APPDATA% cho lần cài lại
             MessageBox.Show(L.T("Đã gỡ Mèo Gõ Phím. Tạm biệt nhé!", "Typing Cat has been removed. Bye!"), title, MessageBoxButtons.OK, MessageBoxIcon.Information);
             // exe đang chạy không tự xoá được: nhờ cmd xoá thư mục sau khi tiến trình này thoát
+            // (thử lại mỗi giây tới 30 lần, phòng khi Windows còn giữ file exe thêm một lúc)
             if (Directory.Exists(Dir) && IsInstalled)
                 try
                 {
-                    Process.Start(new ProcessStartInfo("cmd.exe", "/c ping 127.0.0.1 -n 3 > nul & rmdir /s /q \"" + Dir + "\"")
+                    string q = "\"" + Dir + "\"";
+                    Process.Start(new ProcessStartInfo("cmd.exe", "/c for /l %i in (1,1,30) do (ping 127.0.0.1 -n 2 > nul & rmdir /s /q " + q + " 2> nul & if not exist " + q + " exit)")
                         { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
                 }
                 catch { }

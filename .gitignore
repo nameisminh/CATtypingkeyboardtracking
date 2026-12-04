@@ -18,3 +18,4 @@ MeoGoPhim-data/
 
 # Rust build output (core/ builds meogo_core.dll, embedded in the exe)
 core/target/
+tests/bin/

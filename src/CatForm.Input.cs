@@ -29,7 +29,7 @@ namespace MeoGoPhim
             squash = 1f;
             ApplyClickThrough();
             Render();
-            timer.Start();
+            StartTicker();
             SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
             SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
             SystemEvents.SessionSwitch += OnSessionSwitch;
@@ -56,14 +56,14 @@ namespace MeoGoPhim
         void OnDisplayChanged(object sender, EventArgs e)
         {
             if (IsDisposed) return;
-            BeginInvoke((Action)delegate { PlaceWindow(); Render(); NotifySettings(); });
+            BeginInvoke((Action)delegate { PlaceWindow(); ApplyFps(); Render(); NotifySettings(); });
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             // Gỡ hook TRƯỚC TIÊN: còn hook mà luồng giao diện bận dọn dẹp thì chuột/phím cả máy bị khựng
             Unhook();
-            timer.Stop();
+            StopTicker();
             SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
             SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
             SystemEvents.SessionSwitch -= OnSessionSwitch;
@@ -316,7 +316,7 @@ namespace MeoGoPhim
             th.Join(1500);
         }
 
-        void Post(byte kind, int code, uint time = 0) { inputQ.Enqueue(new InputEv { Kind = kind, Code = code, Time = time }); }
+        void Post(byte kind, int code, uint time = 0) { inputQ.Enqueue(new InputEv { Kind = kind, Code = code, Time = time }); if (idleTicks) timer.Kick(); }   // mèo đang chạy nhịp rảnh: đánh thức ngay
 
         // Luồng giao diện, đầu mỗi khung hình: xử lý các phím / cú chuột đang chờ. Trả về true nếu có gì mới.
         bool DrainInput()
@@ -919,7 +919,7 @@ namespace MeoGoPhim
             PawReact(isLeft ? 0 : 1);
         }
 
-        static string KeyName(int vk)
+        internal static string KeyName(int vk)
         {
             switch (vk)
             {

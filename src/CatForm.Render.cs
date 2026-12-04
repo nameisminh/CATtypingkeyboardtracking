@@ -31,14 +31,16 @@ namespace MeoGoPhim
             if (t > nextFsCheck) { nextFsCheck = t + 0.4; CheckFullscreen(); }
             if (t > nextPowerCheck) { nextPowerCheck = t + 20; ApplyPowerMode(); CheckSeason(); }
             if (countDirty && t > nextSave) { nextSave = t + 60; SaveAll(); } // lưu số phím mỗi phút, phòng khi tắt máy đột ngột
+            PaceIdle(busy);   // rảnh lâu: hạ nhịp; có gì động: đủ nhịp
             frameNo++;
             if (!Visible) return;
             // Màn hình đang khoá, hoặc mèo bị cửa sổ khác che kín: không ai thấy thì khỏi vẽ. Hiện lại là vẽ ngay.
             if (t > nextCoverCheck) { nextCoverCheck = t + 0.5; bool was = covered; covered = CheckCovered(); if (was && !covered) busy = true; }
             if (sessionLocked || covered) return;
             // Mèo đang ngủ: chỉ thở và zZz bay chậm, 6 khung/giây là đủ. Còn lại khi không có gì chuyển động nhanh: 15 khung/giây.
-            int every = Sleeping && holdMode == 0 && relaxT <= 0 ? 10 : 4;
-            if (busy || frameNo % every == 0) Render();
+            // Tính theo thời gian (không theo số nhịp): mở khoá 120/144 khung thì lúc rảnh vẫn không vẽ nhiều hơn.
+            double every = Sleeping && holdMode == 0 && relaxT <= 0 ? 1.0 / 6 : 1.0 / 15;
+            if (busy || t - lastRenderT >= every - 0.008) Render();
         }
 
         // ---------- Không ai thấy thì khỏi vẽ ----------
@@ -86,7 +88,7 @@ namespace MeoGoPhim
             bool lp = cfg.BatterySaver && OnBattery;
             if (lp == lowPower) return;
             lowPower = lp;
-            timer.Interval = lp ? 33 : 16;
+            ApplyFps();
         }
         // ---------- Dịp lễ ----------
         DateTime seasonDay;
@@ -300,9 +302,11 @@ namespace MeoGoPhim
         bool Dozy { get { double idle = t - lastInput; return idle > (Night ? 10 : 22) && !Sleeping; } } // buồn ngủ: lim dim, gật gù
 
         // ================= Vẽ =================
+        double lastRenderT;
         void Render()
         {
             if (frame == null) return;
+            lastRenderT = t;
             using (var g = Graphics.FromImage(frame))
             {
                 g.Clear(Color.Transparent);
@@ -311,12 +315,13 @@ namespace MeoGoPhim
                 g.TextRenderingHint = TextRenderingHint.AntiAlias;
                 g.ScaleTransform(S, S);
                 // một khung hình vẽ lỗi (GDI+ đôi khi ném OutOfMemory với hình suy biến) thì bỏ khung đó, không làm sập app
-                try { DrawScene(g); }
+                try { DrawScene(g); DrawMeter(g); }
                 catch (OutOfMemoryException ex) { ErrorLog.Write("draw", ex); return; }
                 catch (System.Runtime.InteropServices.ExternalException ex) { ErrorLog.Write("draw", ex); return; }
                 catch (ArgumentException ex) { ErrorLog.Write("draw", ex); return; }
             }
             Present();
+            MeterFrame();
         }
 
         void DrawScene(Graphics g)
@@ -629,7 +634,7 @@ namespace MeoGoPhim
                     g.DrawPath(pen, path);
                 }
                 using (var b = new SolidBrush(Color.FromArgb(230, 255, 255, 255)))
-                using (var f = new Font("Segoe UI", 11f, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (var f = AppFonts.Std(11f, FontStyle.Bold, GraphicsUnit.Pixel))
                 using (var fmt = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                     g.DrawString(L.T("Chọn ảnh PNG\ntrong Cài đặt → Nhân vật", "Pick a PNG in\nSettings → Character"), f, b, new RectangleF(84, 94, 132, 122), fmt);
                 return;

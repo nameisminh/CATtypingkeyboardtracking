@@ -42,12 +42,13 @@ namespace MeoGoPhim
         NavList nav;
         Panel[] pages;
         Panel results;          // trang kết quả tìm kiếm
+        Label resHead; readonly List<CardPanel> resCards = new List<CardPanel>();   // dùng lại giữa các lần tìm
         TextBox searchBox;
         readonly List<SearchHit> hits = new List<SearchHit>();
         readonly Timer flashTimer = new Timer { Interval = 30 };
         CardPanel flashCard;
 
-        class SearchHit { public int Page; public Control Target; public string Title, Where, Hay, Key; } // Key: một lựa chọn trong thanh thả xuống
+        class SearchHit { public int Page; public Control Target; public string Title, Where, Hay, Key, F, FT; } // Key: một lựa chọn trong thanh thả xuống
         int page;
         bool builtEn;
         IntPtr hIcon = IntPtr.Zero;
@@ -73,7 +74,7 @@ namespace MeoGoPhim
             if (welcome) { step = Math.Max(0, Math.Min(4, startPage)); startPage = 0; }
             page = Math.Max(0, Math.Min(PageGeneral, startPage));
             UI.Dpi = cat.DpiScale;
-            UI.Apply(cat.LightTheme);
+            UI.Apply(cat.LightTheme, cat.UiTheme == "web");
             MakeFonts();
 
             FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -129,7 +130,7 @@ namespace MeoGoPhim
         // Đổi sáng / tối: đổi bảng màu rồi dựng lại toàn bộ cửa sổ (sau khi sự kiện bấm hiện tại xong)
         public void ApplyTheme()
         {
-            UI.Apply(cat.LightTheme);
+            UI.Apply(cat.LightTheme, cat.UiTheme == "web");
             BackColor = UI.Bg; ForeColor = UI.Text;
             if (IsHandleCreated) { ApplyTitleBar(); BeginInvoke((Action)BuildAll); } else BuildAll();
         }
@@ -166,8 +167,15 @@ namespace MeoGoPhim
             base.Dispose(disposing);
             if (disposing)
             {
+                helpTip.Dispose();
                 foreach (var f in new[] { fTitle, fH, fBody, fBodyBold, fSmall, fSmallBold, fBig, fTile, fTileSub }) f.Dispose();
                 if (hIcon != IntPtr.Zero) { DestroyIcon(hIcon); hIcon = IntPtr.Zero; }
+                foreach (var f in fontPreview.Values) if (f != null) f.Dispose();
+                // Chương trình trợ năng / bộ gõ (UI Automation) có thể còn giữ cửa sổ đã đóng một lúc lâu:
+                // buông hết các trang, danh sách, ảnh để cửa sổ bị giữ lại chỉ còn cái vỏ rỗng.
+                fontPreview.Clear(); folds.Clear(); foldOf.Clear(); peekKind.Clear(); dropInfo.Clear();
+                syncers.Clear(); statsLive.Clear(); imageJobs.Clear(); hits.Clear(); resCards.Clear();
+                pages = null; results = null; resHead = null; flashCard = null; list = null; bar = null; gridPage = null;
             }
         }
 
@@ -426,10 +434,10 @@ namespace MeoGoPhim
             Row(p, ref y, L.T("Ngôn ngữ · Language", "Language · Ngôn ngữ"),
                 L.T("Ngôn ngữ của menu, thông báo và các cửa sổ.", "Language of the menu, notifications and windows."),
                 ChipHolder(UI.Card, new[] { "Tiếng Việt", "English" }, delegate(int i) { cat.SetLanguage(i == 0 ? "vi" : "en"); }, delegate { return L.En ? 1 : 0; }));
-            string[] themes = { "dark", "light", "auto" };
+            string[] themes = { "dark", "light", "auto", "web" };
             Row(p, ref y, L.T("Giao diện", "Theme"),
                 L.T("Màu của cửa sổ này và menu chuột phải.", "Colors of this window and the right-click menu."),
-                ChipHolder(UI.Card, new[] { L.T("Tối", "Dark"), L.T("Sáng", "Light"), L.T("Theo Windows", "Follow Windows") },
+                ChipHolder(UI.Card, new[] { L.T("Tối", "Dark"), L.T("Sáng", "Light"), L.T("Theo Windows", "Follow Windows"), L.T("Trang web", "Website") },
                     delegate(int i) { cat.SetUiTheme(themes[i]); }, delegate { return Array.IndexOf(themes, cat.UiTheme); }));
             Section(p, ref y, L.T("Mèo biết làm gì?", "What does the cat do?"));
             InfoRow(p, ref y, L.T("⌨  Gõ phím cùng bạn", "⌨  Types along with you"),

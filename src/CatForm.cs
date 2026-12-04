@@ -74,7 +74,7 @@ namespace MeoGoPhim
         float S { get { return cfg.Scale * dpi; } }
 
         Bitmap frame;
-        readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
+        readonly FrameTimer timer = new FrameTimer();   // nhịp khung hình, xem CatForm.Fps.cs
         readonly Stopwatch clock = Stopwatch.StartNew();
         readonly Random rng = new Random();
         double t, lastT, lastInput, nextBlink = 2, nextTwitch = 5;
@@ -173,7 +173,7 @@ namespace MeoGoPhim
             // TopMost của WinForms kích hoạt cửa sổ lúc hiện, mèo sẽ giành bàn phím của ô bạn đang gõ.
             using (var g = Graphics.FromHwnd(IntPtr.Zero)) dpi = g.DpiX / 96f;
 
-            zFont = new Font("Segoe UI", 13f, FontStyle.Bold, GraphicsUnit.Pixel);
+            zFont = AppFonts.Std(13f, FontStyle.Bold, GraphicsUnit.Pixel);
             ApplyFonts();
 
             RollDay();
@@ -190,7 +190,6 @@ namespace MeoGoPhim
 
             kbProc = KeyboardHook;
             msProc = MouseHook;
-            timer.Interval = 16;
             timer.Tick += OnTick;
             PlayInit();
         }

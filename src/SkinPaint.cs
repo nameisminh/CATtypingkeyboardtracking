@@ -1,5 +1,6 @@
 // Lớp "tô màu" phủ lên skin đang chọn: mỗi bộ phận (lông, lòng tai, mắt, thân bàn phím, mặt phím, chuột…) một màu riêng.
-// Lưu trong cfg.Paint dạng "cat.fur=FFFFFF;kb.keys=FFD1DC". Bộ phận không có trong danh sách thì giữ màu của skin gốc.
+// Lưu trong cfg.Paint dạng "cat.fur=FFFFFF;kb.keys=FFD1DC;kb.k.65=FF8FB1". Bộ phận không có trong danh sách thì giữ màu của skin gốc.
+// "kb.k.<mã phím>": một phím tô riêng (đè lên màu mặt phím / phím điểm nhấn).
 // Màu đồ đeo (acc.head/neck/face) không nằm ở đây mà dùng thẳng màu phụ kiện có sẵn (cfg.AccHeadCol…).
 using System;
 using System.Collections.Generic;
@@ -17,8 +18,19 @@ namespace MeoGoPhim
         // Bộ phận "chi tiết" (không đổi khi đổi giống mèo)
         public static bool IsDetail(string id) { return id == "cat.ear" || id == "cat.eye" || id == "cat.eye2"; }
 
+        // Một phím tô riêng: "kb.k.<mã phím>", ví dụ "kb.k.65" là phím A
+        public const string KeyPrefix = "kb.k.";
+        public static string KeyPart(int vk) { return KeyPrefix + vk; }
+        public static bool IsKey(string id, out int vk)
+        {
+            vk = 0;
+            return id != null && id.StartsWith(KeyPrefix, StringComparison.Ordinal) && int.TryParse(id.Substring(KeyPrefix.Length), out vk);
+        }
+
         public static string Name(string id)
         {
+            int vk;
+            if (IsKey(id, out vk)) return L.T("Phím ", "Key ") + (vk > 0 ? CatForm.KeyName(vk) : "#" + (-vk));
             switch (id)
             {
                 case "cat.fur": return L.T("Lông", "Fur");
@@ -54,7 +66,8 @@ namespace MeoGoPhim
                 int i = item.IndexOf('=');
                 if (i <= 0) continue;
                 string k = item.Substring(0, i).Trim(), v = item.Substring(i + 1).Trim().TrimStart('#');
-                if (v.Length != 6 || Array.IndexOf(CatParts, k) < 0 && Array.IndexOf(KbParts, k) < 0) continue;
+                int vk;
+                if (v.Length != 6 || Array.IndexOf(CatParts, k) < 0 && Array.IndexOf(KbParts, k) < 0 && !IsKey(k, out vk)) continue;
                 try { d[k] = Gfx.C(v); } catch { }
             }
             return d;
@@ -117,6 +130,14 @@ namespace MeoGoPhim
             if (d.TryGetValue("kb.press", out c)) k.Press = c;
             if (d.TryGetValue("kb.label", out c)) { k.LabelBg = c; k.LabelFg = Gfx.Lum(c) > 0.55f ? Gfx.C("2A2626") : Color.White; }
             if (d.TryGetValue("kb.mouse", out c)) k.MouseCol = c;
+            k.KeyCols = null;
+            foreach (var kv in d)
+            {
+                int vk;
+                if (!IsKey(kv.Key, out vk)) continue;
+                if (k.KeyCols == null) k.KeyCols = new Dictionary<int, Color>();
+                k.KeyCols[vk] = kv.Value;
+            }
             return k;
         }
     }

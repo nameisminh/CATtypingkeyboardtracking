@@ -71,7 +71,7 @@ namespace MeoGoPhim
                 int nb = CatColors.All.Length;
                 using (var sheet = new Bitmap(cw * 4, ch * ((nb + 3) / 4)))
                 using (var g = Graphics.FromImage(sheet))
-                using (var font = new Font("Segoe UI", 13f, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (var font = AppFonts.Std(13f, FontStyle.Bold, GraphicsUnit.Pixel))
                 using (var tb = new SolidBrush(Gfx.C("40444F")))
                 {
                     g.Clear(Gfx.C("EEF1F6"));
@@ -116,7 +116,7 @@ namespace MeoGoPhim
                 const int cw = 210, ch = 175;
                 using (var sheet = new Bitmap(cw * 4, ch * ((items.Count + 3) / 4)))
                 using (var g = Graphics.FromImage(sheet))
-                using (var font = new Font("Segoe UI", 13f, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (var font = AppFonts.Std(13f, FontStyle.Bold, GraphicsUnit.Pixel))
                 using (var tb = new SolidBrush(Gfx.C("40444F")))
                 {
                     g.Clear(Gfx.C("EEF1F6"));
@@ -153,7 +153,7 @@ namespace MeoGoPhim
                 const int cw = 210, ch = 190;
                 using (var sheet = new Bitmap(cw * 4, ch * ((MiniCat.FaceCount + 3) / 4)))
                 using (var g = Graphics.FromImage(sheet))
-                using (var font = new Font("Segoe UI", 13f, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (var font = AppFonts.Std(13f, FontStyle.Bold, GraphicsUnit.Pixel))
                 using (var tb = new SolidBrush(Gfx.C("40444F")))
                 {
                     g.Clear(Gfx.C("EEF1F6"));
@@ -303,7 +303,7 @@ namespace MeoGoPhim
                 string[] titles = new string[16];
                 using (var sheet = new Bitmap((int)W * 4, (int)H * 4))
                 using (var g = Graphics.FromImage(sheet))
-                using (var font = new Font("Segoe UI", 13f, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (var font = AppFonts.Std(13f, FontStyle.Bold, GraphicsUnit.Pixel))
                 using (var tb = new SolidBrush(Gfx.C("40444F")))
                 {
                     g.Clear(Gfx.C("EEF1F6"));

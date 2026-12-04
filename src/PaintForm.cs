@@ -29,7 +29,7 @@ namespace MeoGoPhim
         readonly List<PartRow> rows = new List<PartRow>();
         readonly Stack<Snap> undo = new Stack<Snap>(), redo = new Stack<Snap>();
         readonly Chip undoBtn, redoBtn;
-        readonly Timer timer = new Timer { Interval = 50 };
+        readonly FrameTimer timer = new FrameTimer();
         Color brush = Gfx.C("FF8FB1");
         static readonly string[] Palette = {
             "FFFFFF", "F4E9B8", "FFD1DC", "FF8FB1", "F0476A", "E5484D", "FF9F43", "FFC83D", "FFE89A", "B8E986", "6DBE6A", "2FA36B",
@@ -53,6 +53,10 @@ namespace MeoGoPhim
             hoverLbl = new Label { Dock = DockStyle.Bottom, Height = UI.D(34), ForeColor = UI.Sub, BackColor = UI.Bg, TextAlign = ContentAlignment.MiddleCenter, Font = UI.Body(9.5f),
                 Text = L.T("Bấm vào một chỗ trên hình để tô · chuột phải để lấy màu chỗ đó", "Click a part to paint it · right-click to pick up its color") };
             Controls.Add(stage); Controls.Add(hoverLbl); Controls.Add(side);
+            // Bật / tắt mèo trên hình: mèo nằm đè lên bàn phím thì tắt đi để tô các phím bên dưới
+            catChip = new Chip(L.T("Hiện mèo", "Show cat"), Font) { Location = new Point(UI.D(24), UI.D(22)), Selected = true };
+            catChip.Click += delegate { SetShowCat(!showCat); };
+            stage.Controls.Add(catChip);
 
             int y = UI.D(4), x = UI.D(14), w = UI.D(330 - 28 - 18);
             var bold = UI.Semi(10.5f);
@@ -86,6 +90,34 @@ namespace MeoGoPhim
                 {
                     var r = new PartRow(this, part) { Location = new Point(x, y), Size = new Size(w, UI.D(30)) };
                     side.Controls.Add(r); rows.Add(r); y += UI.D(32);
+                }
+                if (gr.P == SkinPaint.KbParts)
+                {
+                    AddNote(L.T("Bấm một phím trên hình để tô riêng phím đó, bấm rồi kéo qua các phím khác để tô liền. Ctrl + bấm: cả hàng phím. Giữ Shift khi bấm: cả nhóm mặt phím.",
+                        "Click a key in the picture to paint just that key, or click and drag across keys. Ctrl + click: the whole row. Hold Shift: the whole keycap group."), x, w, ref y);
+                    var sub2 = new Label { Text = L.T("Tô cả nhóm phím bằng màu đang chọn:", "Paint a set of keys with the paint color:"), Location = new Point(x, y), AutoSize = true, ForeColor = UI.Sub };
+                    side.Controls.Add(sub2); y += UI.D(22);
+                    int cx = x;
+                    for (int ci = 0; ci < ClusterNames.Length; ci++)
+                    {
+                        int cl = ci;
+                        var cc = new Chip(L.T(ClusterNames[ci], ClusterNamesEn[ci]), Font);
+                        if (cx > x && cx + cc.Width > x + w) { cx = x; y += UI.D(36); }
+                        cc.Location = new Point(cx, y);
+                        cc.Click += delegate { PaintCluster(cl); };
+                        side.Controls.Add(cc); clusterChips.Add(cc);
+                        cx += cc.Width + UI.D(6);
+                    }
+                    y += UI.D(38);
+                    var grad = new Chip(L.T("Chuyển màu ngang bàn phím…", "Gradient across the keyboard…"), Font) { Location = new Point(x, y) };
+                    grad.Click += delegate { PickGradient(); };
+                    side.Controls.Add(grad);
+                    y += UI.D(36);
+                    AddNote(L.T("Từ màu đang chọn (trái) sang màu bạn chọn tiếp (phải).", "From the paint color (left) to the color you pick next (right)."), x, w, ref y);
+                    var clearKeys = new Chip(L.T("Bỏ màu từng phím", "Clear single-key colors"), Font) { Location = new Point(x, y) };
+                    clearKeys.Click += delegate { ClearKeyPaint(); };
+                    side.Controls.Add(clearKeys);
+                    y += UI.D(38);
                 }
                 y += UI.D(6);
             }
@@ -198,6 +230,99 @@ namespace MeoGoPhim
             Changed();
         }
         public void ApplyBrush(string part) { PaintPart(part, brush); }
+
+        // Mèo trên hình: tắt thì không vẽ, không bấm trúng mèo, tô được cả phím mèo đang nằm lên
+        bool showCat = true;
+        Chip catChip;
+        public bool ShowCat { get { return showCat; } }
+        public void SetShowCat(bool on)
+        {
+            showCat = on;
+            if (catChip != null) catChip.Selected = on;
+            stage.Invalidate();
+        }
+
+        // Bỏ hết màu tô riêng từng phím (giữ các màu khác)
+        public void ClearKeyPaint()
+        {
+            var m = cat.PaintMap();
+            var drop = new List<string>();
+            int vk;
+            foreach (var k in m.Keys) if (SkinPaint.IsKey(k, out vk)) drop.Add(k);
+            if (drop.Count == 0) return;
+            Push();
+            foreach (var k in drop) m.Remove(k);
+            cat.SetPaintAll(m);
+            Changed();
+        }
+
+        // ---------- tô nhiều phím một lúc ----------
+        // Nhóm phím cho nút "Tô cả nhóm": 0 chữ cái, 1 số (cả bàn số), 2 phím F, 3 phím còn lại (Shift, Ctrl, Enter, mũi tên…)
+        public static readonly string[] ClusterNames = { "Chữ cái", "Số", "Phím F", "Phím khác" };
+        public static readonly string[] ClusterNamesEn = { "Letters", "Numbers", "F keys", "Other keys" };
+        public static int Cluster(int vk)
+        {
+            if (vk >= 0x41 && vk <= 0x5A) return 0;
+            if ((vk >= 0x30 && vk <= 0x39) || (vk >= 0x60 && vk <= 0x69)) return 1;
+            if (vk >= 0x70 && vk <= 0x87) return 2;
+            return 3;
+        }
+        List<KeyCap> Caps()
+        {
+            var l = new List<KeyCap>();
+            var lay = cat.KbLayout;
+            if (lay != null) foreach (var k in lay.Keys) if (k.Vk >= 0) l.Add(k);
+            return l;
+        }
+        // Tô các phím thoả điều kiện, một lần Hoàn tác cho cả lượt
+        public int PaintKeys(Func<KeyCap, bool> which, Func<KeyCap, Color> col)
+        {
+            var m = cat.PaintMap(); int n = 0;
+            foreach (var k in Caps()) if (which(k)) { m[SkinPaint.KeyPart(k.Vk)] = Color.FromArgb(255, col(k)); n++; }
+            if (n == 0) return 0;
+            Push(); cat.SetPaintAll(m); Changed();
+            return n;
+        }
+        public int PaintCluster(int c) { return PaintKeys(k => Cluster(k.Vk) == c, k => brush); }
+        // Cả hàng phím chứa phím vk (các phím cùng hàng có cùng Y)
+        public int PaintRow(int vk)
+        {
+            KeyCap row = null;
+            foreach (var k in Caps()) if (k.Vk == vk) row = k;
+            if (row == null) return 0;
+            float y = row.Y;
+            return PaintKeys(k => Math.Abs(k.Y - y) < 1f, k => brush);
+        }
+        // Chuyển màu từ trái sang phải bàn phím
+        public int PaintGradient(Color from, Color to)
+        {
+            float x0 = float.MaxValue, x1 = float.MinValue;
+            foreach (var k in Caps()) { x0 = Math.Min(x0, k.CX); x1 = Math.Max(x1, k.CX); }
+            if (x1 <= x0) return 0;
+            return PaintKeys(k => true, k => Gfx.Lerp(from, to, (k.CX - x0) / (x1 - x0)));
+        }
+        void PickGradient()
+        {
+            using (var dlg = new ColorDialog { Color = brush, FullOpen = true, AnyColor = true })
+                if (dlg.ShowDialog(this) == DialogResult.OK) PaintGradient(brush, dlg.Color);
+        }
+
+        // Kéo chuột qua nhiều phím: tô liền một nét, cả nét là một lần Hoàn tác
+        readonly List<Chip> clusterChips = new List<Chip>();
+        Snap strokeSnap; HashSet<string> strokeDone;
+        public void StrokeStart(string part) { strokeSnap = Take(); strokeDone = new HashSet<string>(); StrokeTo(part); }
+        public void StrokeTo(string part)
+        {
+            int vk;
+            if (strokeDone == null || !SkinPaint.IsKey(part, out vk) || !strokeDone.Add(part)) return;
+            if (cat.IsPainted(part) && cat.PartColor(part).ToArgb() == brush.ToArgb()) return;
+            if (strokeSnap != null) { undo.Push(strokeSnap); redo.Clear(); strokeSnap = null; }
+            cat.SetPaint(part, brush);
+            Changed();
+        }
+        public void StrokeEnd() { strokeSnap = null; strokeDone = null; }
+        public bool Stroking { get { return strokeDone != null; } }
+
         public void PickFrom(string part) { if (part != null) SetBrush(cat.PartColor(part)); }
 
         void Changed()
@@ -285,8 +410,8 @@ namespace MeoGoPhim
             if (hover != null && hover.StartsWith("kb.", StringComparison.Ordinal) && hoverKey != null)
                 using (var p = new Pen(Color.FromArgb(220, 255, 255, 255), 1.2f)) g.DrawRectangle(p, hoverKey.X - 0.5f, hoverKey.Y - 0.5f, hoverKey.W + 1, hoverKey.H + 1);
             float breath = (float)(0.5 + 0.5 * Math.Sin(tt * 2.4)) * 1.2f;
-            MiniCat.DrawTail(g, cat.CurrentCat, CatX, CatBaseY, Facing, 0, 0, 0, tt);
-            MiniCat.DrawBody(g, cat.CurrentCat, CatX, CatBaseY, Facing, MiniCat.FaceNormal, false, 0, 0, false, breath, 0, 0, tt, cat.CurrentAcc);
+            if (showCat) MiniCat.DrawTail(g, cat.CurrentCat, CatX, CatBaseY, Facing, 0, 0, 0, tt);
+            if (showCat) MiniCat.DrawBody(g, cat.CurrentCat, CatX, CatBaseY, Facing, MiniCat.FaceNormal, false, 0, 0, false, breath, 0, 0, tt, cat.CurrentAcc);
             g.Restore(st);
         }
 
@@ -300,7 +425,7 @@ namespace MeoGoPhim
             float sx = pts[0].X, sy = pts[0].Y;
             var lay = cat.KbLayout;
             Desk.Use(lay);
-            string c = HitCat(sx, sy);
+            string c = showCat ? HitCat(sx, sy) : null;
             if (c != null) return c;
             using (var mp = Desk.MousePath(cat.CurrentKb.MouseShape)) if (mp.IsVisible(sx, sy)) return "kb.mouse";
             foreach (var k in lay.Keys)
@@ -308,6 +433,8 @@ namespace MeoGoPhim
                 {
                     hoverKey = k;
                     if (sy > k.Y + k.H - 1.6f && !cat.CurrentKb.LowProfile) return "kb.shade";
+                    // Bấm thường: chỉ phím này. Giữ Shift: cả nhóm (mọi mặt phím / mọi phím điểm nhấn)
+                    if ((Control.ModifierKeys & Keys.Shift) == 0) return SkinPaint.KeyPart(k.Vk);
                     return k.Accent == 1 ? "kb.accent" : k.Accent == 2 ? "kb.accent2" : "kb.keys";
                 }
             if (sx >= Desk.KX + 3 && sx <= Desk.KX + Desk.KW - 3 && sy >= Desk.KY + 2.5f && sy <= Desk.KY + Desk.KH - 4) return "kb.plate";
@@ -380,23 +507,29 @@ namespace MeoGoPhim
             {
                 this.f = f;
                 SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-                BackColor = UI.Bg;
+                BackColor = UI.Card;   // nút "Hiện mèo" nằm trên thẻ lấy màu nền này cho các góc bo
             }
             Rectangle Box { get { return new Rectangle(UI.D(12), UI.D(12), Width - UI.D(24), Height - UI.D(12)); } }
             protected override void OnPaint(PaintEventArgs e)
             {
                 var g = e.Graphics;
+                g.Clear(UI.Bg);
                 using (var b = new SolidBrush(UI.Card)) using (var path = Gfx.RR(Box.X, Box.Y, Box.Width, Box.Height, UI.D(12))) { g.SmoothingMode = SmoothingMode.AntiAlias; g.FillPath(b, path); }
                 f.DrawStage(g, Box, hover);
             }
             protected override void OnMouseMove(MouseEventArgs e)
             {
                 string h = f.HitTest(Box, e.Location);
+                if (f.Stroking && (e.Button & MouseButtons.Left) != 0) f.StrokeTo(h);
                 if (h != hover)
                 {
                     hover = h;
                     Cursor = h != null ? Cursors.Hand : Cursors.Default;
-                    f.hoverLbl.Text = h != null ? SkinPaint.Name(h) + L.T("  ·  bấm để tô, chuột phải để lấy màu", "  ·  click to paint, right-click to pick its color")
+                    int vk;
+                    bool key = SkinPaint.IsKey(h, out vk), group = h == "kb.keys" || h == "kb.accent" || h == "kb.accent2";
+                    f.hoverLbl.Text = h != null ? SkinPaint.Name(h) + (key ? L.T("  ·  bấm để tô phím này, kéo để tô liền, Ctrl: cả hàng, Shift: cả nhóm, chuột phải: lấy màu", "  ·  click to paint this key, drag to paint more, Ctrl: whole row, Shift: whole group, right-click: pick color")
+                                                      : group ? L.T("  ·  cả nhóm (đang giữ Shift), bấm để tô", "  ·  whole group (Shift held), click to paint")
+                                                      : L.T("  ·  bấm để tô, chuột phải để lấy màu", "  ·  click to paint, right-click to pick its color"))
                         : L.T("Bấm vào một chỗ trên hình để tô · chuột phải để lấy màu chỗ đó", "Click a part to paint it · right-click to pick up its color");
                     Invalidate();
                 }
@@ -406,8 +539,17 @@ namespace MeoGoPhim
             {
                 string h = f.HitTest(Box, e.Location);
                 if (h == null) return;
-                if (e.Button == MouseButtons.Right) f.PickFrom(h); else if (e.Button == MouseButtons.Left) f.ApplyBrush(h);
+                int vk;
+                if (e.Button == MouseButtons.Right) f.PickFrom(h);
+                else if (e.Button == MouseButtons.Left)
+                {
+                    if (SkinPaint.IsKey(h, out vk) && (ModifierKeys & Keys.Control) != 0) f.PaintRow(vk);   // Ctrl + bấm: cả hàng phím
+                    else if (SkinPaint.IsKey(h, out vk)) f.StrokeStart(h);   // bấm rồi kéo qua các phím khác: tô liền
+                    else f.ApplyBrush(h);
+                }
             }
+            protected override void OnMouseUp(MouseEventArgs e) { f.StrokeEnd(); base.OnMouseUp(e); }
+            protected override void OnMouseCaptureChanged(EventArgs e) { f.StrokeEnd(); base.OnMouseCaptureChanged(e); }
         }
 
         class Swatch : Control

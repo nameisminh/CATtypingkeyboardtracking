@@ -20,6 +20,75 @@ namespace MeoGoPhim
 
         public static string Dir { get { return Path.Combine(Settings.Dir, "fonts"); } }
 
+        // ---------- Phông có sẵn trong app (assets\fonts, nhúng vào exe dạng font/<file>.ttf) ----------
+        // Giống trang web: Be Vietnam Pro cho chữ, Bricolage Grotesque cho tiêu đề / combo, JetBrains Mono cho phím và số.
+        // Đây là phông mặc định; người dùng chọn phông khác trong Cài đặt thì phông đó thắng.
+        static PrivateFontCollection builtin;
+        static readonly object loadLock = new object();   // nạp một lần; luồng khác (vẽ ảnh nền) hỏi giữa chừng thì chờ
+        static volatile bool loaded;
+        static FontFamily text, semi, title, mono;
+        public static FontFamily Text { get { LoadBuiltIn(); return text; } }    // Be Vietnam Pro (thường + đậm)
+        public static FontFamily TextSemi { get { LoadBuiltIn(); return semi; } } // Be Vietnam Pro SemiBold
+        public static FontFamily Title { get { LoadBuiltIn(); return title; } }   // Bricolage Grotesque (đậm)
+        public static FontFamily Mono { get { LoadBuiltIn(); return mono; } }     // JetBrains Mono (thường + đậm)
+
+        static void LoadBuiltIn()
+        {
+            if (loaded) return;
+            lock (loadLock)
+            {
+            if (loaded) return;   // luồng khác vừa nạp xong
+            var pfc = new PrivateFontCollection();
+            try
+            {
+                // Chép từng phông ra thư mục dữ liệu (một lần, hoặc khi bản mới đổi file) rồi nạp như phông người dùng nạp:
+                // nạp thẳng từ bộ nhớ (AddMemoryFont) có lúc mất một họ phông, nạp từ file thì chắc chắn.
+                var asm = System.Reflection.Assembly.GetExecutingAssembly();
+                string dir = Path.Combine(Settings.Dir, "fonts-builtin");
+                Directory.CreateDirectory(dir);
+                foreach (string res in asm.GetManifestResourceNames())
+                {
+                    if (!res.StartsWith("font/", StringComparison.Ordinal)) continue;
+                    string path = Path.Combine(dir, Path.GetFileName(res.Substring(5)));
+                    using (var s = asm.GetManifestResourceStream(res))
+                    {
+                        bool same = false;
+                        try { same = File.Exists(path) && new FileInfo(path).Length == s.Length; } catch { }
+                        if (!same)
+                            try { using (var o = File.Create(path)) s.CopyTo(o); } catch { }
+                    }
+                    try
+                    {
+                        pfc.AddFontFile(path);
+                        AddFontResourceEx(path, FR_PRIVATE, IntPtr.Zero);   // để chữ của control Windows (GDI) cũng dùng được
+                    }
+                    catch { }
+                }
+                foreach (var f in pfc.Families)
+                {
+                    if (f.Name == "Be Vietnam Pro") text = f;
+                    else if (f.Name.StartsWith("Be Vietnam Pro Semi", StringComparison.Ordinal)) semi = f;
+                    else if (f.Name.StartsWith("Bricolage Grotesque", StringComparison.Ordinal)) title = f;
+                    else if (f.Name == "JetBrains Mono") mono = f;
+                }
+            }
+            catch { }
+            builtin = pfc;
+            loaded = true;   // chỉ báo xong khi đã gán đủ text / semi / title / mono
+            }
+        }
+
+        // Phông chữ thường của app (thay cho "Segoe UI" viết cứng): phông người dùng chọn → Be Vietnam Pro → Segoe UI
+        public static Font Std(float size, FontStyle style = FontStyle.Regular, GraphicsUnit unit = GraphicsUnit.Point)
+        {
+            return Make(UI.Override ?? Text, size, style, unit) ?? new Font("Segoe UI", size, style, unit);
+        }
+        // Số / giờ: JetBrains Mono → Segoe UI
+        public static Font MonoFont(float size, FontStyle style = FontStyle.Regular, GraphicsUnit unit = GraphicsUnit.Point)
+        {
+            return Make(Mono, size, style, unit) ?? new Font("Segoe UI", size, style, unit);
+        }
+
         // Họ phông theo mã; null = mặc định hoặc không dùng được (file mất, tên sai)
         public static FontFamily Family(string spec)
         {

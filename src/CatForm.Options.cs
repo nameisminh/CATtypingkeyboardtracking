@@ -98,7 +98,7 @@ namespace MeoGoPhim
         }
 
         // ---------- Chủ đề giao diện: tối / sáng / theo Windows ----------
-        bool appliedLight;
+        bool appliedLight, appliedWeb;
         public string UiTheme { get { return cfg.UiTheme; } }
         public bool LightTheme { get { return cfg.UiTheme == "light" || (cfg.UiTheme == "auto" && WindowsUsesLight()); } }
 
@@ -117,7 +117,7 @@ namespace MeoGoPhim
 
         public void SetUiTheme(string theme)
         {
-            if (theme != "dark" && theme != "light" && theme != "auto") return;
+            if (theme != "dark" && theme != "light" && theme != "auto" && theme != "web") return;
             cfg.UiTheme = theme;
             cfg.Save();
             ApplyTheme(true);
@@ -156,12 +156,13 @@ namespace MeoGoPhim
 
         static void SwapFont(ref Font f, Font nf) { var o = f; f = nf; if (o != null && o != nf) o.Dispose(); }
 
-        // Dựng lại phông trên mèo theo thiết lập; chỗ nào để trống thì theo phông app, app để trống thì Segoe UI
+        // Dựng lại phông trên mèo theo thiết lập; chỗ nào để trống thì theo phông app, app để trống thì phông có sẵn
+        // (tên phím: JetBrains Mono, bong bóng: Be Vietnam Pro, combo / WPM: Bricolage Grotesque)
         void ApplyFonts()
         {
             UI.Override = AppFonts.Family(cfg.FontUi);
-            FontFamily key = AppFonts.Family(cfg.FontKey) ?? UI.Override, bub = AppFonts.Family(cfg.FontBubble) ?? UI.Override,
-                cmb = AppFonts.Family(cfg.FontCombo) ?? UI.Override;
+            FontFamily key = AppFonts.Family(cfg.FontKey) ?? UI.Override ?? AppFonts.Mono, bub = AppFonts.Family(cfg.FontBubble) ?? UI.Override ?? AppFonts.Text,
+                cmb = AppFonts.Family(cfg.FontCombo) ?? UI.Override ?? AppFonts.Title;
             SwapFont(ref labelFont, AppFonts.Make(key, 10f, FontStyle.Bold, GraphicsUnit.Pixel) ?? new Font("Segoe UI", 10f, FontStyle.Bold, GraphicsUnit.Pixel));
             SwapFont(ref bubbleFont, AppFonts.Make(bub, 10f, FontStyle.Bold, GraphicsUnit.Pixel) ?? new Font("Segoe UI", 10f, FontStyle.Bold, GraphicsUnit.Pixel));
             SwapFont(ref wpmFont, AppFonts.Make(cmb, 10f, FontStyle.Bold, GraphicsUnit.Pixel) ?? new Font("Segoe UI", 10f, FontStyle.Bold, GraphicsUnit.Pixel));
@@ -170,7 +171,7 @@ namespace MeoGoPhim
             if (msgPath != null) { msgPath.Dispose(); msgPath = null; }
         }
 
-        Font MenuFont(FontStyle st) { return AppFonts.Make(UI.Override, 9.5f, st) ?? new Font("Segoe UI", 9.5f, st); }
+        Font MenuFont(FontStyle st) { return AppFonts.Std(9.5f, st); }
         void ApplyMenuFont()
         {
             if (menu == null) return;
@@ -187,10 +188,10 @@ namespace MeoGoPhim
         // Đổi màu menu chuột phải + cửa sổ Cài đặt theo chủ đề hiện tại
         void ApplyTheme(bool force)
         {
-            bool light = LightTheme;
-            if (!force && light == appliedLight) return;
-            appliedLight = light;
-            UI.Apply(light);
+            bool light = LightTheme, web = cfg.UiTheme == "web";   // "web": màu giống trang web (đen thuần, nhấn xanh lá)
+            if (!force && light == appliedLight && web == appliedWeb) return;
+            appliedLight = light; appliedWeb = web;
+            UI.Apply(light, web);
             ApplyMenuTheme();
             if (settingsForm != null && !settingsForm.IsDisposed) settingsForm.ApplyTheme();
             NotifySettings();

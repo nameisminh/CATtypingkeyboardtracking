@@ -82,6 +82,13 @@ namespace MeoGoPhim
                 Text = Color.FromArgb(255, 29, 29, 31); TextDim = Color.FromArgb(255, 110, 110, 115); Arrow = Color.FromArgb(255, 66, 66, 69);
                 Icon = Color.FromArgb(255, 66, 66, 69); Field = Color.FromArgb(255, 245, 245, 247);
             }
+            else if (UI.Web)
+            {
+                // giao diện "Trang web": menu đen, viền mảnh
+                Bg = Color.FromArgb(255, 12, 12, 12); Hover = Color.FromArgb(255, 30, 30, 30); Border = Color.FromArgb(255, 35, 35, 35);
+                Text = Color.FromArgb(255, 245, 245, 245); TextDim = Color.FromArgb(255, 143, 143, 143); Arrow = Color.FromArgb(255, 217, 217, 217);
+                Icon = Color.FromArgb(255, 139, 240, 168); Field = Color.FromArgb(255, 22, 22, 22);
+            }
             else
             {
                 Bg = Color.FromArgb(255, 28, 28, 30); Hover = Color.FromArgb(255, 44, 44, 48); Border = Color.FromArgb(255, 50, 50, 55);
@@ -147,6 +154,7 @@ namespace MeoGoPhim
     {
         public float X, Y, W, H = 8f, Glow;
         public int Accent; // 0 thường, 1 Accent1, 2 Accent2
+        public int Vk;     // mã phím đầu tiên của ô (âm nếu ô không có mã): tô màu từng phím theo mã này
         public GraphicsPath Shade, Top;
         public float CX { get { return X + W / 2f; } }
         public float CY { get { return Y + H / 2f; } }

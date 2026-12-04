@@ -16,13 +16,23 @@ namespace MeoGoPhim
     static class UI
     {
         public static Color Bg, Side, Card, CardAlt, CardHi, Field, Border, Text, Sub, Accent, AccentHi, Bar, ToggleHover;
-        public static bool Light;
+        public static Color OnAccent = Color.White;   // chữ / dấu trên nền màu nhấn (nút đang chọn, công tắc bật)
+        public static bool Light, Web;
         static UI() { Apply(false); }
 
         // Bảng màu giao diện sáng / tối (cửa sổ Cài đặt dựng lại toàn bộ khi đổi)
-        public static void Apply(bool light)
+        public static void Apply(bool light, bool web = false)
         {
-            Light = light;
+            Light = light && !web; Web = web; OnAccent = Color.White;
+            if (web)
+            {
+                // giống trang web: nền đen thuần, thẻ gần đen viền mảnh, chữ trắng phấn, nhấn xanh lá phosphor (chữ đen trên nút đang chọn)
+                Bg = Gfx.C("000000"); Side = Gfx.C("000000"); Card = Gfx.C("0C0C0C"); CardAlt = Gfx.C("101010"); CardHi = Gfx.C("1E1E1E");
+                Field = Gfx.C("161616"); Border = Gfx.C("232323"); Text = Gfx.C("F5F5F5"); Sub = Gfx.C("8F8F8F");
+                Accent = Gfx.C("8BF0A8"); AccentHi = Gfx.C("B4F7C7"); Bar = Gfx.C("1F3A29"); ToggleHover = Gfx.C("D9D9D9");
+                OnAccent = Gfx.C("0A0A0A");
+                return;
+            }
             if (light)
             {
                 // tông sáng kiểu Windows 11 / ciiboard: nền xám nhạt, thẻ trắng viền mảnh, nhấn màu xanh
@@ -50,11 +60,11 @@ namespace MeoGoPhim
             f.Dispose();
             return null;
         }
-        // Phông của cả app do người dùng chọn (Cài đặt › Chung › Phông chữ); null = phông Windows
+        // Phông của cả app do người dùng chọn (Cài đặt › Chung › Phông chữ); null = phông có sẵn trong app (AppFonts: Be Vietnam Pro, tiêu đề Bricolage Grotesque)
         public static FontFamily Override;
-        public static Font Body(float size) { return AppFonts.Make(Override, size, FontStyle.Regular) ?? TryFont("Segoe UI Variable Text", size) ?? new Font("Segoe UI", size); }
-        public static Font Semi(float size) { return AppFonts.Make(Override, size, FontStyle.Bold) ?? TryFont("Segoe UI Variable Text Semibold", size) ?? TryFont("Segoe UI Semibold", size) ?? new Font("Segoe UI", size, FontStyle.Bold); }
-        public static Font Display(float size) { return AppFonts.Make(Override, size, FontStyle.Bold) ?? TryFont("Segoe UI Variable Display Semib", size) ?? Semi(size); }
+        public static Font Body(float size) { return AppFonts.Make(Override ?? AppFonts.Text, size, FontStyle.Regular) ?? TryFont("Segoe UI Variable Text", size) ?? new Font("Segoe UI", size); }
+        public static Font Semi(float size) { return (Override != null ? AppFonts.Make(Override, size, FontStyle.Bold) : AppFonts.Make(AppFonts.TextSemi, size, FontStyle.Regular)) ?? TryFont("Segoe UI Variable Text Semibold", size) ?? TryFont("Segoe UI Semibold", size) ?? new Font("Segoe UI", size, FontStyle.Bold); }
+        public static Font Display(float size) { return AppFonts.Make(Override ?? AppFonts.Title, size, FontStyle.Bold) ?? TryFont("Segoe UI Variable Display Semib", size) ?? Semi(size); }
 
         static string iconFont;
         public static string IconFont
@@ -177,7 +187,7 @@ namespace MeoGoPhim
             }
             float k = (h - UI.D(10)) + (hover ? UI.D(2) : 0) + pos * UI.D(2);
             float cx = h / 2 + (w - h) * pos, cyy = h / 2;
-            using (var b = new SolidBrush(Gfx.Lerp(offLine, Color.White, pos))) g.FillEllipse(b, cx - k / 2, cyy - k / 2, k, k);
+            using (var b = new SolidBrush(Gfx.Lerp(offLine, UI.OnAccent, pos))) g.FillEllipse(b, cx - k / 2, cyy - k / 2, k, k);
         }
     }
 
@@ -332,7 +342,7 @@ namespace MeoGoPhim
                 using (var b = new SolidBrush(sel ? (hover ? UI.AccentHi : UI.Accent) : (hover ? UI.CardHi : UI.Field))) g.FillPath(b, p);
                 if (!sel) using (var pen = new Pen(UI.Border)) g.DrawPath(pen, p);
             }
-            TextRenderer.DrawText(g, Text, Font, ClientRectangle, sel ? Color.White : UI.Text,
+            TextRenderer.DrawText(g, Text, Font, ClientRectangle, sel ? UI.OnAccent : UI.Text,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
         }
     }
@@ -416,7 +426,7 @@ namespace MeoGoPhim
             {
                 float r = UI.D(18), x = Width - r - UI.D(8), y = UI.D(8);
                 using (var bb = new SolidBrush(UI.Accent)) g.FillEllipse(bb, x, y, r, r);
-                using (var pen = new Pen(Color.White, Math.Max(1.5f, r / 9f)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                using (var pen = new Pen(UI.OnAccent, Math.Max(1.5f, r / 9f)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
                     g.DrawLines(pen, new[] { Gfx.P(x + r * 0.28f, y + r * 0.52f), Gfx.P(x + r * 0.44f, y + r * 0.68f), Gfx.P(x + r * 0.74f, y + r * 0.34f) });
             }
             if (starrable && (fav || hover)) StarArt.Draw(g, new RectangleF(UI.D(10), UI.D(10), UI.D(18), UI.D(18)), fav);

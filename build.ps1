@@ -21,6 +21,8 @@ $wpf = Join-Path (Split-Path $csc) "WPF"
 $res = @(Get-ChildItem sounds -Recurse -File | ForEach-Object { "/resource:$($_.FullName),snd/$($_.Directory.Name)/$($_.Name)" })
 # Ghi chú cập nhật hiện trong app (cửa sổ "Có gì mới")
 $res += "/resource:$((Resolve-Path CHANGELOG.md).Path),CHANGELOG.md"
+# Phông có sẵn (giống trang web): assets\fonts\*.ttf nhúng dạng font/<file>
+$res += @(Get-ChildItem assets\fonts -Filter *.ttf | ForEach-Object { "/resource:$($_.FullName),font/$($_.Name)" })
 # Phần Rust (core\, đọc file âm thanh): build ra meogo_core.dll rồi nhúng vào exe. App tự giải nén ra khi chạy.
 # Máy không có Rust thì bỏ qua: app vẫn chạy, đọc âm thanh bằng cách cũ.
 if (Get-Command cargo -ErrorAction SilentlyContinue) {

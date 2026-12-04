@@ -32,11 +32,21 @@ namespace MeoGoPhim
             {
                 try { SendMessageStr(searchBox.Handle, 0x1501, (IntPtr)1, L.T("Tìm cài đặt…  (Ctrl+F)", "Search  (Ctrl+F)")); } catch { }
             };
-            searchBox.TextChanged += delegate { ShowResults(searchBox.Text); };
+            // Gõ nhanh: đợi ngừng gõ 150 ms mới tìm, không tìm + dựng lại kết quả sau từng phím (gây khựng).
+            // Xoá hết chữ thì về trang ngay.
+            var wait = new Timer { Interval = 150 };
+            wait.Tick += delegate { wait.Stop(); if (!IsDisposed) ShowResults(searchBox.Text); };
+            searchBox.TextChanged += delegate
+            {
+                wait.Stop();
+                if (searchBox.Text.Trim().Length == 0) ShowResults(searchBox.Text); else wait.Start();
+            };
+            searchBox.Disposed += delegate { wait.Dispose(); };
             searchBox.KeyDown += delegate(object o, KeyEventArgs e)
             {
                 if (e.KeyCode != System.Windows.Forms.Keys.Enter) return;
                 e.SuppressKeyPress = true;
+                if (wait.Enabled) { wait.Stop(); ShowResults(searchBox.Text); }
                 var found = Search(searchBox.Text);
                 if (found.Count > 0) GoTo(found[0]);
             };
@@ -117,11 +127,12 @@ namespace MeoGoPhim
             var top = new List<SearchHit>();
             foreach (var h in hits)
             {
-                string hay = Fold(h.Title + " " + h.Where + " " + h.Hay);
+                if (h.F == null) { h.F = Fold(h.Title + " " + h.Where + " " + h.Hay); h.FT = Fold(h.Title); }   // bỏ dấu một lần, dùng lại
+                string hay = h.F;
                 bool all = true;
                 foreach (var w in words) if (hay.IndexOf(w, StringComparison.Ordinal) < 0) { all = false; break; }
                 if (!all) continue;
-                if (Fold(h.Title).Contains(fq)) top.Add(h); else found.Add(h);   // khớp tên lên trước
+                if (h.FT.Contains(fq)) top.Add(h); else found.Add(h);   // khớp tên lên trước
             }
             top.AddRange(found);
             return top;
@@ -132,33 +143,47 @@ namespace MeoGoPhim
             if (results == null) return;
             if (q.Trim().Length == 0) { ShowPage(page); return; }
             results.SuspendLayout();
-            var old = new List<Control>();
-            foreach (Control c in results.Controls) old.Add(c);
-            results.Controls.Clear();
-            foreach (var c in old) c.Dispose();
             results.AutoScrollPosition = Point.Empty;
             var found = Search(q);
-            AddLabel(results, L.T("Tìm kiếm", "Search"), fTitle, UI.Text, X0 - UI.D(2), UI.D(24));
-            AddLabel(results, found.Count == 0 ? L.T("Không thấy cài đặt nào khớp với “" + q.Trim() + "”. Thử từ khác, có dấu hay không dấu đều được.",
+            // Dựng tiêu đề và các thẻ kết quả một lần, lần sau chỉ đổi chữ (tạo/huỷ hàng chục ô mỗi lần gõ làm khựng)
+            if (resHead == null || resHead.IsDisposed || resHead.Parent != results)
+            {
+                var old = new List<Control>(); foreach (Control c in results.Controls) old.Add(c);
+                results.Controls.Clear(); foreach (var c in old) c.Dispose();
+                resCards.Clear();
+                AddLabel(results, L.T("Tìm kiếm", "Search"), fTitle, UI.Text, X0 - UI.D(2), UI.D(24));
+                resHead = AddLabel(results, "", fSmall, UI.Sub, X0, UI.D(62), PageW);
+            }
+            resHead.Text = found.Count == 0 ? L.T("Không thấy cài đặt nào khớp với “" + q.Trim() + "”. Thử từ khác, có dấu hay không dấu đều được.",
                                                     "Nothing matches “" + q.Trim() + "”. Try another word.")
                                                : L.T(found.Count + " kết quả cho “" + q.Trim() + "”. Bấm để tới chỗ đó, Enter để tới kết quả đầu.",
-                                                    found.Count + " results for “" + q.Trim() + "”. Click to jump there; Enter opens the first."),
-                fSmall, UI.Sub, X0, UI.D(62), PageW);
+                                                    found.Count + " results for “" + q.Trim() + "”. Click to jump there; Enter opens the first.");
+            int n = Math.Min(found.Count, 60);
             int y = UI.D(98);
-            for (int i = 0; i < found.Count && i < 60; i++)
+            for (int i = 0; i < n; i++)
             {
-                var h = found[i];
-                var card = new CardPanel { Bounds = new Rectangle(X0, y, PageW, UI.D(58)), Cursor = Cursors.Hand };
-                results.Controls.Add(card);
-                var t1 = AddLabel(card, h.Title, fBodyBold, UI.Text, UI.D(20), UI.D(10), PageW - UI.D(40));
-                var t2 = AddLabel(card, h.Where, fSmall, UI.Sub, UI.D(20), UI.D(33), PageW - UI.D(40));
-                t1.AutoSize = t2.AutoSize = false; t1.Width = t2.Width = PageW - UI.D(40); t1.AutoEllipsis = t2.AutoEllipsis = true;
-                t1.Height = UI.D(22); t2.Height = UI.D(18);
-                EventHandler go = delegate { GoTo(h); };
-                card.Click += go; t1.Click += go; t2.Click += go;
-                t1.Cursor = t2.Cursor = Cursors.Hand;
+                if (i == resCards.Count)
+                {
+                    var card = new CardPanel { Bounds = new Rectangle(X0, UI.D(98) + i * UI.D(66), PageW, UI.D(58)), Cursor = Cursors.Hand };
+                    results.Controls.Add(card);
+                    var t1 = AddLabel(card, "", fBodyBold, UI.Text, UI.D(20), UI.D(10), PageW - UI.D(40));
+                    var t2 = AddLabel(card, "", fSmall, UI.Sub, UI.D(20), UI.D(33), PageW - UI.D(40));
+                    t1.AutoSize = t2.AutoSize = false; t1.Width = t2.Width = PageW - UI.D(40); t1.AutoEllipsis = t2.AutoEllipsis = true;
+                    t1.Height = UI.D(22); t2.Height = UI.D(18);
+                    var me = card;
+                    EventHandler go = delegate { var h = me.Tag as SearchHit; if (h != null) GoTo(h); };
+                    card.Click += go; t1.Click += go; t2.Click += go;
+                    t1.Cursor = t2.Cursor = Cursors.Hand;
+                    resCards.Add(card);
+                }
+                var cd = resCards[i];
+                cd.Tag = found[i];
+                cd.Controls[0].Text = found[i].Title;
+                cd.Controls[1].Text = found[i].Where;
+                cd.Visible = true;
                 y += UI.D(66);
             }
+            for (int i = n; i < resCards.Count; i++) { resCards[i].Visible = false; resCards[i].Tag = null; }
             for (int k = 0; k < pages.Length; k++) pages[k].Visible = false;
             results.Visible = true;
             results.BringToFront();
@@ -385,13 +410,14 @@ namespace MeoGoPhim
         }
 
         // maxW > 0: tự xuống dòng khi hàng nút dài quá
-        Panel ChipHolder(Color bg, string[] labels, Action<int> pick, Func<int> current, int maxW = 0)
+        // favKey / ids: mã cố định để lưu yêu thích khi hàng nút gộp thành danh sách thả xuống (xem DropList)
+        Panel ChipHolder(Color bg, string[] labels, Action<int> pick, Func<int> current, int maxW = 0, string favKey = null, string[] ids = null)
         {
             var holder = new Panel { BackColor = bg };
             if (current != null && labels.Length >= DropFrom && !welcome)
             {
                 int bw = Math.Min(maxW > 0 ? maxW : PageW - 2 * UI.D(20), UI.D(300));
-                var bar = DropList(labels, pick, current, bw);
+                var bar = DropList(labels, pick, current, bw, null, false, favKey, ids);
                 holder.Controls.Add(bar);
                 holder.Size = bar.Size;
                 return holder;
@@ -410,6 +436,18 @@ namespace MeoGoPhim
             }
             foreach (var c in chips) { w = Math.Max(w, c.Right + 1); h = Math.Max(h, c.Bottom + 1); }
             holder.Size = new Size(w, h);
+            return holder;
+        }
+
+        // Ô chọn màu nằm ngay sau hàng nút màu, chỉ hiện khi đang chọn "Màu riêng"
+        Panel WithOwnColor(Panel holder, Control field, Func<bool> own)
+        {
+            int x = holder.Width + UI.D(4), fy = Math.Max(0, (holder.Height - field.Height) / 2);
+            if (x + field.Width > LineW) { x = 0; fy = holder.Height + UI.D(8); }   // không đủ chỗ: xuống dòng dưới hàng nút
+            field.Location = new Point(x, fy);
+            holder.Controls.Add(field);
+            holder.Size = new Size(Math.Max(holder.Width, x + field.Width + 1), Math.Max(holder.Height, field.Bottom + 1));
+            syncers.Add(delegate { field.Visible = own(); });
             return holder;
         }
 
@@ -482,7 +520,10 @@ namespace MeoGoPhim
         readonly Dictionary<Control, DropInfo> dropInfo = new Dictionary<Control, DropInfo>();
 
         // Danh sách chữ. fontOf: phông để vẽ từng dòng (bộ chọn phông vẽ tên bằng chính phông đó)
-        DropBar DropList(string[] labels, Action<int> pick, Func<int> current, int width, Func<int, Font> fontOf = null, bool search = false)
+        // favKey + ids: mã cố định của danh sách và của từng lựa chọn để lưu yêu thích (không theo tên hiển thị,
+        // nên đổi tiếng Việt ↔ English không mất). ids null: dùng thứ tự lựa chọn. favKey null: kiểu cũ theo tên.
+        DropBar DropList(string[] labels, Action<int> pick, Func<int> current, int width, Func<int, Font> fontOf = null, bool search = false,
+            string favKey = null, string[] ids = null)
         {
             var bar = new DropBar(width, UI.D(36), fBody, fSmall);
             bar.AllText = string.Join(" ", labels);
@@ -516,10 +557,13 @@ namespace MeoGoPhim
                 // chia trang, mỗi trang tối đa 10 dòng
                 const int per = 10;
                 pop.Match = delegate(string q, Control c) { return Fold(((DropRow)c).Hay).Contains(Fold(q)); };
-                // yêu thích: mã bảng lấy từ hai lựa chọn đầu, mã mục là tên lựa chọn
-                string favList = "l:" + (labels.Length > 0 ? labels[0] : "") + "," + (labels.Length > 1 ? labels[1] : "");
-                pop.EnableFavs(delegate(Control c) { return cat.Cfg.IsFav(favList, labels[((DropRow)c).Index]); },
-                    delegate(Control c) { cat.Cfg.ToggleFav(favList, labels[((DropRow)c).Index]); });
+                // yêu thích: theo mã cố định (favKey + ids) nếu có; không thì kiểu cũ (hai tên đầu + tên lựa chọn)
+                string oldList = "l:" + (labels.Length > 0 ? labels[0] : "") + "," + (labels.Length > 1 ? labels[1] : "");
+                string favList = favKey != null ? "k:" + favKey : oldList;
+                Func<int, string> favId = delegate(int i) { return favKey == null ? labels[i] : ids != null && i < ids.Length ? ids[i] : "#" + i; };
+                if (favKey != null) MigrateFavs(oldList, favList, labels, favId);
+                pop.EnableFavs(delegate(Control c) { return cat.Cfg.IsFav(favList, favId(((DropRow)c).Index)); },
+                    delegate(Control c) { cat.Cfg.ToggleFav(favList, favId(((DropRow)c).Index)); });
                 pop.SetItems(new List<Control>(rows), per, delegate(Control c, int k) { c.Location = new Point(0, UI.D(4) + k * UI.D(36)); });
                 pop.Open(Math.Min(rows.Count, per) * UI.D(36) + UI.D(8));
                 pop.ShowPageOf(curRow);
@@ -527,13 +571,30 @@ namespace MeoGoPhim
             return bar;
         }
 
+        // Yêu thích lưu theo tên hiển thị (bản v3.5.0) → chuyển sang mã cố định. Chỉ chuyển được mục lưu bằng
+        // ngôn ngữ đang dùng; mục lưu bằng ngôn ngữ kia sẽ chuyển khi mở danh sách lúc app ở ngôn ngữ đó.
+        void MigrateFavs(string oldList, string newList, string[] labels, Func<int, string> favId)
+        {
+            for (int i = 0; i < labels.Length; i++)
+                if (cat.Cfg.IsFav(oldList, labels[i]))
+                {
+                    cat.Cfg.ToggleFav(oldList, labels[i]);                                       // bỏ mục cũ
+                    if (!cat.Cfg.IsFav(newList, favId(i))) cat.Cfg.ToggleFav(newList, favId(i));  // thêm theo mã
+                }
+        }
+
         // Một dòng chọn phông: danh sách thả xuống (tên vẽ bằng chính phông đó) + nút nạp file phông
         readonly Dictionary<string, Font> fontPreview = new Dictionary<string, Font>();
         void FontRow(Panel p, ref int y, string place, string title, string desc, List<string> specs)
         {
             var labels = new string[specs.Count + 1];
-            labels[0] = place == "ui" ? L.T("Mặc định (Segoe UI)", "Default (Segoe UI)") : L.T("Theo phông app", "Same as app");
+            string builtIn = place == "key" ? "JetBrains Mono" : place == "combo" ? "Bricolage Grotesque" : "Be Vietnam Pro";
+            labels[0] = place == "ui" ? L.T("Mặc định (Be Vietnam Pro)", "Default (Be Vietnam Pro)") : L.T("Theo phông app (mặc định " + builtIn + ")", "Same as app (default " + builtIn + ")");
             for (int i = 0; i < specs.Count; i++) labels[i + 1] = AppFonts.Name(specs[i]);
+            // yêu thích theo mã phông (spec), dùng chung cho mọi danh sách phông; dòng đầu là "mặc định"
+            var favIds = new string[labels.Length];
+            favIds[0] = "default-" + place;   // dòng đầu mỗi danh sách mỗi khác ("Segoe UI" / "Theo phông app")
+            for (int i = 0; i < specs.Count; i++) favIds[i + 1] = specs[i];
             Func<int, Font> fontOf = delegate(int i)
             {
                 if (i <= 0) return null;
@@ -544,7 +605,7 @@ namespace MeoGoPhim
             };
             var bar = DropList(labels, delegate(int i) { cat.SetFont(place, i <= 0 ? "" : specs[i - 1]); },
                 delegate { string cur = cat.FontOf(place); if (cur.Length == 0) return 0; int k = specs.IndexOf(cur); return k >= 0 ? k + 1 : -1; },
-                Math.Min(UI.D(320), PageW - UI.D(40)), fontOf, true);
+                Math.Min(UI.D(320), PageW - UI.D(40)), fontOf, true, "font", favIds);
             var load = new Chip(L.T("Nạp file…", "Load file…"), fBody);
             load.Click += delegate
             {
@@ -656,6 +717,24 @@ namespace MeoGoPhim
             string favList = "t:" + (peek ?? ((keys.Length > 0 ? keys[0] : "") + "," + (keys.Length > 1 ? keys[1] : "")));
             pop.EnableFavs(delegate(Control c) { return cat.Cfg.IsFav(favList, ((PickTile)c).Key); },
                 delegate(Control c) { cat.Cfg.ToggleFav(favList, ((PickTile)c).Key); });
+            // ảnh ô: chỉ vẽ ô của trang đang xem (12 ô chứ không phải cả bảng), sau khi bảng đã hiện để bảng mở ngay;
+            // sang trang khác, tìm, lọc yêu thích thì vẽ tiếp các ô mới hiện. Ô đã vẽ thì giữ ảnh, không vẽ lại.
+            var drawn = new HashSet<PickTile>();
+            List<Control> want = null;
+            bool queued = false;
+            Action drawWanted = delegate
+            {
+                queued = false;
+                if (want == null) return;
+                foreach (var c in want)
+                {
+                    if (pop.IsDisposed) return;
+                    var t = (PickTile)c;
+                    if (drawn.Add(t)) t.SetImage(image(t.Key));
+                }
+            };
+            Action drawSoon = delegate { if (!queued && pop.IsHandleCreated && !pop.IsDisposed) { queued = true; pop.BeginInvoke(drawWanted); } };
+            pop.PageShown += delegate(List<Control> vis) { want = vis; drawSoon(); };
             pop.SetItems(new List<Control>(tiles), cols * rowsPer, delegate(Control c, int k)
             {
                 c.Location = new Point(UI.D(8) + (k % cols) * (tw + gap), UI.D(8) + (k / cols) * rowH);
@@ -667,12 +746,8 @@ namespace MeoGoPhim
             };
             int rowsN = Math.Min(rowsPer, (keys.Length + cols - 1) / cols);
             pop.Open(rowsN * rowH + UI.D(4));
-            // ảnh ô: vẽ sau khi bảng đã hiện, cho bảng mở ngay
-            pop.BeginInvoke((Action)delegate
-            {
-                foreach (var t in tiles) { if (pop.IsDisposed) return; t.SetImage(image(t.Key)); }
-            });
             pop.ShowPageOf(focus);
+            drawSoon();   // trang đầu (ShowPageOf không đổi trang thì chưa có lệnh vẽ nào)
             if (focusKey != null && focus != null) { focus.Selected = true; }
         }
 

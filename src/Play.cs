@@ -621,6 +621,34 @@ namespace MeoGoPhim
             catch { return null; }
         }
 
+        // Có tiến trình nào đang chạy đúng file exe này không (so cả đường dẫn: app khác trùng tên, ở chỗ khác, không tính).
+        // Không đọc được đường dẫn (tiến trình quyền Admin…) thì coi như trùng tên là đủ.
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern IntPtr OpenProcess(int access, bool inherit, int pid);
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, int flags, System.Text.StringBuilder buf, ref int size);
+        internal static bool RunningAt(string path, string exe)
+        {
+            var ps = Process.GetProcessesByName(exe);
+            bool found = false;
+            foreach (var x in ps)
+            {
+                if (!found)
+                {
+                    string p = null;
+                    IntPtr h = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, x.Id);
+                    if (h != IntPtr.Zero)
+                    {
+                        var sb = new System.Text.StringBuilder(1024); int len = sb.Capacity;
+                        if (QueryFullProcessImageName(h, 0, sb, ref len)) p = sb.ToString(0, len);
+                        CloseHandle(h);
+                    }
+                    found = p == null || string.Equals(p, path, StringComparison.OrdinalIgnoreCase);
+                }
+                x.Dispose();
+            }
+            return found;
+        }
+
         static string MicScan(RegistryKey k, bool nonPackaged)
         {
             foreach (var n in k.GetSubKeyNames())
@@ -638,7 +666,7 @@ namespace MeoGoPhim
                     for (int i = 0; i < MeetApps.GetLength(0) && hit == null; i++)
                         if (MeetApps[i, 0] == "browser" || MeetApps[i, 0] == "arc" ? name == MeetApps[i, 0] : name.Contains(MeetApps[i, 0])) hit = MeetApps[i, 1];
                     if (hit == null) continue;
-                    if (nonPackaged) { var ps = Process.GetProcessesByName(exe); foreach (var x in ps) x.Dispose(); if (ps.Length == 0) continue; }   // app đã tắt, dấu cũ còn sót
+                    if (nonPackaged && !RunningAt(n.Replace('#', '\\'), exe)) continue;   // app đã tắt, dấu cũ còn sót
                     return hit;
                 }
             return null;
@@ -797,23 +825,23 @@ namespace MeoGoPhim
                 }
                 catch { }
                 sayT = keepSay; wpmAlpha = keepWpm;
-                using (var f = new Font("Segoe UI", 20f, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (var f = AppFonts.Std(20f, FontStyle.Bold, GraphicsUnit.Pixel))
                 using (var b = new SolidBrush(Color.FromArgb(220, 255, 255, 255)))
                 using (var fmt = new StringFormat { Alignment = StringAlignment.Center })
                     g.DrawString(cfg.PetName.Length > 0 ? cfg.PetName : L.T("Mèo Gõ Phím", "Typing Cat"), f, b, new RectangleF(40, 96, 440, 40), fmt);
 
                 int got = 0; foreach (var a in Achs) if (HasAch(a.Id)) got++;
-                using (var f = new Font("Segoe UI", 18f, FontStyle.Regular, GraphicsUnit.Pixel))
+                using (var f = AppFonts.Std(18f, FontStyle.Regular, GraphicsUnit.Pixel))
                 using (var b = new SolidBrush(Color.FromArgb(190, 255, 255, 255)))
                 using (var fmt = new StringFormat { Alignment = StringAlignment.Center })
                     g.DrawString(L.T("Tổng cộng " + L.N((int)Math.Min(int.MaxValue, LifetimeKeys)) + " phím\n" + got + "/" + Achs.Length + " thành tựu",
                         "All time " + L.N((int)Math.Min(int.MaxValue, LifetimeKeys)) + " keys\n" + got + "/" + Achs.Length + " achievements"), f, b, new RectangleF(40, 540, 440, 60), fmt);
                 // tiêu đề
                 float X = 520;
-                using (var f = new Font("Segoe UI", 44f, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (var f = AppFonts.Std(44f, FontStyle.Bold, GraphicsUnit.Pixel))
                 using (var b = new SolidBrush(Color.White))
                     g.DrawString(L.T("Tuần gõ phím của bạn", "Your typing week"), f, b, X, 44);
-                using (var f = new Font("Segoe UI", 22f, FontStyle.Regular, GraphicsUnit.Pixel))
+                using (var f = AppFonts.Std(22f, FontStyle.Regular, GraphicsUnit.Pixel))
                 using (var b = new SolidBrush(Color.FromArgb(190, 255, 255, 255)))
                     g.DrawString(days[0].ToString("dd/MM") + " – " + days[6].ToString("dd/MM/yyyy"), f, b, X + 2, 104);
 
@@ -830,12 +858,12 @@ namespace MeoGoPhim
                     float tx = X + i * 162, ty = 160, tw = 150, th = 132;
                     using (var p = Gfx.RR(tx, ty, tw, th, 18)) using (var b = new SolidBrush(Color.FromArgb(34, 255, 255, 255))) g.FillPath(b, p);
                     using (var b = new SolidBrush(accents[i])) using (var p = Gfx.RR(tx + 16, ty + 16, 26, 5, 2.5f)) g.FillPath(b, p);
-                    using (var f = new Font("Segoe UI", 15f, FontStyle.Regular, GraphicsUnit.Pixel))
+                    using (var f = AppFonts.Std(15f, FontStyle.Regular, GraphicsUnit.Pixel))
                     using (var b = new SolidBrush(Color.FromArgb(200, 255, 255, 255))) g.DrawString(labels[i], f, b, tx + 14, ty + 28);
                     float vs = values[i].Length > 7 ? 26f : 32f;
-                    using (var f = new Font("Segoe UI", vs, FontStyle.Bold, GraphicsUnit.Pixel))
+                    using (var f = AppFonts.Std(vs, FontStyle.Bold, GraphicsUnit.Pixel))
                     using (var b = new SolidBrush(Color.White)) g.DrawString(values[i], f, b, tx + 12, ty + 52);
-                    using (var f = new Font("Segoe UI", 14f, FontStyle.Regular, GraphicsUnit.Pixel))
+                    using (var f = AppFonts.Std(14f, FontStyle.Regular, GraphicsUnit.Pixel))
                     using (var b = new SolidBrush(Color.FromArgb(170, 255, 255, 255))) g.DrawString(subs[i], f, b, new RectangleF(tx + 14, ty + 98, tw - 20, 22));
                 }
 
@@ -860,15 +888,15 @@ namespace MeoGoPhim
                     using (var fmt = new StringFormat { Alignment = StringAlignment.Center })
                     {
                         if (vals[i] > 0)
-                            using (var f = new Font("Segoe UI", 14f, FontStyle.Bold, GraphicsUnit.Pixel))
+                            using (var f = AppFonts.Std(14f, FontStyle.Bold, GraphicsUnit.Pixel))
                             using (var b = new SolidBrush(Color.FromArgb(230, 255, 255, 255)))
                                 g.DrawString(Short(vals[i]), f, b, new RectangleF(bx - 20, baseY - bh - 22, barW + 40, 20), fmt);
-                        using (var f = new Font("Segoe UI", 15f, FontStyle.Regular, GraphicsUnit.Pixel))
+                        using (var f = AppFonts.Std(15f, FontStyle.Regular, GraphicsUnit.Pixel))
                         using (var b = new SolidBrush(Color.FromArgb(200, 255, 255, 255)))
                             g.DrawString(DayShort(days[i]), f, b, new RectangleF(bx - 20, baseY + 10, barW + 40, 22), fmt);
                     }
                 }
-                using (var f = new Font("Segoe UI", 15f, FontStyle.Regular, GraphicsUnit.Pixel))
+                using (var f = AppFonts.Std(15f, FontStyle.Regular, GraphicsUnit.Pixel))
                 using (var b = new SolidBrush(Color.FromArgb(150, 255, 255, 255)))
                     g.DrawString(L.T("Mèo Gõ Phím · github.com/nameisminh/CATtypingkeyboardtracking", "Typing Cat · github.com/nameisminh/CATtypingkeyboardtracking"), f, b, X, CH - 34);
             }

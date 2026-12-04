@@ -21,7 +21,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("Meo Go Phim")]
 [assembly: System.Reflection.AssemblyCompany("nameisminh")]
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 nameisminh · github.com/nameisminh/CATtypingkeyboardtracking")]
-[assembly: System.Reflection.AssemblyVersion("3.5.0.0")]
+[assembly: System.Reflection.AssemblyVersion("3.6.0.0")]
 
 namespace MeoGoPhim
 {
@@ -48,6 +48,7 @@ namespace MeoGoPhim
 
     static class Program
     {
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);
         [STAThread]
         static void Main(string[] args)
         {
@@ -77,7 +78,7 @@ namespace MeoGoPhim
                 L.Set(Settings.Load().Lang);
                 try { Native.SetProcessDPIAware(); } catch { }
                 Application.EnableVisualStyles();
-                if (args[0] == "--uninstall") { Installer.Uninstall(); return; }
+                if (args[0] == "--uninstall") { Installer.Uninstall(); Environment.Exit(0); return; }   // thoát ngay sau OK cuối, không đợi luồng nền / dọn dẹp của .NET
                 bool ok = Installer.Install(Array.IndexOf(args, "--silent") >= 0, Array.IndexOf(args, "--desktop") >= 0);
                 Environment.ExitCode = ok ? 0 : 1;
                 return;
@@ -90,11 +91,24 @@ namespace MeoGoPhim
             using (var mutex = new Mutex(false, "MeoGoPhim_SingleInstance_7f3a"))
             {
                 bool got;
-                try { got = mutex.WaitOne(relaunched ? 10000 : 0); }
+                try { got = mutex.WaitOne(relaunched ? 30000 : 0); }   // mở lại sau cài / cập nhật: chờ mèo cũ thoát (tối đa 30 giây)
                 catch (AbandonedMutexException) { got = true; }
-                if (!got) return; // đã có một chú mèo đang chạy
+                if (!got)
+                {
+                    // đã có một chú mèo đang chạy: báo nó hiện ra (mèo + Cài đặt) thay vì im lặng thoát
+                    try { AllowSetForegroundWindow(-1); } catch { }   // cho mèo đang chạy được đưa Cài đặt lên trước
+                    try { EventWaitHandle ev; if (EventWaitHandle.TryOpenExisting(Installer.ShowEventName, out ev)) using (ev) ev.Set(); } catch { }
+                    return;
+                }
                 try
                 {
+                    // Exe đã bị cài / cập nhật đè trong lúc bản này đang mở lên (vd cài và --relaunch chạy song song):
+                    // mở lại từ file mới thay vì chạy tiếp bản cũ. "--fresh" để không lặp vô hạn.
+                    if (Array.IndexOf(args, "--fresh") < 0 && Installer.StaleImage())
+                    {
+                        Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--relaunch --fresh") { UseShellExecute = true });
+                        return;
+                    }
                     // Người dùng đã bật "Chạy với quyền Admin" → tự mở lại với quyền Admin
                     if (!relaunched && !Elevation.IsElevated() && Settings.Load().Admin && Elevation.Relaunch(true)) return;
                     try { Native.SetProcessDPIAware(); } catch { }
@@ -107,7 +121,11 @@ namespace MeoGoPhim
                     using (var quit = new EventWaitHandle(false, EventResetMode.AutoReset, Installer.QuitEventName))
                     {
                         ThreadPool.RegisterWaitForSingleObject(quit, delegate { try { cf.BeginInvoke((Action)cf.Close); } catch { } }, null, -1, true);
-                        Application.Run(cf);
+                        using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, Installer.ShowEventName))
+                        {
+                            ThreadPool.RegisterWaitForSingleObject(show, delegate { try { cf.BeginInvoke((Action)cf.Summon); } catch { } }, null, -1, false);
+                            Application.Run(cf);
+                        }
                     }
                 }
                 finally { try { mutex.ReleaseMutex(); } catch { } }

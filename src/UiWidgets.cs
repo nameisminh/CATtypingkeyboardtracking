@@ -17,7 +17,7 @@ namespace MeoGoPhim
     class LivePreview : UiControl
     {
         readonly Action<Graphics, Rectangle> draw;
-        readonly Timer tick = new Timer { Interval = 40 };
+        readonly FrameTimer tick = new FrameTimer();
         // giữ nguyên khi cửa sổ Cài đặt dựng lại (đổi ngôn ngữ, giao diện)
         static float zoom = 1f, panX, panY;
         static float yaw = -0.32f, pitch = 0.5f;   // góc nhìn 3D (radian)
@@ -50,7 +50,7 @@ namespace MeoGoPhim
             string fam = "Segoe MDL2 Assets";
             foreach (var f in FontFamily.Families) if (f.Name == "Segoe Fluent Icons") { fam = f.Name; break; }
             iconFont = new Font(fam, 8.5f);
-            textFont = new Font("Segoe UI", 7.5f, FontStyle.Bold);
+            textFont = AppFonts.Std(7.5f, FontStyle.Bold);
         }
         protected override void Dispose(bool disposing)
         {
@@ -152,7 +152,7 @@ namespace MeoGoPhim
                     Color bg = i == hotBtn || on ? UI.Accent : (UI.Light ? Color.White : Gfx.C("2C2C30"));
                     using (var b = new SolidBrush(Color.FromArgb(alpha, bg)))
                     using (var rp = Gfx.RR(br.X, br.Y, br.Width, br.Height, UI.D(6))) g.FillPath(b, rp);
-                    Color fg = i == hotBtn || on ? Color.White : UI.Text;
+                    Color fg = i == hotBtn || on ? UI.OnAccent : UI.Text;
                     TextRenderer.DrawText(g, glyphs[i], i == 2 ? textFont : iconFont, br, Color.FromArgb(alpha, fg),
                         TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
                 }
@@ -392,7 +392,7 @@ namespace MeoGoPhim
     class PeekPopup : Form
     {
         readonly Action<Graphics, Rectangle> draw;
-        readonly Timer tick = new Timer { Interval = 40 };
+        readonly FrameTimer tick = new FrameTimer();
         readonly Font titleFont;
         string title = "";
 

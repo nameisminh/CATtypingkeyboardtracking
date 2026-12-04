@@ -31,7 +31,7 @@ namespace MeoGoPhim
         public bool LabelWords { get { return LabelMode != "char"; } }
         public int Today; public string Date = "";
         public string Lang = ""; // "vi", "en" hoặc trống (theo Windows)
-        public string UiTheme = "dark"; // chủ đề giao diện (Cài đặt + menu): "dark", "light" hoặc "auto" (theo Windows)
+        public string UiTheme = "dark"; // chủ đề giao diện (Cài đặt + menu): "dark", "light", "auto" (theo Windows) hoặc "web" (màu trang web)
         public float LabelSec = 0.8f; // số giây hiện tên phím
         public string LabelStyle = "row"; // tên phím: "row" xếp hàng chạy ngang, "up" bay lên
         public bool Preview3D = true, PreviewSpin = true; // khung xem trước trong Cài đặt: góc nhìn 3D, tự xoay nhẹ
@@ -85,6 +85,8 @@ namespace MeoGoPhim
         public string KeySnd = KeySound.DefaultId, KeyPack = ""; public bool Combo = true, ComboSnd = true; public string ComboPos = "kb"; public bool Welcomed;
         public bool UpdCheck = true; // tự kiểm tra bản mới trên GitHub
         public int Goal = 0; public string GoalDone = "";   // mục tiêu số phím/ngày (0 = tắt), ngày đã ăn mừng
+        public int Fps = 60;                                // khung hình/giây: 30, 60, 90…240; 0 = theo màn hình
+        public bool ShowMeter;                              // hiện số khung / CPU ở góc mèo
         public bool BatterySaver = true, Seasonal = true;   // tiết kiệm pin, đồ theo dịp lễ
         public string SeasonGreet = "";                     // ngày đã chúc mừng dịp lễ
         public string MouseStyle = "paw";                   // mèo làm gì khi bạn dùng chuột: paw / tail / off
@@ -273,7 +275,7 @@ namespace MeoGoPhim
                         case "volume": s.Volume = Int(v, 0, 100, 70); break;
                         case "meowvol": s.MeowVol = Int(v, 0, 100, -1); break;
                         case "uilight": s.UiTheme = v == "1" ? "light" : "dark"; break; // bản cũ chỉ có bật/tắt sáng
-                        case "theme": if (v == "dark" || v == "light" || v == "auto") s.UiTheme = v; break;
+                        case "theme": if (v == "dark" || v == "light" || v == "auto" || v == "web") s.UiTheme = v; break;
                         case "screen": s.ScreenDev = v; break;
                         case "relx": float.TryParse(v, System.Globalization.NumberStyles.Float, inv, out s.RelX); break;
                         case "rely": float.TryParse(v, System.Globalization.NumberStyles.Float, inv, out s.RelY); break;
@@ -334,6 +336,8 @@ namespace MeoGoPhim
                         case "goal": s.Goal = Int(v, 0, 1000000, 0); break;
                         case "goaldone": s.GoalDone = v; break;
                         case "battery": s.BatterySaver = v != "0"; break;
+                        case "fps": { int n; if (int.TryParse(v, out n)) s.Fps = n; } break;
+                        case "meter": s.ShowMeter = v == "1"; break;
                         case "seasonal": s.Seasonal = v != "0"; break;
                         case "seasongreet": s.SeasonGreet = v; break;
                         case "mousestyle": s.MouseStyle = Array.IndexOf(CatForm.MouseStyleIds, v) >= 0 ? v : "paw"; break;
@@ -409,7 +413,7 @@ namespace MeoGoPhim
                     "fx_type=" + TypeFx, "fx_typecol=" + TypeFxCol, "fx_typeamt=" + TypeFxAmt, "fx_typesize=" + TypeFxSize,
                     "kb_fx=" + KbFx, "kb_fxcol=" + KbFxCol, "kb_tilt=" + KbTilt, "m_shape=" + MShape, "m_light=" + MLight, "m_col=" + MCol, "m_wire=" + (MWire ? "1" : "0"),
                     "keysnd=" + KeySnd, "keypack=" + KeyPack, "combo=" + (Combo ? "1" : "0"), "combosnd=" + (ComboSnd ? "1" : "0"), "combo_pos=" + ComboPos, "welcomed=" + (Welcomed ? "1" : "0"), "updcheck=" + (UpdCheck ? "1" : "0"),
-                    "goal=" + Goal, "goaldone=" + GoalDone, "battery=" + (BatterySaver ? "1" : "0"), "seasonal=" + (Seasonal ? "1" : "0"), "seasongreet=" + SeasonGreet, "mousestyle=" + MouseStyle,
+                    "goal=" + Goal, "goaldone=" + GoalDone, "battery=" + (BatterySaver ? "1" : "0"), "fps=" + Fps, "meter=" + (ShowMeter ? "1" : "0"), "seasonal=" + (Seasonal ? "1" : "0"), "seasongreet=" + SeasonGreet, "mousestyle=" + MouseStyle,
                     "meow=" + (Meow ? "1" : "0"), "breakon=" + (BreakOn ? "1" : "0"), "breakmin=" + BreakMin, "wpmon=" + (WpmOn ? "1" : "0"), "wpmpos=" + WpmPos, "wpmfmt=" + WpmFmt, "wpmcol=" + WpmCol, "wpmscale=" + WpmScale, "wpmalways=" + (WpmAlways ? "1" : "0"), "meeton=" + (MeetOn ? "1" : "0"),
                     "treatsused=" + TreatsUsed, "fed=" + Fed, "pets=" + Pets, "lifts=" + Lifts, "relaxes=" + Relaxes, "swats=" + Swats,
                     "bestcombo=" + BestCombo, "goalhits=" + GoalHits, "breaks=" + Breaks, "wpmbest=" + WpmBest, "ach=" + Ach, "wpmhist=" + WpmHist,

@@ -37,7 +37,7 @@ namespace MeoGoPhim
                 new[] { L.T("Kiểu", "Kind"), L.T("Màu", "Color"), L.T("Số lượng", "Amount"), L.T("Cỡ", "Size") },
                 new Control[] {
                     ChipHolder(UI.Card, tfNames, delegate(int i) { cat.SetTypeFx(CatForm.TypeFxIds[i]); },
-                        delegate { return Array.IndexOf(CatForm.TypeFxIds, cfg.TypeFx); }, LineW),
+                        delegate { return Array.IndexOf(CatForm.TypeFxIds, cfg.TypeFx); }, LineW, favKey: "typefx", ids: CatForm.TypeFxIds),
                     ChipHolder(UI.Card, new[] { L.T("Nhiều màu", "Rainbow"), L.T("Màu riêng", "Own color") },
                         delegate(int i) { cat.SetTypeFxColor(i == 0 ? Color.Empty : Gfx.C(cfg.TypeFxCol == "" ? "FFD84A" : cfg.TypeFxCol)); },
                         delegate { return cfg.TypeFxCol == "" ? 0 : 1; }, LineW),
@@ -53,16 +53,18 @@ namespace MeoGoPhim
                     "Light effects on the keys. \"From keyboard\" uses the press light color (or rainbow on RGB keyboards)."));
             var kbFxNames = new string[Desk.FxIds.Length];
             for (int i = 0; i < kbFxNames.Length; i++) kbFxNames[i] = Desk.FxName(Desk.FxIds[i]);
+            // Hiệu ứng trước, rồi màu; ô chọn màu riêng nằm cạnh nút "Màu riêng" và chỉ hiện khi đang chọn nút đó
             FieldCard(p, ref y,
-                new[] { L.T("Màu riêng", "Own color") },
-                new Control[] { MakeColor(UI.Card, delegate { return cfg.KbFxCol == "" ? Hex(cat.CurrentKb.Press) : cfg.KbFxCol; }, delegate(Color c) { cat.SetKbFxColor(c); }) },
+                new string[0], new Control[0],
                 new[] { L.T("Hiệu ứng", "Effect"), L.T("Màu", "Color") },
                 new Control[] {
                     ChipHolder(UI.Card, kbFxNames, delegate(int i) { cat.SetKbFx(Desk.FxIds[i]); },
-                        delegate { return Array.IndexOf(Desk.FxIds, cfg.KbFx); }, LineW),
-                    ChipHolder(UI.Card, new[] { L.T("Theo bàn phím", "From keyboard"), L.T("Cầu vồng", "Rainbow"), L.T("Màu riêng", "Own color") },
+                        delegate { return Array.IndexOf(Desk.FxIds, cfg.KbFx); }, LineW, favKey: "kbfx", ids: Desk.FxIds),
+                    WithOwnColor(ChipHolder(UI.Card, new[] { L.T("Theo bàn phím", "From keyboard"), L.T("Cầu vồng", "Rainbow"), L.T("Màu riêng", "Own color") },
                         delegate(int i) { cat.SetKbFxColor(i == 0 ? Color.Empty : i == 1 ? Color.Transparent : Gfx.C(cfg.KbFxCol.Length == 6 ? cfg.KbFxCol : Hex(cat.CurrentKb.Press))); },
-                        delegate { return cfg.KbFxCol == "" ? 0 : cfg.KbFxCol == "rainbow" ? 1 : 2; }, LineW) });
+                        delegate { return cfg.KbFxCol == "" ? 0 : cfg.KbFxCol == "rainbow" ? 1 : 2; }, LineW),
+                        MakeColor(UI.Card, delegate { return cfg.KbFxCol.Length == 6 ? cfg.KbFxCol : Hex(cat.CurrentKb.Press); }, delegate(Color c) { cat.SetKbFxColor(c); }),
+                        delegate { return cfg.KbFxCol.Length == 6; }) });
 
             Section(p, ref y, L.T("Mèo chạy", "Running cat"));
             Row(p, ref y, L.T("Bụi khi mèo chạy", "Dust when the cat runs"),
@@ -134,7 +136,7 @@ namespace MeoGoPhim
                 {
                     for (int k = 0; k < presets.Length; k++) if (Math.Abs(cfg.LabelSec - presets[k]) < 0.01f) return k;
                     return -1;
-                });
+                }, 0, "labelsec");   // "1,5 s" / "1.5 s" đổi theo ngôn ngữ: yêu thích theo thứ tự, không theo chữ
             Row(p, ref y, L.T("Thời gian hiện tên phím", "Key name display time"),
                 L.T("Mỗi tên phím ở lại bao lâu trước khi mờ đi (0,3 – 10 giây).", "How long each key name stays before it fades (0.3 – 10 seconds)."),
                 holder, presetPanel, presetPanel.Height + UI.D(16));
@@ -158,7 +160,7 @@ namespace MeoGoPhim
             FieldCard(p, ref y, new string[0], new Control[0],
                 new[] { L.T("Vị trí", "Position") },
                 new Control[] { ChipHolder(UI.Card, posNames, delegate(int i) { cat.SetComboPos(CatForm.ComboPosIds[i]); },
-                    delegate { return Array.IndexOf(CatForm.ComboPosIds, cfg.ComboPos); }, LineW) });
+                    delegate { return Array.IndexOf(CatForm.ComboPosIds, cfg.ComboPos); }, LineW, favKey: "combopos", ids: CatForm.ComboPosIds) });
 
             // chữ combo & lời khen: cùng nhóm Combo
             SubLabel(p, ref y, L.T("Chữ combo & lời khen", "Combo text & praise"));
@@ -194,7 +196,7 @@ namespace MeoGoPhim
             var msNames = new string[CatForm.MouseStyleIds.Length];
             for (int i = 0; i < msNames.Length; i++) msNames[i] = CatForm.MouseStyleName(CatForm.MouseStyleIds[i]);
             var msPanel = ChipHolder(UI.Card, msNames, delegate(int i) { cat.SetMouseStyle(CatForm.MouseStyleIds[i]); },
-                delegate { return Array.IndexOf(CatForm.MouseStyleIds, cfg.MouseStyle); }, PageW - UI.D(40));
+                delegate { return Array.IndexOf(CatForm.MouseStyleIds, cfg.MouseStyle); }, PageW - UI.D(40), favKey: "mousestyle", ids: CatForm.MouseStyleIds);
             Row(p, ref y, L.T("Mèo làm gì với con chuột", "What the cat does with the mouse"),
                 L.T("Thò chân: mèo ra mép bàn phím, đặt một chân lên chuột và đổi nét mặt khi bạn bấm, bấm đúp, chuột phải hay cuộn. Vươn đuôi: quay lưng lại, quấn đuôi lên chuột. Không làm gì: mèo chỉ đưa mắt nhìn theo.",
                     "Paw: the cat moves to the keyboard's edge, rests a paw on the mouse and reacts when you click, double-click, right-click or scroll. Tail: it turns around and curls its tail onto the mouse. Nothing: it just follows the pointer with its eyes."),
@@ -204,7 +206,7 @@ namespace MeoGoPhim
             var lcNames = new string[CatForm.LeftClickIds.Length];
             for (int i = 0; i < lcNames.Length; i++) lcNames[i] = CatForm.LeftClickName(CatForm.LeftClickIds[i]);
             var lcPanel = ChipHolder(UI.Card, lcNames, delegate(int i) { cat.SetLeftClick(CatForm.LeftClickIds[i]); },
-                delegate { return Array.IndexOf(CatForm.LeftClickIds, cfg.LeftClick); }, PageW - UI.D(40));
+                delegate { return Array.IndexOf(CatForm.LeftClickIds, cfg.LeftClick); }, PageW - UI.D(40), favKey: "leftclick", ids: CatForm.LeftClickIds);
             Row(p, ref y, L.T("Bấm chuột trái vào mèo", "Left-click on the cat"),
                 L.T("Chọn việc mèo làm khi bạn bấm chuột trái vào nó. Kéo giữ vẫn là nhấc mèo; chuột phải vẫn mở menu.",
                     "Pick what happens when you left-click the cat. Press-and-drag still lifts it; right-click still opens the menu."),
@@ -249,7 +251,7 @@ namespace MeoGoPhim
             var minNames = new string[mins.Length];
             for (int i = 0; i < mins.Length; i++) minNames[i] = mins[i] + L.T(" phút", " min");
             var minPanel = ChipHolder(UI.Card, minNames, delegate(int i) { cat.SetBreak(true, mins[i]); },
-                delegate { return cfg.BreakOn ? Array.IndexOf(mins, cfg.BreakMin) : -1; }, PageW - UI.D(40));
+                delegate { return cfg.BreakOn ? Array.IndexOf(mins, cfg.BreakMin) : -1; }, PageW - UI.D(40), favKey: "breakmin");
             Row(p, ref y, L.T("Mèo nhắc bạn nghỉ mắt", "The cat reminds you to rest"),
                 L.T("Làm liền một mạch đủ lâu thì mèo ngáp và nhắc bạn nhìn ra xa 20 giây. Nghỉ quá 3 phút là tự tính lại từ đầu.",
                     "After working this long without a pause, the cat yawns and tells you to look away for 20 seconds. A 3-minute pause resets the timer."),
@@ -361,12 +363,27 @@ namespace MeoGoPhim
             Row(p, ref y, L.T("Ngôn ngữ · Language", "Language · Ngôn ngữ"),
                 L.T("Ngôn ngữ của menu, thông báo và cửa sổ này.", "Language of the menu, notifications and this window."),
                 ChipHolder(UI.Card, new[] { "Tiếng Việt", "English" }, delegate(int i) { cat.SetLanguage(i == 0 ? "vi" : "en"); }, delegate { return L.En ? 1 : 0; }));
-            string[] themes = { "dark", "light", "auto" };
+            string[] themes = { "dark", "light", "auto", "web" };
             Row(p, ref y, L.T("Giao diện", "Theme"),
                 L.T("Áp dụng cho cửa sổ này và menu chuột phải. \"Theo Windows\" tự đổi khi bạn đổi chế độ màu của Windows.",
                     "Applies to this window and the right-click menu. \"Follow Windows\" switches when you change Windows' color mode."),
-                ChipHolder(UI.Card, new[] { L.T("Tối", "Dark"), L.T("Sáng", "Light"), L.T("Theo Windows", "Follow Windows") },
+                ChipHolder(UI.Card, new[] { L.T("Tối", "Dark"), L.T("Sáng", "Light"), L.T("Theo Windows", "Follow Windows"), L.T("Trang web", "Website") },
                     delegate(int i) { cat.SetUiTheme(themes[i]); }, delegate { return Array.IndexOf(themes, cat.UiTheme); }));
+
+            Section(p, ref y, L.T("Độ mượt", "Smoothness"));
+            var fpsNames = new string[CatForm.FpsChoices.Length];
+            for (int i = 0; i < fpsNames.Length; i++)
+                fpsNames[i] = CatForm.FpsChoices[i] > 0 ? CatForm.FpsChoices[i].ToString()
+                    : L.T("Theo màn hình", "Match display") + " (" + cat.MonitorHz() + ")";
+            Row(p, ref y, L.T("Khung hình mỗi giây", "Frames per second"),
+                L.T("Mặc định 60. Chọn 120/144 hoặc theo màn hình cho màn tần số quét cao: mèo, bàn phím và các khung xem trước trong Cài đặt / Tô màu chuyển động mượt hơn, tốn CPU hơn một chút lúc đang gõ. Lúc rảnh vẫn chỉ vẽ 15 khung/giây; chạy pin có tiết kiệm pin thì 30.",
+                    "Default 60. Pick 120/144 or match display on a high refresh rate screen: the cat, keyboard and the previews in Settings / Paint move more smoothly, using a bit more CPU while typing. When idle it still draws 15 frames per second; on battery with battery saver, 30."),
+                ChipHolder(UI.Card, fpsNames, delegate(int i) { cat.SetFps(CatForm.FpsChoices[i]); },
+                    delegate { return Array.IndexOf(CatForm.FpsChoices, cat.Cfg.Fps); }));
+            Row(p, ref y, L.T("Hiện fps & CPU ở góc mèo", "Show fps & CPU in the cat's corner"),
+                L.T("Góc trên bên trái cửa sổ mèo: số khung vẽ mỗi giây, nhịp đồng hồ (Hz) và phần trăm CPU app đang dùng (trên tổng mọi nhân). Lúc rảnh mèo chỉ vẽ 15 khung/giây nên số fps thấp là bình thường.",
+                    "Top-left of the cat window: frames drawn per second, clock rate (Hz) and how much CPU the app uses (of all cores). When idle the cat only draws 15 frames per second, so a low fps there is normal."),
+                MakeToggle(delegate { return cat.Cfg.ShowMeter; }, delegate(bool on) { cat.SetShowMeter(on); }));
 
             // ----- Phông chữ: cả app, hoặc riêng từng chỗ trên mèo -----
             Section(p, ref y, L.T("Phông chữ", "Fonts"),
@@ -562,7 +579,7 @@ namespace MeoGoPhim
             var goalNames = new string[CatForm.GoalPresets.Length];
             for (int i = 0; i < goalNames.Length; i++) goalNames[i] = CatForm.GoalPresets[i] == 0 ? L.T("Tắt", "Off") : L.N(CatForm.GoalPresets[i]);
             var goalPanel = ChipHolder(UI.Card, goalNames, delegate(int i) { cat.SetGoal(CatForm.GoalPresets[i]); },
-                delegate { return Array.IndexOf(CatForm.GoalPresets, cat.Cfg.Goal); }, PageW - UI.D(40));
+                delegate { return Array.IndexOf(CatForm.GoalPresets, cat.Cfg.Goal); }, PageW - UI.D(40), favKey: "goal");
             // tự đặt số phím bất kỳ (0 = tắt), ngoài các mức có sẵn
             var goalBox = new Panel { BackColor = UI.Card };
             var goalNum = new NumericUpDown

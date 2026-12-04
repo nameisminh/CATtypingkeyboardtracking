@@ -59,7 +59,7 @@ namespace MeoGoPhim
         }
 
         Dictionary<ToolStripMenuItem, string> menuGlyphs;
-        ToolStripMenuItem miTheme, miThemeDark, miThemeLight, miThemeAuto;
+        ToolStripMenuItem miTheme, miThemeDark, miThemeLight, miThemeAuto, miThemeWeb;
 
         // Tô lại menu theo bảng màu hiện tại: nền, chữ, biểu tượng, hàng thanh trượt
         void ApplyMenuTheme()
@@ -151,7 +151,8 @@ namespace MeoGoPhim
             miThemeDark = new ToolStripMenuItem("", null, delegate { SetUiTheme("dark"); });
             miThemeLight = new ToolStripMenuItem("", null, delegate { SetUiTheme("light"); });
             miThemeAuto = new ToolStripMenuItem("", null, delegate { SetUiTheme("auto"); });
-            miTheme.DropDownItems.AddRange(new ToolStripItem[] { miThemeDark, miThemeLight, miThemeAuto });
+            miThemeWeb = new ToolStripMenuItem("", null, delegate { SetUiTheme("web"); });
+            miTheme.DropDownItems.AddRange(new ToolStripItem[] { miThemeDark, miThemeLight, miThemeAuto, miThemeWeb });
             miTheme.DropDown.Opened += delegate { RoundCorners(miTheme.DropDown.Handle); };
 
             menuGlyphs = new Dictionary<ToolStripMenuItem, string> { { miTheme, "" },
@@ -168,7 +169,7 @@ namespace MeoGoPhim
             menuGlyphs.Add(miLockCat, menuGlyphs[miLock]); menuGlyphs.Add(miHideCat, menuGlyphs[miShow]); menuGlyphs.Add(miExitCat, menuGlyphs[miExit]);
             MenuPalette.Apply(LightTheme);
             appliedLight = LightTheme;
-            UI.Apply(appliedLight);
+            UI.Apply(appliedLight, appliedWeb);
             foreach (var kv in menuGlyphs) kv.Key.Image = MenuIcon(kv.Value, icon);
 
             // thanh trượt ngay trong menu: kích thước + âm lượng
@@ -235,6 +236,7 @@ namespace MeoGoPhim
                 miThemeDark.Checked = cfg.UiTheme == "dark";
                 miThemeLight.Checked = cfg.UiTheme == "light";
                 miThemeAuto.Checked = cfg.UiTheme == "auto";
+                miThemeWeb.Checked = cfg.UiTheme == "web";
                 miCount.Text = cfg.Goal > 0
                     ? L.T("Hôm nay: " + L.N(cfg.Today) + " / " + L.N(cfg.Goal) + " phím", "Today: " + L.N(cfg.Today) + " / " + L.N(cfg.Goal) + " keys") + (cfg.Today >= cfg.Goal ? " ✓" : "")
                     : L.T("Hôm nay đã gõ: " + L.N(cfg.Today) + " phím", "Keys typed today: " + L.N(cfg.Today));
@@ -375,6 +377,7 @@ namespace MeoGoPhim
             miThemeDark.Text = L.T("Tối", "Dark");
             miThemeLight.Text = L.T("Sáng", "Light");
             miThemeAuto.Text = L.T("Theo Windows", "Follow Windows");
+            miThemeWeb.Text = L.T("Trang web", "Website");
             volLabel.Text = L.T("Âm lượng", "Volume");
             UpdateSliderItems();
             miStartup.Text = L.T("Khởi động cùng Windows", "Start with Windows");
@@ -401,6 +404,19 @@ namespace MeoGoPhim
             NotifySettings();
         }
 
+
+        // Mở exe lần nữa trong lúc mèo đang chạy: hiện mèo (nếu đang ẩn), nảy nhẹ, và mở / đưa Cài đặt lên trước
+        public void Summon()
+        {
+            if (!Visible) { Show(); Render(); NotifySettings(); }
+            squash = 1f; timer.Kick();
+            if (settingsForm != null && !settingsForm.IsDisposed)
+            {
+                if (settingsForm.WindowState == FormWindowState.Minimized) settingsForm.WindowState = FormWindowState.Normal;
+                settingsForm.Activate();
+            }
+            else OpenSettings(SettingsForm.PageOverview);
+        }
 
         void ToggleVisible()
         {

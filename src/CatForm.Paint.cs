@@ -49,6 +49,15 @@ namespace MeoGoPhim
         public Color PartColor(string part)
         {
             var lk = catLook; var k = kb;
+            int vk;
+            if (SkinPaint.IsKey(part, out vk))
+            {
+                Color own;
+                if (k.KeyCols != null && k.KeyCols.TryGetValue(vk, out own)) return own;
+                KeyCap cap = null;
+                foreach (var c in layout.Keys) if (c.Vk == vk) { cap = c; break; }
+                return cap == null || cap.Accent == 0 ? k.Cap : cap.Accent == 1 ? k.Accent1 : k.Accent2;
+            }
             switch (part)
             {
                 case "cat.fur": return lk.Fur;

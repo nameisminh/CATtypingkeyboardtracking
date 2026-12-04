@@ -13,6 +13,7 @@ namespace MeoGoPhim
     {
         public string Id, Name, NameEn;
         public Color Body, Plate, Cap, CapShade, Accent1, Accent2, Press, MouseCol, LabelBg, LabelFg;
+        public Dictionary<int, Color> KeyCols;   // màu tô riêng từng phím (theo KeyCap.Vk), null = không có
         public int Glow;        // 0 không, 1 RGB cầu vồng, 2 neon 2 màu
         public int Texture;     // 0 trơn, 1 gỗ, 2 trong suốt, 3 nhôm xước, 4 sợi carbon, 5 cẩm thạch
         public bool CapFade;    // phím chuyển màu dần từ trái (màu phím) sang phải (màu điểm nhấn 2)
@@ -188,6 +189,7 @@ namespace MeoGoPhim
             c.H = h;
             c.Shade = Gfx.RR(c.X, c.Y + h * 0.19f, c.W, c.H, r);
             c.Top = Gfx.RR(c.X, c.Y, c.W, c.H - h * 0.15f, r);
+            c.Vk = vks.Length > 0 ? vks[0] : -1 - Keys.Count;
             Keys.Add(c);
             foreach (int v in vks) if (!Map.ContainsKey(v)) Map[v] = c;
             return c;
@@ -493,11 +495,13 @@ namespace MeoGoPhim
         {
             Color top = c.Accent == 1 ? kb.Accent1 : c.Accent == 2 ? kb.Accent2 : kb.Cap;
             if (kb.CapFade && c.Accent != 1) top = Gfx.Lerp(kb.Cap, kb.Accent2, Gfx.Clamp((c.CX - KX) / KW, 0, 1));
+            Color own = Color.Empty; bool isOwn = kb.KeyCols != null && kb.KeyCols.TryGetValue(c.Vk, out own);
+            if (isOwn) top = own;   // phím tô riêng
             press = kb.Press;
             if (kb.Rgb)
             {
                 Color hue = Gfx.Hsv((c.CX - KX) / KW * 0.8f + tt * 0.15f, 0.7f, 1f);
-                if (c.Accent == 0) top = Gfx.Lerp(top, hue, 0.22f);
+                if (c.Accent == 0 && !isOwn) top = Gfx.Lerp(top, hue, 0.22f);
                 press = hue;
             }
             return top;
@@ -604,7 +608,7 @@ namespace MeoGoPhim
                     if (mode == 2 && glow <= 0) continue;
                     Color press;
                     Color top = CapColor(kb, c, tt, out press);
-                    Color shade = c.Accent != 0 ? Gfx.Shade(top, 0.72f) : kb.CapShade;
+                    Color shade = c.Accent != 0 || (kb.KeyCols != null && kb.KeyCols.ContainsKey(c.Vk)) ? Gfx.Shade(top, 0.72f) : kb.CapShade;
                     float sink = 0, fxL = Fx == "" || mode == 0 ? 0 : KeyFx(c, ki, tt, out sink);
                     if (fxL > 0.01f)
                     {
@@ -654,6 +658,7 @@ namespace MeoGoPhim
                 h = h * 31 + kb.Body.ToArgb(); h = h * 31 + kb.Plate.ToArgb(); h = h * 31 + kb.Cap.ToArgb(); h = h * 31 + kb.CapShade.ToArgb();
                 h = h * 31 + kb.Accent1.ToArgb(); h = h * 31 + kb.Accent2.ToArgb(); h = h * 31 + kb.Press.ToArgb();
                 h = h * 31 + kb.Glow; h = h * 31 + kb.Texture * 7 + (kb.CapFade ? 1 : 0) + (kb.LowProfile ? 2 : 0);
+                if (kb.KeyCols != null) foreach (var kc in kb.KeyCols) { h = h * 31 + kc.Key * 7919; h = h * 31 + kc.Value.ToArgb(); }
                 if (kb.Art != null)
                 {
                     h = h * 31 + kb.Art.GetHashCode(); h = h * 31 + kb.ArtAlpha + (kb.ArtBody ? 1000 : 0);
@@ -766,7 +771,7 @@ namespace MeoGoPhim
             using (var p = Gfx.RR(r.X, r.Y, r.Width, r.Height, 1.2f))
             using (var b = new SolidBrush(Gfx.C("0E1220"))) g.FillPath(b, p);
             float fs = Math.Max(3f, r.Height * 0.42f);
-            using (var f = new Font("Segoe UI", fs, FontStyle.Bold, GraphicsUnit.Pixel))
+            using (var f = AppFonts.MonoFont(fs, FontStyle.Bold, GraphicsUnit.Pixel))
             using (var b = new SolidBrush(Gfx.C("E8F1FF")))
             {
                 var fmt = StringFormat.GenericTypographic;
