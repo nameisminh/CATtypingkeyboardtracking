@@ -188,28 +188,39 @@ namespace MeoGoPhim
         static readonly string[] PersonalKeys = { "x", "y", "today", "date", "admin", "screen", "relx", "rely", "welcomed", "goaldone", "seasongreet", "seenver",
             "treatsused", "fed", "pets", "lifts", "relaxes", "swats", "bestcombo", "goalhits", "breaks", "wpmbest", "ach", "wpmhist" };
 
-        // Xuất: chép file thiết lập (đã lưu mới nhất) ra chỗ người dùng chọn
+        // Xuất: chép file thiết lập (đã lưu mới nhất) ra chỗ người dùng chọn.
+        // Đuôi .zip: gói kèm các file thiết lập trỏ tới (ảnh bàn phím, phông nạp thêm, ảnh nhân vật, tiếng mèo, gói tiếng gõ),
+        // xem SettingsPack. Đuôi khác: chỉ file chữ như bản cũ.
         public void Export(string path)
         {
             Save();
+            var lines = ExportLines();
+            if (SettingsPack.IsZipName(path)) { SettingsPack.Write(path, lines); return; }
+            File.WriteAllLines(path, lines.ToArray(), new UTF8Encoding(false));
+        }
+        internal List<string> ExportLines()
+        {
             var lines = new List<string> { "# Mèo Gõ Phím · settings v" + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString(3) };
             foreach (var line in File.ReadAllLines(FilePath))
             {
                 int i = line.IndexOf('='); if (i <= 0) continue;
                 if (Array.IndexOf(PersonalKeys, line.Substring(0, i)) < 0) lines.Add(line);
             }
-            File.WriteAllLines(path, lines.ToArray(), new UTF8Encoding(false));
+            return lines;
         }
 
         // Nhập: trộn các mục trong file vào thiết lập hiện tại (giữ số liệu, thành tựu, vị trí). Trả về số mục đã nhập, -1 nếu file không hợp lệ.
+        // Nhận cả gói .zip (bung các file đi kèm vào thư mục dữ liệu) lẫn file chữ .txt của bản cũ.
         public int Import(string path)
         {
+            string[] incoming = SettingsPack.IsZip(path) ? SettingsPack.Read(path) : File.ReadAllLines(path);
+            if (incoming == null) return -1;
             var known = new HashSet<string>();
             Save();
             var cur = new List<string>(File.ReadAllLines(FilePath));
             foreach (var line in cur) { int i = line.IndexOf('='); if (i > 0) known.Add(line.Substring(0, i)); }
             var pick = new Dictionary<string, string>();
-            foreach (var line in File.ReadAllLines(path))
+            foreach (var line in incoming)
             {
                 int i = line.IndexOf('='); if (i <= 0 || line.StartsWith("#")) continue;
                 string k = line.Substring(0, i).Trim();

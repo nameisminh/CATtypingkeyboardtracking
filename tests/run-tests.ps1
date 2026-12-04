@@ -25,7 +25,7 @@ foreach ($t in $tests) {
     Write-Host ""
     Write-Host "== $($t.BaseName)" -ForegroundColor Cyan
     $out = Join-Path $bin "$($t.BaseName).exe"
-    & $csc /nologo /target:exe /codepage:65001 /out:$out /r:System.Windows.Forms.dll /r:System.Drawing.dll "$PSScriptRoot\TestKit.cs" $t.FullName
+    & $csc /nologo /target:exe /codepage:65001 /out:$out /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll "$PSScriptRoot\TestKit.cs" $t.FullName
     if ($LASTEXITCODE -ne 0) { Write-Host "  FAIL  không biên dịch được" -ForegroundColor Red; $failed += $t.BaseName; continue }
     $data = Join-Path ([IO.Path]::GetTempPath()) ("MeoGoPhim-test-" + [Guid]::NewGuid().ToString("N"))
     $p = Start-Process $out -ArgumentList "`"$exe`"", "`"$data`"" -NoNewWindow -Wait -PassThru

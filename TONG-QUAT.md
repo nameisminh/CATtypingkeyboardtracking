@@ -3,8 +3,8 @@
 > Bản tóm tắt để chuyển dự án sang phiên làm việc, máy hoặc công cụ khác. Đọc file này trước.
 >
 > - **Cập nhật:** 04/12/2026
-> - **Bản đã phát hành mới nhất:** v3.6.0
-> - **Trên máy:** có thay đổi **chưa commit** (04/12/2026): trình cài chờ mèo cũ thoát, bảng chọn chỉ vẽ trang đang xem, yêu thích theo mã cố định, thư mục `tests\` (xem mục 8 và 10)
+> - **Bản đã phát hành mới nhất:** v3.7.0
+> - **Trên máy:** khớp với GitHub (không có thay đổi chưa commit)
 > - **Chi tiết từng bản:** `CHANGELOG.md` · Nhật ký làm app cho người không lập trình: `docs/TONG-QUAN.md`
 
 ---
@@ -26,8 +26,8 @@
 |---|---|
 | Repo trên máy | `C:\Users\ming\Documents\GitHub\typingkeyboardtracking` |
 | Repo GitHub | `https://github.com/nameisminh/CATtypingkeyboardtracking` (**Public**, nhánh `main`) |
-| Bản mới nhất | Release **v3.6.0** (Latest) |
-| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2, v3.3.0, v3.4.0, v3.5.0, v3.6.0 |
+| Bản mới nhất | Release **v3.7.0** (Latest) |
+| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2, v3.3.0, v3.4.0, v3.5.0, v3.6.0, v3.7.0 |
 | Dữ liệu người dùng | Thư mục `MeoGoPhim-data` cạnh file exe (xem mục 7) |
 
 ---
@@ -101,6 +101,7 @@
 | v3.4.0 | Trang Hiển thị gộp mọi thứ về cách mèo hiện. Tên phím theo từng chữ / cả từ / cả câu, nhãn từ chỉnh chữ hoa-thường, vị trí, cỡ, màu (hiểu dấu Unikey/EVKey). Bỏ gập "Tuỳ chỉnh ▾". Nhớ nút 3D. Dòng phiên bản trong Cài đặt mở GitHub. |
 | v3.5.0 | Bảng chọn chia trang + yêu thích, xem thử khi rê chuột. 53 giống mèo, 52 bàn phím, 11 chuột. Chi tiết mèo (tai, mắt, dáng), phụ kiện + kính mới, tô màu từng chỗ, ảnh trên bàn phím, phông chữ, mục tiêu gõ tuỳ chỉnh, WPM tuỳ chỉnh, âm lượng tiếng mèo riêng. |
 | v3.6.0 | Chọn fps (FrameTimer, nhịp rảnh 15), đồng hồ fps/CPU, giao diện "Trang web", phông có sẵn, tô màu từng phím (kéo, cả hàng, theo nhóm, chuyển màu), tìm kiếm không khựng, mở exe lần hai hiện mèo + Cài đặt, sửa rò bộ nhớ Cài đặt (tooltip), chế độ họp so đường dẫn exe, gỡ cài đặt thoát ngay. |
+| v3.7.0 | Xuất cài đặt thành gói `.zip` kèm ảnh trên bàn phím, phông nạp thêm, ảnh nhân vật, tiếng mèo riêng, gói tiếng gõ (`SettingsPack`); nhập nhận cả `.zip` lẫn `.txt` cũ, đường dẫn đổi sang thư mục dữ liệu máy mới. |
 
 **Chi tiết v3.2.0:**
 - **Gõ nhanh không còn đơ.** Hook phím / chuột chuyển sang luồng riêng.
@@ -139,6 +140,7 @@ src/CatForm.Input.cs     …hook phím/chuột (luồng riêng + hàng đợi), 
 src/CatForm.Render.cs    …vòng khung hình (OnTick → Step → Render), tiết kiệm CPU, vẽ cảnh
 src/CatForm.Preview.cs   …ảnh chụp để kiểm tra (--preview, --settings-shot, --menu-shot)
 src/Settings.cs          Thiết lập (settings.txt), lịch sử theo ngày (history.txt), sao lưu, xuất / nhập
+src/SettingsPack.cs      Gói cài đặt .zip: settings.txt + file đi kèm (kbart, fonts, characters, sounds, packs)
 src/Gfx.cs               Tiện ích vẽ, màu menu, trạng thái hoạt ảnh nhỏ
 src/SettingsForm.cs      Cửa sổ Cài đặt: khung, thanh bên, màn hình chào mừng
 src/SettingsForm.Helpers.cs  …tìm kiếm, dòng / thẻ / hàng nút, nhóm (FoldBegin/FoldEnd, nay luôn mở)
@@ -223,7 +225,7 @@ LICENSE                  MIT
 | `characters\` | Bản sao ảnh PNG người dùng chọn. |
 | `log.txt` | Nhật ký lỗi (chỉ có khi đã gặp lỗi). |
 
-Xuất cài đặt bỏ qua các khoá cá nhân (`PersonalKeys`: vị trí cửa sổ, số phím, thành tựu…).
+Xuất cài đặt bỏ qua các khoá cá nhân (`PersonalKeys`: vị trí cửa sổ, số phím, thành tựu…). Từ v3.7.0 mặc định xuất gói `.zip`: `settings.txt` + `files\kbart|fonts|characters|sounds|packs\…`; đường dẫn tuyệt đối (`png1`, `png2`, `meowfile`, `keypack`) được ghi thành `@data/…` và đổi lại thành thư mục dữ liệu của máy nhập. Khi nhập, chỉ bung vào 5 thư mục đó (chặn tên `..\`). Bài thử: `tests\SettingsBundle.cs` (không mở cửa sổ).
 
 ---
 
@@ -322,7 +324,7 @@ Bản v2.3.0 trở về trước không tự cập nhật được.
 
 **Đã thử và bỏ (03/12/2026):** viết phần phát tiếng gõ bằng Rust (WASAPI qua cpal). Đo bằng đồng hồ âm lượng của Windows: Rust trễ ~25 ms, waveOut cũ ~5 ms, nên giữ waveOut. Hook bàn phím đã nhẹ (luồng riêng, gần như không tạo đối tượng mỗi phím), không đáng chuyển sang Rust. Chỉ chuyển sang Rust phần nào đo được là tốt hơn.
 
-**Đã làm 04/12/2026, chưa commit.** Đã chạy 04/12 chiều: cả 8 bài trong `tests\` đạt trừ `FrameRate` (xem dưới); đã cài thử một lần, trình cài chờ mèo cũ thoát rồi tự mở bản mới, đúng file.
+**Đã làm 04/12/2026 (đã phát hành trong v3.6.0).** Đã chạy 04/12 chiều: cả 8 bài trong `tests\` đạt trừ `FrameRate` (xem dưới); đã cài thử một lần, trình cài chờ mèo cũ thoát rồi tự mở bản mới, đúng file.
 - Đo `TypingJank` (gõ 20 phím/giây): p95 một khung 5–6 ms, chậm nhất 8–13 ms ở cả 4 cách bày (mặc định / ảnh phủ / + tô màu / + phông), không khung nào quá 16,7 ms. Không cần sửa.
 - `FrameRate` (màn 180 Hz) tìm ra hai lỗi, **đã sửa**: (1) chọn 60 thật ra chỉ được ~38 nhịp/giây (đồng hồ WinForms 16 ms bị Windows làm tròn lên ~31 ms; có từ trước): mèo giờ luôn chạy bằng `FrameTimer`, đo được đúng 30 / 60 / 144 / 180. (2) chọn 144 / 180 thì lúc rảnh vẫn chạy đủ nhịp (CPU ~9% / ~17%): giờ rảnh quá 0,2 giây thì hạ còn 15 nhịp/giây (`PaceIdle`), có phím / chuột thì đánh thức ngay (đo 3–5 ms). Sau khi sửa, rảnh: 144 → 15 nhịp/giây, 180 → ~29 (lúc mèo giật tai thì chạy đủ nhịp), CPU ~2%. Lúc gõ: 60 ~13–18%, 144 ~33–47%, 180 ~48–53% một nhân (gồm cả vòng của bài đo).
 - Trình cài chờ mèo cũ thoát hẳn rồi mới chép, sau đó tự mở lại đúng bản mới (`src/Install.cs`); tự cập nhật chờ mèo cũ tối đa 30 giây (trước 10). Lỗi "bảng chọn tự đóng" hôm 04/12 thật ra là do máy chạy nhầm bản cũ vì lỗ hổng này. **Chưa cài thử** (phải cài đè mèo đang chạy).

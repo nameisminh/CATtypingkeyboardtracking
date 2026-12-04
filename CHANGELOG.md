@@ -3,6 +3,13 @@
 Mèo Gõ Phím (Typing Cat). Mỗi phiên bản có phần tiếng Việt và tiếng Anh; app đọc file này để hiện mục "Có gì mới".
 Each version has a Vietnamese and an English part; the app reads this file for its "What's new" window.
 
+## v3.7.0 · 2026-12-04
+### Tiếng Việt
+- **Xuất cài đặt mang theo cả file:** Cài đặt › Chung › "Xuất cài đặt" giờ lưu thành một gói `.zip` gồm thiết lập cùng ảnh trên bàn phím, phông bạn nạp thêm, ảnh nhân vật, tiếng mèo riêng và gói tiếng gõ đang dùng. Sang máy khác bấm "Nhập từ file…" là có đủ, không còn mất ảnh hay phông.
+- Vẫn xuất được kiểu cũ (chỉ file chữ `.txt`), và file `.txt` xuất từ bản trước vẫn nhập được như thường.
+### English
+- **Settings export carries your files:** Settings › General › "Export settings" now saves one `.zip` with your settings plus the keyboard picture, fonts you loaded, character images, your own meow sound and the key sound pack in use. On another PC, "Import from file…" brings everything back, with no missing pictures or fonts.
+- The old text-only export (`.txt`) is still available, and `.txt` files from earlier versions still import as before.
 ## v3.6.0 · 2026-12-04
 ### Tiếng Việt
 - **Mượt hơn, chọn được fps:** Cài đặt › Chung › Độ mượt có 30 / 60 / 90 / 120 / 144 / 165 / 240 hoặc theo màn hình. Mèo, bàn phím và các khung xem trước chạy đúng số khung đã chọn (trước đây "60" thật ra chỉ ~38). Lúc rảnh tự hạ còn 15 khung/giây cho nhẹ máy.

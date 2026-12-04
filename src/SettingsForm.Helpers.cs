@@ -924,16 +924,22 @@ namespace MeoGoPhim
         {
             using (var d = new SaveFileDialog
             {
-                Title = L.T("Xuất cài đặt", "Export settings"), FileName = "MeoGoPhim-caidat.txt",
-                Filter = L.T("File cài đặt", "Settings file") + " (*.txt)|*.txt", OverwritePrompt = true
+                Title = L.T("Xuất cài đặt", "Export settings"), FileName = "MeoGoPhim-caidat.zip",
+                Filter = L.T("Gói cài đặt, kèm ảnh, phông, tiếng", "Settings bundle, with images, fonts, sounds") + " (*.zip)|*.zip|"
+                       + L.T("Chỉ file chữ (không kèm file)", "Text only (no files)") + " (*.txt)|*.txt",
+                OverwritePrompt = true
             })
             {
                 if (d.ShowDialog(this) != DialogResult.OK) return;
                 try
                 {
                     cat.Cfg.Export(d.FileName);
-                    MessageBox.Show(this, L.T("Đã lưu cài đặt ra:\n" + d.FileName + "\n\nMang file này sang máy khác rồi bấm \"Nhập từ file…\" là có y hệt (không kèm số liệu, thành tựu).",
-                        "Settings saved to:\n" + d.FileName + "\n\nOn another PC, click \"Import from file…\" to get the same setup (stats and achievements stay out)."), Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    bool zip = d.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+                    MessageBox.Show(this, L.T("Đã lưu cài đặt ra:\n" + d.FileName + "\n\nMang file này sang máy khác rồi bấm \"Nhập từ file…\" là có y hệt (không kèm số liệu, thành tựu)."
+                            + (zip ? "\nGói đã kèm ảnh trên bàn phím, phông nạp thêm, ảnh nhân vật, tiếng mèo và gói tiếng gõ bạn đang dùng." : ""),
+                        "Settings saved to:\n" + d.FileName + "\n\nOn another PC, click \"Import from file…\" to get the same setup (stats and achievements stay out)."
+                            + (zip ? "\nThe bundle includes your keyboard picture, loaded fonts, character images, meow sound and key sound pack." : "")),
+                        Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 catch (Exception ex) { MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
             }
@@ -944,7 +950,7 @@ namespace MeoGoPhim
             using (var d = new OpenFileDialog
             {
                 Title = L.T("Nhập cài đặt", "Import settings"), CheckFileExists = true,
-                Filter = L.T("File cài đặt", "Settings file") + " (*.txt)|*.txt|" + L.T("Mọi file", "All files") + " (*.*)|*.*"
+                Filter = L.T("File cài đặt", "Settings file") + " (*.zip;*.txt)|*.zip;*.txt|" + L.T("Mọi file", "All files") + " (*.*)|*.*"
             })
             {
                 if (d.ShowDialog(this) != DialogResult.OK) return;
