@@ -4,7 +4,7 @@
 >
 > - **Cập nhật:** 04/12/2026
 > - **Bản đã phát hành mới nhất:** v3.4.0 · **v3.5.0 đã đóng gói trong `dist\`, chưa đăng lên GitHub**
-> - **Trên máy:** có thay đổi của v3.5.0 chưa commit
+> - **Trên máy:** khớp với GitHub (không có thay đổi chưa commit)
 > - **Chi tiết từng bản:** `CHANGELOG.md` · Nhật ký làm app cho người không lập trình: `docs/TONG-QUAN.md`
 
 ---
@@ -26,8 +26,8 @@
 |---|---|
 | Repo trên máy | `C:\Users\ming\Documents\GitHub\typingkeyboardtracking` |
 | Repo GitHub | `https://github.com/nameisminh/CATtypingkeyboardtracking` (**Public**, nhánh `main`) |
-| Bản mới nhất | Release **v3.4.0** (Latest) |
-| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2, v3.3.0, v3.4.0 |
+| Bản mới nhất | Release **v3.5.0** (Latest) |
+| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2, v3.3.0, v3.4.0, v3.5.0 |
 | Dữ liệu người dùng | Thư mục `MeoGoPhim-data` cạnh file exe (xem mục 7) |
 
 ---
@@ -99,7 +99,7 @@
 | v3.2.2 | Sửa "không bật được tiếng gõ": cài mới có sẵn F65, bật âm thanh tự chọn gói, "Kiểu tiếng" luôn hiện; chế độ họp chỉ tính app họp/gọi đang chạy, ghi tên app. Đổi link repo sang CATtypingkeyboardtracking. |
 | v3.3.0 | Chọn tiếng mèo (3 tiếng Pixabay mới, tiếng cũ, file của bạn; phát nguyên bản, bỏ tiếng tổng hợp). Menu chuột phải tự chọn và xếp thứ tự nút, kích thước / âm lượng gọn thành nút bấm. Phần Rust đầu tiên (`core/`): đọc file âm thanh. |
 | v3.4.0 | Trang Hiển thị gộp mọi thứ về cách mèo hiện. Tên phím theo từng chữ / cả từ / cả câu, nhãn từ chỉnh chữ hoa-thường, vị trí, cỡ, màu (hiểu dấu Unikey/EVKey). Bỏ gập "Tuỳ chỉnh ▾". Nhớ nút 3D. Dòng phiên bản trong Cài đặt mở GitHub. |
-| v3.5.0 | Bảng chọn chia trang + yêu thích, xem thử khi rê chuột. 53 giống mèo, 52 bàn phím, 11 chuột. Chi tiết mèo (tai, mắt, dáng), phụ kiện + kính mới, tô màu từng chỗ, ảnh trên bàn phím, phông chữ, mục tiêu gõ tuỳ chỉnh, WPM tuỳ chỉnh, âm lượng tiếng mèo riêng. (Đã đóng gói, chưa đăng.) |
+| v3.5.0 | Bảng chọn chia trang + yêu thích, xem thử khi rê chuột. 53 giống mèo, 52 bàn phím, 11 chuột. Chi tiết mèo (tai, mắt, dáng), phụ kiện + kính mới, tô màu từng chỗ, ảnh trên bàn phím, phông chữ, mục tiêu gõ tuỳ chỉnh, WPM tuỳ chỉnh, âm lượng tiếng mèo riêng. |
 
 **Chi tiết v3.2.0:**
 - **Gõ nhanh không còn đơ.** Hook phím / chuột chuyển sang luồng riêng.
