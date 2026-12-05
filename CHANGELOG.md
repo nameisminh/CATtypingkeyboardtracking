@@ -3,6 +3,17 @@
 Mèo Gõ Phím (Typing Cat). Mỗi phiên bản có phần tiếng Việt và tiếng Anh; app đọc file này để hiện mục "Có gì mới".
 Each version has a Vietnamese and an English part; the app reads this file for its "What's new" window.
 
+## v3.8.0 · 2026-12-05
+### Tiếng Việt
+- **Trang phục cho mèo:** phụ kiện có thêm ô thứ tư "Trang phục" với **39 bộ đồ**: áo thun, hoodie, áo len, váy chấm bi, quần yếm, siêu mèo có áo choàng, áo gấm Tết, váy công chúa, áo len Giáng sinh, đồ thuỷ thủ, đồ chú ong có cánh, thiên thần có cánh lông vũ, giáp hiệp sĩ, đồ bí ngô, đồ kỳ lân bờm cầu vồng, váy dâu tây, áo bóng đá, áo hoàng tử, đồ ninja, cướp biển, đầu bếp, bác sĩ, gấu trúc, tiên cá, vest, váy hoa anh đào… Áo vẽ trên thân, hợp mọi dáng mèo và mọi tư thế, không che mặt.
+- Đổi được màu áo (Cài đặt › Mèo › Phụ kiện, hoặc bấm vào áo trong chế độ tô màu). Có xem thử khi rê chuột, yêu thích, nằm trong "Random phối đồ", lưu và xuất / nhập cùng cài đặt.
+- **Chuỗi ngày dùng app:** đếm tổng số ngày bạn dùng app (cộng dồn, không bao giờ mất) và chuỗi ngày liên tục, xem ở Thống kê › Thành tựu. Có sẵn **5 lần bảo vệ chuỗi**: lỡ vài ngày thì tự dùng để giữ chuỗi; mỗi thành tựu mới hồi lại 1 lần. Hết lượt mà vẫn lỡ thì chuỗi đếm lại, chuỗi cao nhất vẫn giữ. Người đã cài từ trước được tính lại số ngày từ lịch sử gõ phím.
+- **8 thành tựu mới** theo số ngày dùng (2, 3, 5, 7, 8, 10 ngày) và chuỗi (3, 7 ngày). Mốc ngày mở khoá 6 bộ đồ quà: áo bomber, yukata, đồ khủng long, áo choàng pháp sư, đồ phi hành gia, áo dài.
+### English
+- **Outfits for the cat:** accessories get a fourth slot, "Outfit", with **39 outfits**: T-shirt, hoodie, sweater, polka-dot dress, overalls, super cat with cape, Lunar New Year brocade, princess gown, Christmas sweater, sailor suit, bee costume with wings, angel with feathered wings, knight armor, pumpkin costume, unicorn onesie with rainbow mane, strawberry dress, football jersey, prince jacket, ninja, pirate, chef, doctor, panda, mermaid, tuxedo, cherry blossom dress and more. Outfits sit on the body, fit every cat shape and pose, and never cover the face.
+- Outfit color can be changed (Settings › Cat › Accessories, or click the outfit in paint mode). Hover preview, favorites, included in "Random outfit", saved and exported / imported with your settings.
+- **Days-used streak:** counts the total days you used the app (adds up, never lost) and your current streak, shown in Stats › Achievements. You start with **5 streak protections**: miss a few days and they are used automatically; each new achievement restores one. Run out and the streak restarts, but your best streak is kept. Existing users get their past days counted from their typing history.
+- **8 new achievements** for days used (2, 3, 5, 7, 8, 10) and streaks (3, 7). Day milestones unlock 6 gift outfits: bomber jacket, yukata, dino suit, wizard robe, astronaut suit and áo dài.
 ## v3.7.0 · 2026-12-04
 ### Tiếng Việt
 - **Xuất cài đặt mang theo cả file:** Cài đặt › Chung › "Xuất cài đặt" giờ lưu thành một gói `.zip` gồm thiết lập cùng ảnh trên bàn phím, phông bạn nạp thêm, ảnh nhân vật, tiếng mèo riêng và gói tiếng gõ đang dùng. Sang máy khác bấm "Nhập từ file…" là có đủ, không còn mất ảnh hay phông.

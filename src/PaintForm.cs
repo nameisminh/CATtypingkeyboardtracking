@@ -489,6 +489,7 @@ namespace MeoGoPhim
                 return "cat.fur";
             }
             if (acc.Neck != "" && InEll(lx, ly, -20, -12, 20, 14)) return "acc.neck";
+            if (acc.Body != "" && (InEll(lx, ly, -14, -29, 51, 31) || InEll(lx, ly, 19, -10, 19, 10)) && ly < -4) return "acc.body"; // áo trên thân
             // thân, đùi sau, chân trước
             if (InEll(lx, ly, -14, -29, 51, 31) || InEll(lx, ly, 19, -10, 19, 10) || InEll(lx, ly, -33, -7, 28, 11))
                 return lk.Pattern == CatColors.PatSolid || lk.Patch == Color.Empty ? "cat.fur" : (InEll(lx, ly, -14, -14, 20, 16) ? "cat.patch" : "cat.fur");

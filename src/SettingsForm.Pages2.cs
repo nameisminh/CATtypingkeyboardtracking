@@ -620,8 +620,22 @@ namespace MeoGoPhim
 
             // ----- Thành tựu -----
             Section(p, ref y, L.T("Thành tựu", "Achievements"),
-                L.T("Mở dần khi bạn gõ phím và chơi với mèo. Không điểm danh, không chuỗi ngày, đã đạt là giữ mãi. Vài thành tựu tặng phụ kiện mới cho mèo.",
-                    "They unlock bit by bit as you type and play with the cat. No daily check-ins or streaks, and they're yours forever. Some give the cat a new accessory."));
+                L.T("Mở dần khi bạn gõ phím, chơi với mèo và dùng app thêm ngày. Đã đạt là giữ mãi. Vài thành tựu tặng phụ kiện hoặc trang phục mới cho mèo. Lỡ một ngày thì tự dùng một lần bảo vệ chuỗi; mỗi thành tựu mới hồi lại một lần. Mốc ngày tính theo tổng số ngày nên đứt chuỗi cũng không mất quà.",
+                    "They unlock bit by bit as you type, play with the cat and use the app on more days. They're yours forever. Some give the cat a new accessory or outfit. A missed day uses a streak save, and every new achievement gives one back. Day goals count total days, so a broken streak never loses a reward."));
+            // chuỗi ngày: tổng số ngày (cộng dồn), chuỗi hiện tại / cao nhất, số lần bảo vệ chuỗi
+            Func<string> streakText = delegate
+            {
+                var c = cat.Cfg;
+                return L.T("Chuỗi " + c.Streak + " ngày · cao nhất " + c.BestStreak + " · tổng " + c.DaysUsed + " ngày · bảo vệ chuỗi còn " + c.Freezes + "/" + DayStreak.MaxFreeze,
+                           "Streak " + c.Streak + " · best " + c.BestStreak + " · " + c.DaysUsed + " days in total · streak saves " + c.Freezes + "/" + DayStreak.MaxFreeze);
+            };
+            forceDesc = true;
+            var streakRow = Row(p, ref y, L.T("Chuỗi ngày dùng app", "Daily streak"), streakText(), null);
+            forceDesc = false;
+            Label streakDesc = null;
+            foreach (Control c in streakRow.Controls) { var l = c as Label; if (l != null && l.Font == fSmall) streakDesc = l; }
+            Action streakSync = delegate { if (streakDesc != null && streakDesc.Text != streakText()) streakDesc.Text = streakText(); };
+            syncers.Add(streakSync); statsLive.Add(streakSync);
             int agap = UI.D(12), aw = (PageW - agap) / 2, ah = UI.D(96);
             var achTiles = new List<AchTile>();
             for (int i = 0; i < CatForm.Achs.Length; i++)

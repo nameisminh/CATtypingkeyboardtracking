@@ -15,8 +15,8 @@ namespace MeoGoPhim
         public Dictionary<string, Color> PaintMap()
         {
             var d = new Dictionary<string, Color>(paint);
-            string[] acc = { cfg.AccHeadCol, cfg.AccNeckCol, cfg.AccFaceCol };
-            for (int i = 0; i < 3; i++) if (acc[i].Length == 6) d[SkinPaint.AccParts[i]] = Gfx.C(acc[i]);
+            string[] acc = { cfg.AccHeadCol, cfg.AccNeckCol, cfg.AccFaceCol, cfg.AccBodyCol };
+            for (int i = 0; i < acc.Length; i++) if (acc[i].Length == 6) d[SkinPaint.AccParts[i]] = Gfx.C(acc[i]);
             return d;
         }
 
@@ -34,13 +34,13 @@ namespace MeoGoPhim
         public void SetPaintAll(Dictionary<string, Color> d)
         {
             var nd = new Dictionary<string, Color>();
-            string[] acc = { "", "", "" };
+            string[] acc = { "", "", "", "" };
             foreach (var kv in d)
             {
                 int ai = Array.IndexOf(SkinPaint.AccParts, kv.Key);
                 if (ai >= 0) acc[ai] = kv.Value.IsEmpty ? "" : Hex(kv.Value); else if (!kv.Value.IsEmpty) nd[kv.Key] = kv.Value;
             }
-            cfg.AccHeadCol = acc[0]; cfg.AccNeckCol = acc[1]; cfg.AccFaceCol = acc[2];
+            cfg.AccHeadCol = acc[0]; cfg.AccNeckCol = acc[1]; cfg.AccFaceCol = acc[2]; cfg.AccBodyCol = acc[3];
             cfg.Paint = SkinPaint.Format(nd);
             LookChanged();
         }
@@ -68,7 +68,7 @@ namespace MeoGoPhim
                 case "cat.eye": return lk.Eye != Color.Empty ? lk.Eye : MiniCat.Ink;
                 case "cat.eye2": return lk.Eye2 != Color.Empty ? lk.Eye2 : lk.Eye != Color.Empty ? lk.Eye : MiniCat.Ink;
                 case "cat.face": return lk.Face;
-                case "acc.head": case "acc.neck": case "acc.face":
+                case "acc.head": case "acc.neck": case "acc.face": case "acc.body":
                 {
                     int s = Array.IndexOf(SkinPaint.AccParts, part); var c = catAcc.Col(s);
                     return c.IsEmpty ? CatAcc.DefaultColor(catAcc.Id(s)) : c;
@@ -88,7 +88,7 @@ namespace MeoGoPhim
         public bool IsPainted(string part)
         {
             int ai = Array.IndexOf(SkinPaint.AccParts, part);
-            if (ai >= 0) return (ai == 0 ? cfg.AccHeadCol : ai == 1 ? cfg.AccNeckCol : cfg.AccFaceCol).Length == 6;
+            if (ai >= 0) return (ai == 0 ? cfg.AccHeadCol : ai == 1 ? cfg.AccNeckCol : ai == 2 ? cfg.AccFaceCol : cfg.AccBodyCol).Length == 6;
             return paint.ContainsKey(part);
         }
 
@@ -141,6 +141,7 @@ namespace MeoGoPhim
             sb.AppendLine("acc_headcol=" + cfg.AccHeadCol);
             sb.AppendLine("acc_neckcol=" + cfg.AccNeckCol);
             sb.AppendLine("acc_facecol=" + cfg.AccFaceCol);
+            sb.AppendLine("acc_bodycol=" + cfg.AccBodyCol);
             sb.AppendLine("paint=" + cfg.Paint);
             return sb.ToString();
         }
@@ -177,6 +178,7 @@ namespace MeoGoPhim
                     case "acc_headcol": cfg.AccHeadCol = hex(v) ? v : ""; break;
                     case "acc_neckcol": cfg.AccNeckCol = hex(v) ? v : ""; break;
                     case "acc_facecol": cfg.AccFaceCol = hex(v) ? v : ""; break;
+                    case "acc_bodycol": cfg.AccBodyCol = hex(v) ? v : ""; break;
                     case "paint": cfg.Paint = SkinPaint.Format(SkinPaint.Parse(v)); break;
                 }
             }

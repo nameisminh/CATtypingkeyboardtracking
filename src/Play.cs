@@ -14,7 +14,7 @@ using Microsoft.Win32;
 
 namespace MeoGoPhim
 {
-    // Một thành tựu: chỉ cộng dồn, không điểm danh, không chuỗi ngày, không bao giờ mất
+    // Một thành tựu: chỉ cộng dồn, không bao giờ mất (mốc ngày tính theo tổng số ngày dùng app, chuỗi tính theo chuỗi cao nhất)
     public class AchDef
     {
         public string Id, Vi, En, HowVi, HowEn, Reward = "";
@@ -39,6 +39,15 @@ namespace MeoGoPhim
             new AchDef { Id = "pet50", Need = 50, Vi = "Bạn thân của mèo", En = "Best friends", HowVi = "Vuốt mèo 50 lần", HowEn = "Pet the cat 50 times" },
             new AchDef { Id = "breaks", Need = 5, Vi = "Đôi mắt khoẻ", En = "Happy eyes", HowVi = "Nghỉ mắt 5 lần khi mèo nhắc", HowEn = "Take 5 eye breaks when reminded" },
             new AchDef { Id = "k100", Need = 100000, Vi = "Trăm nghìn phím", En = "100K club", HowVi = "Gõ tổng cộng 100.000 phím", HowEn = "Type 100,000 keys in total" },
+            // mốc ngày dùng app: cộng dồn, đứt chuỗi cũng không mất; quà là trang phục chỉ có ở đây
+            new AchDef { Id = "day2", Need = 2, Vi = "Làm quen", En = "Getting cosy", HowVi = "Dùng app 2 ngày", HowEn = "Use the app on 2 days", Reward = "bomber" },
+            new AchDef { Id = "day3", Need = 3, Vi = "Ba ngày bên nhau", En = "Three days together", HowVi = "Dùng app 3 ngày", HowEn = "Use the app on 3 days", Reward = "yukata" },
+            new AchDef { Id = "day5", Need = 5, Vi = "Năm ngày gõ phím", En = "Five days in", HowVi = "Dùng app 5 ngày", HowEn = "Use the app on 5 days", Reward = "khunglong" },
+            new AchDef { Id = "day7", Need = 7, Vi = "Một tuần bên nhau", En = "A week together", HowVi = "Dùng app 7 ngày", HowEn = "Use the app on 7 days", Reward = "phapsu" },
+            new AchDef { Id = "day8", Need = 8, Vi = "Không rời nhau", En = "Inseparable", HowVi = "Dùng app 8 ngày", HowEn = "Use the app on 8 days", Reward = "vutru" },
+            new AchDef { Id = "day10", Need = 10, Vi = "Tròn mười ngày", En = "Ten whole days", HowVi = "Dùng app 10 ngày", HowEn = "Use the app on 10 days", Reward = "aodai" },
+            new AchDef { Id = "streak3", Need = 3, Vi = "Chuỗi ba ngày", En = "3-day streak", HowVi = "Chuỗi 3 ngày liền", HowEn = "A 3-day streak" },
+            new AchDef { Id = "streak7", Need = 7, Vi = "Chuỗi một tuần", En = "Week streak", HowVi = "Chuỗi 7 ngày liền", HowEn = "A 7-day streak" },
         };
 
         // ---------- Trạng thái ----------
@@ -681,10 +690,28 @@ namespace MeoGoPhim
                 if (meetAcc == null || meetSrc != catAcc)
                 {
                     meetSrc = catAcc;
-                    meetAcc = new CatAcc { Head = "tainghe", Neck = catAcc.Neck, Face = catAcc.Face, NeckCol = catAcc.NeckCol, FaceCol = catAcc.FaceCol, Fx = catAcc.Fx };
+                    meetAcc = new CatAcc { Head = "tainghe", Neck = catAcc.Neck, Face = catAcc.Face, Body = catAcc.Body, NeckCol = catAcc.NeckCol, FaceCol = catAcc.FaceCol, BodyCol = catAcc.BodyCol, Fx = catAcc.Fx };
                 }
                 return meetAcc;
             }
+        }
+
+        // =============== Ngày dùng app + chuỗi ngày ===============
+        // Gọi mỗi lần xét sang ngày mới (lúc mở app, khi gõ, theo đồng hồ). Mèo báo chuỗi bằng bong bóng chữ.
+        void MarkDay()
+        {
+            DayStreak.Backfill(cfg, history, DateTime.Today);
+            int r = DayStreak.Mark(cfg, DateTime.Today);
+            if (r == DayStreak.Same) return;
+            countDirty = true;
+            var fire = Gfx.C("FF9F43");
+            if (r > 0)
+                Say(L.T("Chuỗi " + cfg.Streak + " ngày · đã dùng " + r + " lần bảo vệ, còn " + cfg.Freezes,
+                        cfg.Streak + "-day streak · used " + r + " streak " + (r == 1 ? "save" : "saves") + ", " + cfg.Freezes + " left"), 5f, fire);
+            else if (r == DayStreak.Broken)
+                Say(L.T("Bắt đầu chuỗi mới! Cao nhất: " + cfg.BestStreak + " ngày", "A new streak begins! Best: " + cfg.BestStreak + " days"), 5f, fire);
+            else if (cfg.Streak >= 2)
+                Say(L.T("Chuỗi " + cfg.Streak + " ngày liền!", cfg.Streak + " days in a row!"), 4f, fire);
         }
 
         // =============== Thành tựu ===============
@@ -704,6 +731,8 @@ namespace MeoGoPhim
                 case "yarn": return cfg.Swats;
                 case "pet50": return cfg.Pets;
                 case "breaks": return cfg.Breaks;
+                case "day2": case "day3": case "day5": case "day7": case "day8": case "day10": return cfg.DaysUsed;
+                case "streak3": case "streak7": return cfg.BestStreak;
             }
             return 0;
         }
@@ -729,6 +758,7 @@ namespace MeoGoPhim
                 if (HasAch(a.Id) || AchProgress(a.Id) < a.Need) continue;
                 cfg.Ach = cfg.Ach.Length == 0 ? a.Id : cfg.Ach + "," + a.Id;
                 countDirty = true;
+                if (achPrimed) DayStreak.Refill(cfg);   // thành tựu mới: hồi một lần bảo vệ chuỗi
                 // lần kiểm tra đầu (vừa mở app): ghi nhận lặng lẽ những gì đã đạt từ trước, không ăn mừng dồn dập
                 if (achPrimed) { Celebrate(a); NotifySettings(); return; } // mỗi lần một cái
             }
@@ -753,8 +783,8 @@ namespace MeoGoPhim
             if (a.Reward.Length > 0)
                 try
                 {
-                    Balloon("ach", 6000, L.T("Mở khoá phụ kiện: ", "Unlocked: ") + CatAcc.Name(a.Reward),
-                        L.T("Thành tựu \"" + a.Name + "\". Đội cho mèo trong Cài đặt › Mèo.", "Achievement \"" + a.Name + "\". Try it on in Settings › Cat."), ToolTipIcon.Info);
+                    Balloon("ach", 6000, (Array.IndexOf(CatAcc.BodyIds, a.Reward) >= 0 ? L.T("Mở khoá trang phục: ", "Unlocked outfit: ") : L.T("Mở khoá phụ kiện: ", "Unlocked: ")) + CatAcc.Name(a.Reward),
+                        L.T("Thành tựu \"" + a.Name + "\". Thử cho mèo trong Cài đặt › Mèo.", "Achievement \"" + a.Name + "\". Try it on in Settings › Cat."), ToolTipIcon.Info);
                 }
                 catch { }
         }

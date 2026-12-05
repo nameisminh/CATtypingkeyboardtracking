@@ -51,8 +51,8 @@ namespace MeoGoPhim
         // Mèo nhỏ: mẫu màu hoặc "custom" (lông + sọc), và hiệu ứng: bụi khi chạy, lấp lánh ở phím vừa bấm
         public string CatCol = "trang", CFur = "FFFFFF", CStripe = "A8A8AE";
         public bool FxDust = true, FxSpark = true;
-        public string AccHead = "", AccNeck = "", AccFace = ""; // phụ kiện của mèo
-        public string AccHeadCol = "", AccNeckCol = "", AccFaceCol = "", AccFx = "";
+        public string AccHead = "", AccNeck = "", AccFace = "", AccBody = ""; // phụ kiện của mèo (AccBody: trang phục)
+        public string AccHeadCol = "", AccNeckCol = "", AccFaceCol = "", AccBodyCol = "", AccFx = "";
         // Tô màu phủ lên skin (SkinPaint) + chi tiết mèo: kiểu mắt, dáng, kiểu tai (0 = theo giống)
         public string Paint = "";
         // Mục yêu thích trong các bảng chọn: "bảng/mục|bảng/mục|…" (bảng: mã của bảng chọn, mục: mã lựa chọn)
@@ -103,8 +103,10 @@ namespace MeoGoPhim
         public string MeowSnd = KeySound.DefaultMeow, MeowFile = "";
         // Phông chữ (AppFonts): cả app, tên phím, chữ combo + lời khen + WPM, bong bóng chữ. "" = mặc định / theo phông app
         public string FontUi = "", FontKey = "", FontCombo = "", FontBubble = "";
-        // Bộ đếm cho thành tựu (chỉ cộng dồn, không có điểm danh / chuỗi ngày)
+        // Bộ đếm cho thành tựu (chỉ cộng dồn)
         public int TreatsUsed, Fed, Pets, Lifts, Relaxes, Swats, BestCombo, GoalHits, Breaks, WpmBest;
+        // Ngày dùng app (DayStreak): tổng số ngày (cộng dồn), chuỗi hiện tại, chuỗi cao nhất, số lần bảo vệ chuỗi còn lại, ngày dùng gần nhất
+        public int DaysUsed, Streak, BestStreak, Freezes = DayStreak.MaxFreeze; public string LastDay = "";
         // Tuỳ chỉnh chữ: định dạng combo ({n} = số phím), lời khen từng mốc (cách nhau bằng |, để trống = mặc định), màu, cỡ; lời nhắc nghỉ
         public string ComboFmt = "", ComboMsgs = "", ComboCol = "", BreakMsg = "";
         public int ComboScale = 100; public bool ComboMsgOn = true;
@@ -186,7 +188,8 @@ namespace MeoGoPhim
 
         // Thứ không mang theo khi nhập cài đặt từ file: số liệu, thành tựu, vị trí trên màn hình của máy này
         static readonly string[] PersonalKeys = { "x", "y", "today", "date", "admin", "screen", "relx", "rely", "welcomed", "goaldone", "seasongreet", "seenver",
-            "treatsused", "fed", "pets", "lifts", "relaxes", "swats", "bestcombo", "goalhits", "breaks", "wpmbest", "ach", "wpmhist" };
+            "treatsused", "fed", "pets", "lifts", "relaxes", "swats", "bestcombo", "goalhits", "breaks", "wpmbest", "ach", "wpmhist",
+            "daysused", "streak", "beststreak", "freezes", "lastday" };
 
         // Xuất: chép file thiết lập (đã lưu mới nhất) ra chỗ người dùng chọn.
         // Đuôi .zip: gói kèm các file thiết lập trỏ tới (ảnh bàn phím, phông nạp thêm, ảnh nhân vật, tiếng mèo, gói tiếng gõ),
@@ -294,6 +297,8 @@ namespace MeoGoPhim
                         case "acc_head": s.AccHead = v; break;
                         case "acc_neck": s.AccNeck = v; break;
                         case "acc_face": s.AccFace = v; break;
+                        case "acc_body": s.AccBody = v; break;
+                        case "acc_bodycol": s.AccBodyCol = v; break;
                         case "acc_headcol": s.AccHeadCol = v; break;
                         case "acc_neckcol": s.AccNeckCol = v; break;
                         case "acc_facecol": s.AccFaceCol = v; break;
@@ -380,6 +385,11 @@ namespace MeoGoPhim
                         case "goalhits": s.GoalHits = Int(v, 0, int.MaxValue, 0); break;
                         case "breaks": s.Breaks = Int(v, 0, int.MaxValue, 0); break;
                         case "wpmbest": s.WpmBest = Int(v, 0, 400, 0); break;
+                        case "daysused": s.DaysUsed = Int(v, 0, 1000000, 0); break;
+                        case "streak": s.Streak = Int(v, 0, 1000000, 0); break;
+                        case "beststreak": s.BestStreak = Int(v, 0, 1000000, 0); break;
+                        case "freezes": s.Freezes = Int(v, 0, DayStreak.MaxFreeze, DayStreak.MaxFreeze); break;
+                        case "lastday": s.LastDay = v; break;
                         case "ach": s.Ach = v; break;
                         case "wpmhist": s.WpmHist = v; break;
                         case "combofmt": s.ComboFmt = v; break;
@@ -418,7 +428,7 @@ namespace MeoGoPhim
                     "pnghands=" + (PngHands ? "1" : "0"), "pngscale=" + PngScale.ToString(inv), "handcol=" + HandCol, "kbstyle=" + KbStyleId,
                     "layout=" + Layout, "opacity=" + Opacity.ToString(inv), "clickthrough=" + (ClickThrough ? "1" : "0"), "autolock=" + (AutoLock ? "1" : "0"),"sound=" + (Sound ? "1" : "0"), "volume=" + Volume, "meowvol=" + MeowVol, "theme=" + UiTheme,
                     "screen=" + ScreenDev, "relx=" + RelX.ToString(inv), "rely=" + RelY.ToString(inv),
-                    "catcol=" + CatCol, "mc_fur=" + CFur, "mc_stripe=" + CStripe, "fx_dust=" + (FxDust ? "1" : "0"), "fx_spark=" + (FxSpark ? "1" : "0"), "acc_head=" + AccHead, "acc_neck=" + AccNeck, "acc_face=" + AccFace, "acc_headcol=" + AccHeadCol, "acc_neckcol=" + AccNeckCol, "acc_facecol=" + AccFaceCol, "acc_fx=" + AccFx, "paint=" + Paint, "favs=" + Favs, "kart=" + KArt, "kart_zoom=" + KArtZoom, "kart_x=" + KArtX, "kart_y=" + KArtY, "kart_alpha=" + KArtAlpha, "kart_body=" + (KArtBody ? "1" : "0"), "c_eyestyle=" + CEyeStyle, "c_shape=" + CShape, "c_ears=" + CEars,
+                    "catcol=" + CatCol, "mc_fur=" + CFur, "mc_stripe=" + CStripe, "fx_dust=" + (FxDust ? "1" : "0"), "fx_spark=" + (FxSpark ? "1" : "0"), "acc_head=" + AccHead, "acc_neck=" + AccNeck, "acc_face=" + AccFace, "acc_body=" + AccBody, "acc_bodycol=" + AccBodyCol, "acc_headcol=" + AccHeadCol, "acc_neckcol=" + AccNeckCol, "acc_facecol=" + AccFaceCol, "acc_fx=" + AccFx, "paint=" + Paint, "favs=" + Favs, "kart=" + KArt, "kart_zoom=" + KArtZoom, "kart_x=" + KArtX, "kart_y=" + KArtY, "kart_alpha=" + KArtAlpha, "kart_body=" + (KArtBody ? "1" : "0"), "c_eyestyle=" + CEyeStyle, "c_shape=" + CShape, "c_ears=" + CEars,
                     "k_body=" + KBody, "k_cap=" + KCap, "k_accent=" + KAccent, "k_press=" + KPress, "k_mouse=" + KMouse,
                     "k_glow=" + KGlow, "k_texture=" + KTexture, "k_mouseshape=" + KMouseShape,
                     "fx_type=" + TypeFx, "fx_typecol=" + TypeFxCol, "fx_typeamt=" + TypeFxAmt, "fx_typesize=" + TypeFxSize,
@@ -428,6 +438,7 @@ namespace MeoGoPhim
                     "meow=" + (Meow ? "1" : "0"), "breakon=" + (BreakOn ? "1" : "0"), "breakmin=" + BreakMin, "wpmon=" + (WpmOn ? "1" : "0"), "wpmpos=" + WpmPos, "wpmfmt=" + WpmFmt, "wpmcol=" + WpmCol, "wpmscale=" + WpmScale, "wpmalways=" + (WpmAlways ? "1" : "0"), "meeton=" + (MeetOn ? "1" : "0"),
                     "treatsused=" + TreatsUsed, "fed=" + Fed, "pets=" + Pets, "lifts=" + Lifts, "relaxes=" + Relaxes, "swats=" + Swats,
                     "bestcombo=" + BestCombo, "goalhits=" + GoalHits, "breaks=" + Breaks, "wpmbest=" + WpmBest, "ach=" + Ach, "wpmhist=" + WpmHist,
+                    "daysused=" + DaysUsed, "streak=" + Streak, "beststreak=" + BestStreak, "freezes=" + Freezes, "lastday=" + LastDay,
                     "combofmt=" + ComboFmt, "combomsgs=" + ComboMsgs, "combocol=" + ComboCol, "breakmsg=" + BreakMsg, "comboscale=" + ComboScale,
                     "combomsgon=" + (ComboMsgOn ? "1" : "0"), "leftclick=" + LeftClick, "menuorder=" + MenuOrder, "meowsnd=" + MeowSnd, "meowfile=" + MeowFile, "font_ui=" + FontUi, "font_key=" + FontKey, "font_combo=" + FontCombo, "font_bubble=" + FontBubble, "showhelp=" + (ShowHelp ? "1" : "0"),
                     "k_fade=" + (KFade ? "1" : "0"), "expron=" + (ExprOn ? "1" : "0"), "faces=" + Faces,

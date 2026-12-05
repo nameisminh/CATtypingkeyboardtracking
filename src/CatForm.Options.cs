@@ -491,10 +491,12 @@ namespace MeoGoPhim
                 cfg.AccHead = R(10) < 8 ? CatAcc.HeadIds[1 + R(CatAcc.HeadIds.Length - 1)] : "";
                 cfg.AccNeck = R(10) < 6 ? CatAcc.NeckIds[1 + R(CatAcc.NeckIds.Length - 1)] : "";
                 cfg.AccFace = R(10) < 4 ? CatAcc.FaceIds[1 + R(CatAcc.FaceIds.Length - 1)] : "";
+                cfg.AccBody = R(10) < 5 ? CatAcc.BodyIds[1 + R(CatAcc.BodyIds.Length - 1)] : "";
                 cfg.AccHeadCol = R(2) == 0 ? "" : pastel();
                 cfg.AccNeckCol = R(2) == 0 ? "" : pastel();
                 cfg.AccFaceCol = R(3) == 0 ? pastel() : "";
-                if (CatAcc.IsLocked(cfg.AccHead)) cfg.AccHead = ""; if (CatAcc.IsLocked(cfg.AccNeck)) cfg.AccNeck = ""; if (CatAcc.IsLocked(cfg.AccFace)) cfg.AccFace = ""; // món chưa mở khoá thì thôi
+                cfg.AccBodyCol = R(3) == 0 ? pastel() : "";
+                if (CatAcc.IsLocked(cfg.AccHead)) cfg.AccHead = ""; if (CatAcc.IsLocked(cfg.AccNeck)) cfg.AccNeck = ""; if (CatAcc.IsLocked(cfg.AccFace)) cfg.AccFace = ""; if (CatAcc.IsLocked(cfg.AccBody)) cfg.AccBody = ""; // món chưa mở khoá thì thôi
             }
             if ((what & 4) != 0)
             {

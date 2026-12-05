@@ -13,7 +13,7 @@ namespace MeoGoPhim
     {
         public const string Ext = ".meoskin";
         public static readonly string[] CatParts = { "cat.fur", "cat.stripe", "cat.patch", "cat.patch2", "cat.ear", "cat.eye", "cat.eye2", "cat.face" };
-        public static readonly string[] AccParts = { "acc.head", "acc.neck", "acc.face" };
+        public static readonly string[] AccParts = { "acc.head", "acc.neck", "acc.face", "acc.body" };
         public static readonly string[] KbParts = { "kb.body", "kb.plate", "kb.keys", "kb.shade", "kb.accent", "kb.accent2", "kb.press", "kb.label", "kb.mouse" };
         // Bộ phận "chi tiết" (không đổi khi đổi giống mèo)
         public static bool IsDetail(string id) { return id == "cat.ear" || id == "cat.eye" || id == "cat.eye2"; }
@@ -44,6 +44,7 @@ namespace MeoGoPhim
                 case "acc.head": return L.T("Đồ trên đầu", "Head item");
                 case "acc.neck": return L.T("Đồ ở cổ", "Neck item");
                 case "acc.face": return L.T("Kính", "Glasses");
+                case "acc.body": return L.T("Trang phục", "Outfit");
                 case "kb.body": return L.T("Thân bàn phím", "Keyboard body");
                 case "kb.plate": return L.T("Mặt đáy bàn phím", "Keyboard plate");
                 case "kb.keys": return L.T("Mặt phím", "Keycaps");

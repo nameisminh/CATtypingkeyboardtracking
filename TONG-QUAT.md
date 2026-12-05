@@ -2,8 +2,8 @@
 
 > Bản tóm tắt để chuyển dự án sang phiên làm việc, máy hoặc công cụ khác. Đọc file này trước.
 >
-> - **Cập nhật:** 04/12/2026
-> - **Bản đã phát hành mới nhất:** v3.7.0
+> - **Cập nhật:** 05/12/2026
+> - **Bản đã phát hành mới nhất:** v3.8.0
 > - **Trên máy:** khớp với GitHub (không có thay đổi chưa commit)
 > - **Chi tiết từng bản:** `CHANGELOG.md` · Nhật ký làm app cho người không lập trình: `docs/TONG-QUAN.md`
 
@@ -26,8 +26,8 @@
 |---|---|
 | Repo trên máy | `C:\Users\ming\Documents\GitHub\typingkeyboardtracking` |
 | Repo GitHub | `https://github.com/nameisminh/CATtypingkeyboardtracking` (**Public**, nhánh `main`) |
-| Bản mới nhất | Release **v3.7.0** (Latest) |
-| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2, v3.3.0, v3.4.0, v3.5.0, v3.6.0, v3.7.0 |
+| Bản mới nhất | Release **v3.8.0** (Latest) |
+| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2, v3.3.0, v3.4.0, v3.5.0, v3.6.0, v3.7.0, v3.8.0 |
 | Dữ liệu người dùng | Thư mục `MeoGoPhim-data` cạnh file exe (xem mục 7) |
 
 ---
@@ -36,7 +36,7 @@
 
 **Mèo**
 - 29 loại mèo, mỗi loại có hoạ tiết, dáng tai, màu mắt riêng; hoặc tự chọn màu lông, màu sọc.
-- Phụ kiện (đầu, cổ, kính) có màu và hiệu ứng riêng; đồ theo dịp lễ; "Random phối đồ".
+- Phụ kiện (đầu, cổ, kính, trang phục) có màu và hiệu ứng riêng; 39 bộ trang phục (từ v3.8.0, 6 bộ mở theo mốc ngày dùng); đồ theo dịp lễ; "Random phối đồ".
 - Thay mèo bằng ảnh PNG của bạn, kèm ảnh "đang gõ" và hai bàn tay nhỏ.
 - 23 biểu cảm. Có thể đổi nét mặt cho 29 sự kiện, hoặc tắt hẳn biểu cảm.
 
@@ -56,7 +56,7 @@
 **Chơi với mèo**
 - Cuộn len, cho mèo ăn (500 phím được một con cá), nhấc và đung đưa mèo, vuốt cho mèo thư giãn.
 - Nhắc nghỉ mắt, WPM trực tiếp, chế độ họp: app họp / gọi (Zoom, Teams, Meet, Zalo, Discord…) đang dùng micro thì mèo đeo tai nghe, tắt tiếng, ghi tên app.
-- 12 thành tựu (không điểm danh), mục tiêu số phím mỗi ngày, thẻ tổng kết tuần.
+- 20 thành tựu, chuỗi ngày dùng app (tổng ngày, chuỗi, chuỗi cao nhất, 5 lần bảo vệ chuỗi), mục tiêu số phím mỗi ngày, thẻ tổng kết tuần.
 
 **Cài đặt và hệ thống**
 - Cửa sổ Cài đặt có 9 trang: Tổng quan, Mèo, Hiển thị, Bàn phím & chuột, Âm thanh, Hiệu ứng, Chơi với mèo, Thống kê & thành tựu, Chung. Trang **Hiển thị** (thay "Cửa sổ mèo" cũ) gộp mọi thứ về cách mèo hiện: kích thước, độ đậm, hiện mèo, trên cùng, màn hình, tên phím, combo, WPM, nét mặt, khoá chuột, pin.
@@ -102,6 +102,7 @@
 | v3.5.0 | Bảng chọn chia trang + yêu thích, xem thử khi rê chuột. 53 giống mèo, 52 bàn phím, 11 chuột. Chi tiết mèo (tai, mắt, dáng), phụ kiện + kính mới, tô màu từng chỗ, ảnh trên bàn phím, phông chữ, mục tiêu gõ tuỳ chỉnh, WPM tuỳ chỉnh, âm lượng tiếng mèo riêng. |
 | v3.6.0 | Chọn fps (FrameTimer, nhịp rảnh 15), đồng hồ fps/CPU, giao diện "Trang web", phông có sẵn, tô màu từng phím (kéo, cả hàng, theo nhóm, chuyển màu), tìm kiếm không khựng, mở exe lần hai hiện mèo + Cài đặt, sửa rò bộ nhớ Cài đặt (tooltip), chế độ họp so đường dẫn exe, gỡ cài đặt thoát ngay. |
 | v3.7.0 | Xuất cài đặt thành gói `.zip` kèm ảnh trên bàn phím, phông nạp thêm, ảnh nhân vật, tiếng mèo riêng, gói tiếng gõ (`SettingsPack`); nhập nhận cả `.zip` lẫn `.txt` cũ, đường dẫn đổi sang thư mục dữ liệu máy mới. |
+| v3.8.0 | Trang phục (ô phụ kiện thứ tư, 39 bộ, `Outfits.cs`/`Outfits2.cs`/`Outfits3.cs`), chuỗi ngày dùng app + 5 lần bảo vệ (`Streak.cs`), 8 thành tựu theo ngày mở khoá 6 bộ đồ quà. |
 
 **Chi tiết v3.2.0:**
 - **Gõ nhanh không còn đơ.** Hook phím / chuột chuyển sang luồng riêng.
@@ -164,6 +165,8 @@ src/CatForm.KbArt.cs     …cửa sổ mèo: ảnh phủ bàn phím (thư mục 
 src/KbArtForm.cs         Cửa sổ chỉnh ảnh trên bàn phím
 core/                    Phần Rust (meogo_core.dll): đọc MP3/OGG/WAV/FLAC/M4A bằng symphonia
 src/Play.cs              Cuộn len, cho ăn, nhắc nghỉ, WPM, chế độ họp, thành tựu, thẻ tổng kết tuần
+src/Outfits*.cs          Trang phục (MiniCat.DrawOutfit): thân áo, hoạ tiết, đồ trên lưng
+src/Streak.cs            Chuỗi ngày dùng app (DayStreak: Mark, Backfill, Refill)
 src/Notes.cs             Ghi chú cập nhật (CHANGELOG.md nhúng trong exe)
 src/Update.cs            Tự cập nhật
 src/Install.cs           Cài / gỡ cài đặt

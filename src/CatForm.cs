@@ -199,6 +199,7 @@ namespace MeoGoPhim
         void RollDay()
         {
             string today = DateTime.Today.ToString("yyyy-MM-dd");
+            MarkDay();
             if (cfg.Date == today) return;
             bool had = cfg.Date.Length > 0;
             Record();
@@ -258,6 +259,7 @@ namespace MeoGoPhim
                     case "head": catAcc = catAcc.Copy(); catAcc.Head = key; break;
                     case "neck": catAcc = catAcc.Copy(); catAcc.Neck = key; break;
                     case "face": catAcc = catAcc.Copy(); catAcc.Face = key; break;
+                    case "body": catAcc = catAcc.Copy(); catAcc.Body = key; break;
                 }
             if (kind == "cat") catLook = SkinPaint.ApplyCat(catLook, paint, cfg.CEyeStyle, cfg.CShape, cfg.CEars, true);
             Render();
@@ -272,8 +274,8 @@ namespace MeoGoPhim
             catLook = cfg.CatCol == "custom" ? CatColors.Custom(cfg.CFur, cfg.CStripe) : (CatColors.Find(cfg.CatCol) ?? CatColors.All[0]);
             catAcc = new CatAcc
             {
-                Head = cfg.AccHead, Neck = cfg.AccNeck, Face = cfg.AccFace, Fx = cfg.AccFx,
-                HeadCol = AccCol(cfg.AccHeadCol), NeckCol = AccCol(cfg.AccNeckCol), FaceCol = AccCol(cfg.AccFaceCol),
+                Head = cfg.AccHead, Neck = cfg.AccNeck, Face = cfg.AccFace, Body = cfg.AccBody, Fx = cfg.AccFx,
+                HeadCol = AccCol(cfg.AccHeadCol), NeckCol = AccCol(cfg.AccNeckCol), FaceCol = AccCol(cfg.AccFaceCol), BodyCol = AccCol(cfg.AccBodyCol),
             };
             seasonDay = DateTime.Today;
             if (cfg.Seasonal) Season.Dress(catAcc, Season.Id(seasonDay));
@@ -338,12 +340,12 @@ namespace MeoGoPhim
             LookChanged();
         }
 
-        // slot: 0 đầu, 1 cổ, 2 mặt
+        // slot: 0 đầu, 1 cổ, 2 mặt, 3 trang phục
         public CatAcc CurrentAcc { get { return catAcc; } }
         public void SetAccessory(int slot, string id)
         {
             if (CatAcc.IsLocked(id)) return; // phần thưởng chưa mở khoá
-            if (slot == 0) cfg.AccHead = id; else if (slot == 1) cfg.AccNeck = id; else cfg.AccFace = id;
+            if (slot == 0) cfg.AccHead = id; else if (slot == 1) cfg.AccNeck = id; else if (slot == 2) cfg.AccFace = id; else cfg.AccBody = id;
             LookChanged();
             if (id != "") SpawnHeart();
         }
@@ -358,7 +360,7 @@ namespace MeoGoPhim
         public void SetAccessoryColor(int slot, Color c)
         {
             string v = c.IsEmpty ? "" : Hex(c);
-            if (slot == 0) cfg.AccHeadCol = v; else if (slot == 1) cfg.AccNeckCol = v; else cfg.AccFaceCol = v;
+            if (slot == 0) cfg.AccHeadCol = v; else if (slot == 1) cfg.AccNeckCol = v; else if (slot == 2) cfg.AccFaceCol = v; else cfg.AccBodyCol = v;
             LookChanged();
         }
 

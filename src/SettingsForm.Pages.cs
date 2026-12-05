@@ -81,11 +81,12 @@ namespace MeoGoPhim
                     "Click the ears, eyes, fur, keyboard, mouse, hat… on a big picture to paint them. With undo, live preview, and saving/opening skin files (.meoskin)."), paintBtn);
 
             Section(p, ref y, L.T("Phụ kiện", "Accessories"),
-                L.T("Đeo thêm đồ cho mèo. Mỗi nhóm chọn một món, phối thoải mái. Vài món có ổ khoá là quà của thành tựu: chơi với mèo là tự mở, không cần điểm danh.",
-                    "Dress up the cat. Pick one item per group and mix freely. Items with a lock are achievement rewards; they unlock as you play, no daily check-ins."));
-            string[][] accIds = { CatAcc.HeadIds, CatAcc.NeckIds, CatAcc.FaceIds };
-            string[] accGroups = { L.T("Trên đầu", "Head"), L.T("Ở cổ", "Neck"), L.T("Kính", "Glasses") };
-            for (int slot = 0; slot < 3; slot++)
+                L.T("Đeo thêm đồ cho mèo. Mỗi nhóm chọn một món, phối thoải mái. Vài món có ổ khoá là quà của thành tựu: chơi với mèo và dùng app thêm ngày là tự mở.",
+                    "Dress up the cat. Pick one item per group and mix freely. Items with a lock are achievement rewards; they unlock as you play and use the app on more days."));
+            string[][] accIds = { CatAcc.HeadIds, CatAcc.NeckIds, CatAcc.FaceIds, CatAcc.BodyIds };
+            string[] accGroups = { L.T("Trên đầu", "Head"), L.T("Ở cổ", "Neck"), L.T("Kính", "Glasses"), L.T("Trang phục", "Outfit") };
+            string[] accPeek = { "head", "neck", "face", "body" };
+            for (int slot = 0; slot < 4; slot++)
             {
                 int sl = slot;
                 SubLabel(p, ref y, accGroups[sl]);
@@ -94,20 +95,20 @@ namespace MeoGoPhim
                     delegate(string k)
                     {
                         var a = new CatAcc();
-                        if (sl == 0) a.Head = k; else if (sl == 1) a.Neck = k; else a.Face = k;
+                        if (sl == 0) a.Head = k; else if (sl == 1) a.Neck = k; else if (sl == 2) a.Face = k; else a.Body = k;
                         var cur = cat.CurrentAcc;
-                        a.HeadCol = cur.HeadCol; a.NeckCol = cur.NeckCol; a.FaceCol = cur.FaceCol; a.Fx = cur.Fx;
-                        return MiniCat.Icon(cat.CurrentCat, UI.D(54), a, sl == 0);
+                        a.HeadCol = cur.HeadCol; a.NeckCol = cur.NeckCol; a.FaceCol = cur.FaceCol; a.BodyCol = cur.BodyCol; a.Fx = cur.Fx;
+                        return sl == 3 ? MiniCat.Outfit(cat.CurrentCat, UI.D(54), a) : MiniCat.Icon(cat.CurrentCat, UI.D(54), a, sl == 0);
                     },
                     UI.D(56),
-                    delegate { return sl == 0 ? cat.Cfg.AccHead : sl == 1 ? cat.Cfg.AccNeck : cat.Cfg.AccFace; },
+                    delegate { return sl == 0 ? cat.Cfg.AccHead : sl == 1 ? cat.Cfg.AccNeck : sl == 2 ? cat.Cfg.AccFace : cat.Cfg.AccBody; },
                     delegate(string k) { cat.SetAccessory(sl, k); },
                     delegate(string k)
                     {
                         if (!CatAcc.IsLocked(k)) return null;
                         var a = CatForm.AchForReward(k);
                         return a != null ? a.How : L.T("Chưa mở khoá", "Locked");
-                    }, sl == 0 ? "head" : sl == 1 ? "neck" : "face");
+                    }, accPeek[sl]);
             }
 
             // Màu riêng cho từng nhóm + hiệu ứng phụ kiện: gập lại
@@ -121,15 +122,16 @@ namespace MeoGoPhim
                 };
             };
             FieldCard(p, ref y,
-                new[] { L.T("Màu đồ trên đầu", "Head item color"), L.T("Màu đồ ở cổ", "Neck item color"), L.T("Màu kính", "Glasses color") },
+                new[] { L.T("Màu đồ trên đầu", "Head item color"), L.T("Màu đồ ở cổ", "Neck item color"), L.T("Màu kính", "Glasses color"), L.T("Màu trang phục", "Outfit color") },
                 new Control[] {
                     MakeColor(UI.Card, accHex(0), delegate(Color c) { cat.SetAccessoryColor(0, c); }),
                     MakeColor(UI.Card, accHex(1), delegate(Color c) { cat.SetAccessoryColor(1, c); }),
-                    MakeColor(UI.Card, accHex(2), delegate(Color c) { cat.SetAccessoryColor(2, c); }) },
+                    MakeColor(UI.Card, accHex(2), delegate(Color c) { cat.SetAccessoryColor(2, c); }),
+                    MakeColor(UI.Card, accHex(3), delegate(Color c) { cat.SetAccessoryColor(3, c); }) },
                 new[] { L.T("Về màu gốc", "Reset color"), L.T("Hiệu ứng đồ", "Item effect") },
                 new Control[] {
-                    ChipHolder(UI.Card, new[] { L.T("Đồ trên đầu", "Head"), L.T("Đồ ở cổ", "Neck"), L.T("Kính", "Glasses"), L.T("Tất cả", "All") },
-                        delegate(int i) { if (i == 3) for (int s = 0; s < 3; s++) cat.SetAccessoryColor(s, Color.Empty); else cat.SetAccessoryColor(i, Color.Empty); },
+                    ChipHolder(UI.Card, new[] { L.T("Đồ trên đầu", "Head"), L.T("Đồ ở cổ", "Neck"), L.T("Kính", "Glasses"), L.T("Trang phục", "Outfit"), L.T("Tất cả", "All") },
+                        delegate(int i) { if (i == 4) for (int s = 0; s < 4; s++) cat.SetAccessoryColor(s, Color.Empty); else cat.SetAccessoryColor(i, Color.Empty); },
                         delegate { return -1; }, LineW),
                     ChipHolder(UI.Card, AccFxNames(), delegate(int i) { cat.SetAccessoryFx(CatAcc.FxIds[i]); },
                         delegate { return Array.IndexOf(CatAcc.FxIds, cat.Cfg.AccFx); }, LineW, favKey: "accfx", ids: CatAcc.FxIds) });

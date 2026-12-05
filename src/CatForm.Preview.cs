@@ -26,6 +26,7 @@ namespace MeoGoPhim
         {
             var f = new CatForm();
             if (lang != null) L.Set(lang);
+            f.sayT = 0;   // ảnh xem trước không kèm bong bóng chữ chuỗi ngày lúc mở app
             bool png = mode != null && mode.StartsWith("png:");
             if (mode == "popups")
             {
@@ -62,7 +63,84 @@ namespace MeoGoPhim
                 }
                 f.tray.Visible = false; f.tray.Dispose();
                 return;
-            }            if (mode == "breeds")
+            }
+            if (mode == "outfits")
+            {
+                // mọi trang phục trên nhiều giống + dáng mèo, rồi các tư thế (gõ phím, vươn tới chuột, ngủ, quay mặt / bị xách), đổi màu
+                string[] ids = new string[CatAcc.BodyIds.Length - 1];
+                Array.Copy(CatAcc.BodyIds, 1, ids, 0, ids.Length);
+                string only = Environment.GetEnvironmentVariable("MEO_OUTFITS");   // chỉ xem vài bộ: MEO_OUTFITS=aodai,sieunhan
+                if (!string.IsNullOrEmpty(only)) ids = only.Split(',');
+                string[] looks = { "trang", "cam", "den", "batu", "muop", "xiem", "mainecoon", "tamthe", "nga", "bosua" };
+                string[] shapes = { L.T("thường", "normal"), L.T("mũm mĩm", "chubby"), L.T("thon", "slim"), L.T("chibi", "chibi"), L.T("mèo con", "kitten") };
+                string[] poses = { L.T("gõ phím", "typing"), L.T("cầm chuột", "on the mouse"), L.T("ngủ", "asleep"), L.T("bị xách", "held") };
+                const int cw = 330, ch = 250, ocols = 4;
+                int nPose = 12, ocount = ids.Length + nPose + 2;
+                var none = new Dictionary<string, Color>();
+                // cầm chuột: đích chân lấy đúng chỗ con chuột trong cảnh thật (mèo nằm sát mép bàn phím, chân thò xuống)
+                f.layout = new KeyLayout("60"); f.SetupPaws(); f.mouseNear = 1;
+                float rx = Desk.MouseX + f.MDX - f.PawSeatX, ry = Desk.MouseY - 5 + f.MDY - f.CatY;
+                using (var sheet = new Bitmap(cw * ocols, ch * ((ocount + ocols - 1) / ocols)))
+                using (var g = Graphics.FromImage(sheet))
+                using (var font = AppFonts.Std(13f, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (var tb = new SolidBrush(Gfx.C("40444F")))
+                using (var desk = new SolidBrush(Gfx.C("D6DBE4")))
+                {
+                    g.Clear(Gfx.C("EEF1F6"));
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.TextRenderingHint = TextRenderingHint.AntiAlias;
+                    for (int i = 0; i < ocount; i++)
+                    {
+                        int pose = -1, shape;
+                        var a = new CatAcc();
+                        string title;
+                        CatColors lk;
+                        if (i < ids.Length)
+                        {
+                            a.Body = ids[i]; shape = i % 5; lk = CatColors.Find(looks[i % looks.Length]);
+                            title = CatAcc.Name(ids[i]) + " · " + shapes[shape];
+                        }
+                        else if (i < ids.Length + nPose)
+                        {
+                            int j = i - ids.Length; pose = j % 4; shape = j / 4 == 1 ? 3 : 0;
+                            a.Body = ids[(j * 3 + 1) % ids.Length]; lk = CatColors.Find(looks[(j + 3) % looks.Length]);
+                            title = CatAcc.Name(a.Body) + " · " + poses[pose];
+                        }
+                        else
+                        {
+                            int j = i - ids.Length - nPose; shape = j == 0 ? 1 : 4;
+                            a.Body = j == 0 ? "hoodie" : "aolen"; a.BodyCol = Gfx.C(j == 0 ? "6CC08B" : "5B7BD5"); a.Head = j == 0 ? "" : "mulen"; a.Neck = j == 0 ? "chuong" : "";
+                            lk = CatColors.Find(j == 0 ? "cam" : "trang");
+                            title = L.T("Đổi màu + phối đồ", "Recolor + mix");
+                        }
+                        lk = SkinPaint.ApplyCat(lk, none, 0, shape, 0, false);
+                        var st = g.Save();
+                        g.TranslateTransform((i % ocols) * cw, (i / ocols) * ch);
+                        g.DrawString(title, font, tb, 8, 6);
+                        g.FillRectangle(desk, 10, ch - 26, cw - 20, 14);
+                        g.TranslateTransform(cw / 2 + 8, ch - 26);
+                        g.ScaleTransform(3.4f, 3.4f);
+                        int facing = -1, face = MiniCat.FaceNormal;
+                        float tap = 0, reach = 0, breath = 0.6f;
+                        if (pose == 0) { tap = 1; face = MiniCat.FaceFocus; }
+                        if (pose == 1)
+                        {
+                            reach = 1;
+                            using (var mb = new SolidBrush(Gfx.C("FAFAFA"))) using (var mo = new Pen(MiniCat.Ink, 1.4f))
+                            { g.FillEllipse(mb, rx - 8, ry - 3, 16, 11); g.DrawEllipse(mo, rx - 8, ry - 3, 16, 11); }
+                        }
+                        if (pose == 2) { face = MiniCat.FaceSleep; breath = 1.2f; }
+                        if (pose == 3) { facing = 1; face = MiniCat.FaceHappy; g.TranslateTransform(0, -10); g.RotateTransform(-14); }
+                        MiniCat.DrawTail(g, lk, 0, 0, facing, 0, 0, 0, 1.3f);
+                        MiniCat.DrawBody(g, lk, 0, 0, facing, face, false, 0, tap, false, breath, 0, 0, 1.3f, a, reach, rx, ry, 0);
+                        g.Restore(st);
+                    }
+                    sheet.Save(path);
+                }
+                f.tray.Visible = false; f.tray.Dispose();
+                return;
+            }
+            if (mode == "breeds")
             {
                 // tất cả loại mèo, phóng to
                 f.cfg.Png1 = ""; f.LoadPngs(); f.layout = new KeyLayout("60"); f.SetupPaws();
@@ -298,7 +376,7 @@ namespace MeoGoPhim
             {
                 // hiệu ứng bàn phím, góc nghiêng, hiệu ứng gõ, chuột
                 f.cfg.Png1 = ""; f.LoadPngs(); f.cfg.PetName = ""; f.cfg.Labels = false;
-                f.cfg.KbStyleId = KbStyle.All[0].Id; f.cfg.CatCol = "trang"; f.cfg.AccHead = ""; f.cfg.AccNeck = ""; f.cfg.AccFace = ""; f.cfg.AccFx = "";
+                f.cfg.KbStyleId = KbStyle.All[0].Id; f.cfg.CatCol = "trang"; f.cfg.AccHead = ""; f.cfg.AccNeck = ""; f.cfg.AccFace = ""; f.cfg.AccBody = ""; f.cfg.AccFx = "";
                 f.layout = new KeyLayout("65"); f.SetupPaws();
                 string[] titles = new string[16];
                 using (var sheet = new Bitmap((int)W * 4, (int)H * 4))

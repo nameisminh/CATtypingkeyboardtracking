@@ -161,11 +161,11 @@ namespace MeoGoPhim
         public static CatColors Custom(string fur, string stripe) { return P("custom", "Tùy chỉnh", "Custom", fur, stripe); }
     }
 
-    // Phụ kiện đeo cho mèo: đồ đội đầu, đồ đeo cổ, kính
+    // Phụ kiện đeo cho mèo: đồ đội đầu, đồ đeo cổ, kính, trang phục (ô 0 → 3)
     class CatAcc
     {
-        public string Head = "", Neck = "", Face = "";
-        public Color HeadCol = Color.Empty, NeckCol = Color.Empty, FaceCol = Color.Empty; // Empty = màu gốc
+        public string Head = "", Neck = "", Face = "", Body = "";
+        public Color HeadCol = Color.Empty, NeckCol = Color.Empty, FaceCol = Color.Empty, BodyCol = Color.Empty; // Empty = màu gốc
         public string Fx = "";   // hiệu ứng phụ kiện: laplanh, cauvong, phatsang, nhun
         public static readonly string[] FxIds = { "", "laplanh", "cauvong", "phatsang", "nhun" };
         public static string FxName(string id)
@@ -179,8 +179,8 @@ namespace MeoGoPhim
                 default: return L.T("Không", "None");
             }
         }
-        public string Id(int slot) { return slot == 0 ? Head : slot == 1 ? Neck : Face; }
-        public Color Col(int slot) { return slot == 0 ? HeadCol : slot == 1 ? NeckCol : FaceCol; }
+        public string Id(int slot) { return slot == 0 ? Head : slot == 1 ? Neck : slot == 2 ? Face : Body; }
+        public Color Col(int slot) { return slot == 0 ? HeadCol : slot == 1 ? NeckCol : slot == 2 ? FaceCol : BodyCol; }
 
         // Màu chính gốc của từng món (để hiện trong ô chọn màu khi chưa đổi)
         public static Color DefaultColor(string id)
@@ -223,6 +223,45 @@ namespace MeoGoPhim
                 case "kinhvuong": return Gfx.C("2A2626");
                 case "kinhsao": return Gfx.C("FFC83D");
                 case "kinhpixel": return Gfx.C("1E1A1E");
+                case "aothun": return Gfx.C("6EC6E8");
+                case "aosoc": return Gfx.C("2F4A8A");
+                case "hoodie": return Gfx.C("F59CBB");
+                case "aolen": return Gfx.C("D9534F");
+                case "aophao": return Gfx.C("F5A142");
+                case "vay": return Gfx.C("B996F2");
+                case "aomua": return Gfx.C("FFD43B");
+                case "dongu": return Gfx.C("A9D2F7");
+                case "yem": return Gfx.C("4F7CC3");
+                case "sieunhan": return Gfx.C("3D6BE0");
+                case "bomber": return Gfx.C("6E8B5A");
+                case "yukata": return Gfx.C("33508F");
+                case "khunglong": return Gfx.C("7CC576");
+                case "phapsu": return Gfx.C("5B3FA0");
+                case "vutru": return Gfx.C("F2F4F7");
+                case "aodai": return Gfx.C("D93A3F");
+                case "aogam": return Gfx.C("C8283C");
+                case "congchua": return Gfx.C("F7A8C8");
+                case "noel": return Gfx.C("D63A3A");
+                case "thuythu": return Gfx.C("24407A");
+                case "tapde": return Gfx.C("7FB6E8");
+                case "ong": return Gfx.C("FFCB2E");
+                case "thienthan": return Gfx.C("FFFFFF");
+                case "hawaii": return Gfx.C("2BB3C0");
+                case "hiepsi": return Gfx.C("B8C2CC");
+                case "bingo": return Gfx.C("F28C28");
+                case "dokylan": return Gfx.C("F4EEFF");
+                case "vaydautay": return Gfx.C("E8384F");
+                case "jersey": return Gfx.C("2E6FD8");
+                case "hoangtu": return Gfx.C("2B3A67");
+                case "ninja": return Gfx.C("2C2F3A");
+                case "cuopbien": return Gfx.C("7A4A2A");
+                case "aobep": return Gfx.C("FFFFFF");
+                case "bacsi": return Gfx.C("F7FBFF");
+                case "gautruc": return Gfx.C("FFFFFF");
+                case "tienca": return Gfx.C("3FBFB0");
+                case "aocauvong": return Gfx.C("8C6DD8");
+                case "vest": return Gfx.C("26262E");
+                case "anhdao": return Gfx.C("FFD6E3");
                 default: return Gfx.C("FFFFFF");
             }
         }
@@ -232,6 +271,11 @@ namespace MeoGoPhim
         public static readonly string[] HeadIds = { "", "no", "hoa", "ngoisao", "vonghoa", "vuongmien", "haoquang", "kylan", "mulen", "luoitrai", "mutiec", "phuthuy", "daubep", "tainghe", "nonla", "nguyetque", "taitho", "caoboi", "chongchong", "dautay" };
         public static readonly string[] NeckIds = { "", "chuong", "bandana", "nobuom", "cavat", "khan", "ngoctrai", "huychuong", "buaca", "mattim", "vongkeo" };
         public static readonly string[] FaceIds = { "", "kinhtron", "kinhram", "kinhtim", "kinh3d", "kinhmot", "matna", "kinhmeo", "kinhphicong", "kinhvuong", "kinhsao", "kinhpixel" };
+        // 6 món cuối là quà theo mốc ngày dùng app (khoá tới khi đạt thành tựu dayN)
+        public static readonly string[] BodyIds = { "", "aothun", "aosoc", "hoodie", "aolen", "aophao", "vay", "aomua", "dongu", "yem", "sieunhan",
+            "aogam", "congchua", "noel", "thuythu", "tapde", "ong", "thienthan", "hawaii", "hiepsi", "bingo", "dokylan", "vaydautay", "jersey",
+            "hoangtu", "ninja", "cuopbien", "aobep", "bacsi", "gautruc", "tienca", "aocauvong", "vest", "anhdao",
+            "bomber", "yukata", "khunglong", "phapsu", "vutru", "aodai" };
         public static string Name(string id)
         {
             switch (id)
@@ -276,6 +320,45 @@ namespace MeoGoPhim
                 case "kinhvuong": return L.T("Kính gọng vuông", "Square frames");
                 case "kinhsao": return L.T("Kính ngôi sao", "Star glasses");
                 case "kinhpixel": return L.T("Kính pixel", "Pixel shades");
+                case "aothun": return L.T("Áo thun", "T-shirt");
+                case "aosoc": return L.T("Áo sọc thuỷ thủ", "Sailor stripes");
+                case "hoodie": return L.T("Áo hoodie", "Hoodie");
+                case "aolen": return L.T("Áo len cổ lọ", "Turtleneck sweater");
+                case "aophao": return L.T("Áo phao", "Puffer jacket");
+                case "vay": return L.T("Váy chấm bi", "Polka-dot dress");
+                case "aomua": return L.T("Áo mưa", "Raincoat");
+                case "dongu": return L.T("Đồ ngủ", "Pajamas");
+                case "yem": return L.T("Quần yếm", "Overalls");
+                case "sieunhan": return L.T("Siêu mèo có áo choàng", "Super cat with cape");
+                case "bomber": return L.T("Áo bomber", "Bomber jacket");
+                case "yukata": return L.T("Yukata", "Yukata");
+                case "khunglong": return L.T("Đồ khủng long", "Dino suit");
+                case "phapsu": return L.T("Áo choàng pháp sư", "Wizard robe");
+                case "vutru": return L.T("Đồ phi hành gia", "Astronaut suit");
+                case "aodai": return L.T("Áo dài", "Áo dài");
+                case "aogam": return L.T("Áo gấm Tết", "Lunar New Year brocade");
+                case "congchua": return L.T("Váy công chúa", "Princess gown");
+                case "noel": return L.T("Áo len Giáng sinh", "Christmas sweater");
+                case "thuythu": return L.T("Đồ thuỷ thủ", "Sailor suit");
+                case "tapde": return L.T("Váy tạp dề", "Apron dress");
+                case "ong": return L.T("Đồ chú ong", "Bee costume");
+                case "thienthan": return L.T("Thiên thần", "Angel");
+                case "hawaii": return L.T("Áo hoa Hawaii", "Aloha shirt");
+                case "hiepsi": return L.T("Giáp hiệp sĩ", "Knight armor");
+                case "bingo": return L.T("Đồ bí ngô", "Pumpkin costume");
+                case "dokylan": return L.T("Đồ kỳ lân", "Unicorn onesie");
+                case "vaydautay": return L.T("Váy dâu tây", "Strawberry dress");
+                case "jersey": return L.T("Áo bóng đá", "Football jersey");
+                case "hoangtu": return L.T("Áo hoàng tử", "Prince jacket");
+                case "ninja": return L.T("Đồ ninja", "Ninja outfit");
+                case "cuopbien": return L.T("Đồ cướp biển", "Pirate outfit");
+                case "aobep": return L.T("Áo đầu bếp", "Chef coat");
+                case "bacsi": return L.T("Áo bác sĩ", "Doctor coat");
+                case "gautruc": return L.T("Đồ gấu trúc", "Panda onesie");
+                case "tienca": return L.T("Đồ tiên cá", "Mermaid outfit");
+                case "aocauvong": return L.T("Áo len cầu vồng", "Rainbow sweater");
+                case "vest": return L.T("Bộ vest", "Tuxedo");
+                case "anhdao": return L.T("Váy hoa anh đào", "Cherry blossom dress");
                 default: return L.T("Không", "None");
             }
         }
@@ -335,7 +418,7 @@ namespace MeoGoPhim
         }
     }
 
-    static class MiniCat
+    static partial class MiniCat
     {
         // Biểu cảm khuôn mặt
         public const int FaceNormal = 0, FaceBlink = 1, FaceHappy = 2, FaceAngry = 3, FaceJudge = 4, FaceSleepy = 5, FaceSleep = 6, FaceExcited = 7,
@@ -407,6 +490,9 @@ namespace MeoGoPhim
             // đầu phóng to / thu nhỏ quanh cằm, để vẫn dính liền vào thân
             Matrix headM = null;
             if (headK != 1f) { headM = new Matrix(); headM.Translate(-16, -5); headM.Scale(headK, headK); headM.Translate(16, 5); }
+            string outfit = acc != null ? acc.Body : "";
+            Region wear = null;                             // vùng áo che
+            if (outfit != "") AccGlow(g, acc, 3, tt);       // quầng sáng của áo nằm sau cả con mèo
             PointF[] earL = { Gfx.P(-33, -22), Gfx.P(-30 - earDrop * 0.9f, -42 + earDrop), Gfx.P(-18, -31) };
             PointF[] earR = { Gfx.P(-13, -32), Gfx.P(-3 + earDrop * 0.9f, -42 + earDrop), Gfx.P(1, -22) };
             if (lk.Fold)
@@ -454,6 +540,7 @@ namespace MeoGoPhim
                     }
                 g.FillPath(fur, bodyPath); g.FillEllipse(fur, hind);
                 BodyPattern(g, lk, body, hind);
+                if (outfit != "") { Use(acc, 3, tt); wear = DrawOutfit(g, outfit, body, hind, headK, tt, lk.Fluffy); } // áo mặc trên lông, dưới đầu
                 if (acc != null) { AccGlow(g, acc, 1, tt); Use(acc, 1, tt); DrawNeckAcc(g, acc.Neck, false); } // vòng cổ nằm sau đầu, chỉ lộ ra ở chỗ cổ
                 // đầu nằm trước thân: viền đầu vẽ đè lên thân, rồi tai liền vào đầu
                 g.DrawPath(ol, headPath);
@@ -481,8 +568,11 @@ namespace MeoGoPhim
                     }
                 g.Restore(hst);
                 // đường đùi sau
+                var tst = g.Save();
+                if (wear != null) g.ExcludeClip(wear);            // áo che đùi thì không vẽ đường đùi lên áo
                 using (var thin = new Pen(lk.Dark ? Gfx.Tint(lk.Fur, 0.3f) : Ink, 2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                     g.DrawArc(thin, 15, -18, 16, 18, 190, 110);
+                g.Restore(tst);
             }
 
             var hst2 = g.Save();
@@ -570,7 +660,7 @@ namespace MeoGoPhim
                         using (var bean = new SolidBrush(Gfx.A(Blush, (int)(230 * reachPress))))
                             for (int i = -1; i <= 1; i++)
                                 g.FillEllipse(bean, end.X + i * 3.1f - 1.3f, end.Y + ph / 2 - 3.4f - (i == 0 ? 0.6f : 0), 2.6f, 2.2f);
-                    g.FillEllipse(fur, pawB); g.DrawEllipse(ol, pawB);                 // chân kia vẫn nằm trên phím
+                    g.FillEllipse(fur, pawB); g.DrawEllipse(ol, pawB); // chân kia vẫn nằm trên phím
                     using (var toe = new Pen(Gfx.A(Ink, 150), 1.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                         for (int i = -1; i <= 1; i += 2) g.DrawLine(toe, end.X + i * 2.2f, end.Y + ph / 2 - 0.5f, end.X + i * 2.2f, end.Y + ph / 2 - 2.7f);
                 }
@@ -594,8 +684,9 @@ namespace MeoGoPhim
                 DrawNeckAcc(g, acc.Neck, true); // mặt dây (chuông, nơ…) ở chỗ cổ, giữa đầu và thân
                 g.Restore(ns);
                 tone = Color.Empty;
-                for (int s = 0; s < 3; s++) AccSparkle(g, acc, s, tt);
+                for (int s = 0; s < 4; s++) AccSparkle(g, acc, s, tt);
             }
+            if (wear != null) wear.Dispose();
             g.Restore(st);
 
             if (!cover) DrawMark(g, face, cx, cy, facing, tt);
@@ -694,13 +785,14 @@ namespace MeoGoPhim
             else tone = acc.Col(slot);
         }
 
-        // Chỗ đặt hiệu ứng cho từng món: 0 mũ (đỉnh đầu), 1 cổ (chỗ treo), 2 kính (hai mắt)
-        static PointF AccAnchor(int slot) { return slot == 0 ? Gfx.P(-16, -40) : slot == 1 ? NeckAt(38) : Gfx.P(-17, -19); }
-        static readonly float[] AccRadius = { 17, 10, 14 };
+        // Chỗ đặt hiệu ứng cho từng món: 0 mũ (đỉnh đầu), 1 cổ (chỗ treo), 2 kính (hai mắt), 3 áo (giữa lưng)
+        static PointF AccAnchor(int slot) { return slot == 0 ? Gfx.P(-16, -40) : slot == 1 ? NeckAt(38) : slot == 2 ? Gfx.P(-17, -19) : Gfx.P(16, -14); }
+        static readonly float[] AccRadius = { 17, 10, 14, 24 };
         static readonly PointF[][] SparkAt = {
             new[] { Gfx.P(-13, -5), Gfx.P(12, -7), Gfx.P(0, -13), Gfx.P(-6, 3) },
             new[] { Gfx.P(7, -3), Gfx.P(-5, 6), Gfx.P(9, 9), Gfx.P(1, -7) },
             new[] { Gfx.P(-12, -4), Gfx.P(12, -4), Gfx.P(0, 6), Gfx.P(-4, -7) },
+            new[] { Gfx.P(-2, -10), Gfx.P(14, -7), Gfx.P(6, 4), Gfx.P(19, 2) },
         };
 
         static Color AccMain(CatAcc acc, int slot)
