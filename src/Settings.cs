@@ -91,6 +91,7 @@ namespace MeoGoPhim
         // Chỗ đặt đồng hồ fps / CPU: tl góc trên trái, kb trên bàn phím, custom tự kéo (MeterX/Y: phần nghìn bề rộng / cao cửa sổ mèo)
         public string MeterPos = "tl"; public int MeterX = 15, MeterY = 15;
         public static readonly string[] MeterPosIds = { "tl", "kb", "custom" };
+        public string HideKey = "cam";                      // phím tắt ẩn/hiện mèo (CatForm.HideKeyIds, "off" = tắt)
         public bool BatterySaver = true, Seasonal = true;   // tiết kiệm pin, đồ theo dịp lễ
         public string SeasonGreet = "";                     // ngày đã chúc mừng dịp lễ
         public string MouseStyle = "paw";                   // mèo làm gì khi bạn dùng chuột: paw / tail / off
@@ -360,6 +361,7 @@ namespace MeoGoPhim
                         case "battery": s.BatterySaver = v != "0"; break;
                         case "fps": { int n; if (int.TryParse(v, out n)) s.Fps = n; } break;
                         case "meter": s.ShowMeter = v == "1"; break;
+                        case "hidekey": s.HideKey = Array.IndexOf(CatForm.HideKeyIds, v) >= 0 ? v : "cam"; break;
                         case "meterpos": s.MeterPos = Array.IndexOf(MeterPosIds, v) >= 0 ? v : "tl"; break;
                         case "meterx": s.MeterX = Int(v, 0, 1000, 15); break;
                         case "metery": s.MeterY = Int(v, 0, 1000, 15); break;
@@ -443,7 +445,7 @@ namespace MeoGoPhim
                     "fx_type=" + TypeFx, "fx_typecol=" + TypeFxCol, "fx_typeamt=" + TypeFxAmt, "fx_typesize=" + TypeFxSize,
                     "kb_fx=" + KbFx, "kb_fxcol=" + KbFxCol, "kb_tilt=" + KbTilt, "m_shape=" + MShape, "m_light=" + MLight, "m_col=" + MCol, "m_wire=" + (MWire ? "1" : "0"),
                     "keysnd=" + KeySnd, "keypack=" + KeyPack, "combo=" + (Combo ? "1" : "0"), "combosnd=" + (ComboSnd ? "1" : "0"), "combo_pos=" + ComboPos, "welcomed=" + (Welcomed ? "1" : "0"), "updcheck=" + (UpdCheck ? "1" : "0"),
-                    "goal=" + Goal, "goaldone=" + GoalDone, "battery=" + (BatterySaver ? "1" : "0"), "fps=" + Fps, "meter=" + (ShowMeter ? "1" : "0"), "meterpos=" + MeterPos, "meterx=" + MeterX, "metery=" + MeterY, "seasonal=" + (Seasonal ? "1" : "0"), "seasongreet=" + SeasonGreet, "mousestyle=" + MouseStyle,
+                    "goal=" + Goal, "goaldone=" + GoalDone, "battery=" + (BatterySaver ? "1" : "0"), "fps=" + Fps, "meter=" + (ShowMeter ? "1" : "0"), "meterpos=" + MeterPos, "hidekey=" + HideKey,"meterx=" + MeterX, "metery=" + MeterY, "seasonal=" + (Seasonal ? "1" : "0"), "seasongreet=" + SeasonGreet, "mousestyle=" + MouseStyle,
                     "meow=" + (Meow ? "1" : "0"), "breakon=" + (BreakOn ? "1" : "0"), "breakmin=" + BreakMin, "wpmon=" + (WpmOn ? "1" : "0"), "wpmpos=" + WpmPos, "wpmfmt=" + WpmFmt, "wpmcol=" + WpmCol, "wpmscale=" + WpmScale, "wpmalways=" + (WpmAlways ? "1" : "0"), "meeton=" + (MeetOn ? "1" : "0"),
                     "treatsused=" + TreatsUsed, "fed=" + Fed, "pets=" + Pets, "lifts=" + Lifts, "relaxes=" + Relaxes, "swats=" + Swats,
                     "bestcombo=" + BestCombo, "goalhits=" + GoalHits, "breaks=" + Breaks, "wpmbest=" + WpmBest, "ach=" + Ach, "wpmhist=" + WpmHist,

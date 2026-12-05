@@ -116,7 +116,7 @@ namespace MeoGoPhim
                     Application.SetCompatibleTextRenderingDefault(false);
                     Installer.RefreshVersion(); // sau khi tự cập nhật: sửa số phiên bản trong Settings › Apps
                     var cf = new CatForm();
-                    cf.Shown += delegate { if (!cf.Cfg.Welcomed) cf.BeginInvoke((Action)cf.OpenWelcome); cf.StartUpdateChecks(); cf.ShowWhatsNewIfUpdated(); cf.TrimMemorySoon(); };
+                    cf.Shown += delegate { cf.ApplyHideKey(); ThreadPool.QueueUserWorkItem(delegate { Elevation.FixTaskPath(); }); if (!cf.Cfg.Welcomed) cf.BeginInvoke((Action)cf.OpenWelcome); cf.StartUpdateChecks(); cf.ShowWhatsNewIfUpdated(); cf.TrimMemorySoon(); };
                     // trình cài / gỡ cài đặt báo bản đang chạy thoát
                     using (var quit = new EventWaitHandle(false, EventResetMode.AutoReset, Installer.QuitEventName))
                     {
@@ -200,6 +200,24 @@ namespace MeoGoPhim
             return TaskExists() == create;
         }
         public static bool DeleteTask() { return Schtasks("/Delete /TN " + TaskName + " /F") == 0; }
+
+        // Tác vụ khởi động còn trỏ vào exe khác (bản build thử, bản cũ đã xoá) thì trỏ lại vào bản đã cài.
+        // Chỉ làm khi đang chạy quyền Admin từ chỗ cài: tạo lại tác vụ không cần hỏi UAC.
+        public static void FixTaskPath()
+        {
+            try
+            {
+                if (!IsElevated() || !string.Equals(Application.ExecutablePath, Installer.Exe, StringComparison.OrdinalIgnoreCase)) return;
+                var psi = new ProcessStartInfo("schtasks.exe", "/Query /TN " + TaskName + " /XML") { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true };
+                string xml;
+                using (var pr = Process.Start(psi)) { xml = pr.StandardOutput.ReadToEnd(); pr.WaitForExit(8000); if (pr.ExitCode != 0) return; }
+                int a = xml.IndexOf("<Command>"), b = xml.IndexOf("</Command>");
+                if (a < 0 || b < a) return;
+                string cmd = SecurityElement.FromString("<c>" + xml.Substring(a + 9, b - a - 9) + "</c>").Text.Trim('"', ' ');
+                if (!string.Equals(cmd, Installer.Exe, StringComparison.OrdinalIgnoreCase)) CreateTask();
+            }
+            catch { }
+        }
 
         // Tác vụ Task Scheduler chạy quyền cao lúc đăng nhập, không hiện hộp UAC
         public static bool CreateTask()
