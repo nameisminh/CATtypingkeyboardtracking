@@ -4,7 +4,7 @@
 >
 > - **Cập nhật:** 05/12/2026
 > - **Bản đã phát hành mới nhất:** v3.8.1
-> - **Trên máy:** khớp với GitHub (không có thay đổi chưa commit)
+> - **Trên máy:** có thay đổi chưa commit (05/12: `README.md`, `src\Keyboard.cs`, `src\SettingsForm.Helpers.cs`; kiểu chuột "bi xoay" đổi thành "tối giản"). Xem `git status`.
 > - **Chi tiết từng bản:** `CHANGELOG.md` · Nhật ký làm app cho người không lập trình: `docs/TONG-QUAN.md`
 
 ---
@@ -244,7 +244,7 @@ powershell -ExecutionPolicy Bypass -File .\package.ps1   # → dist\: MeoGoPhim-
 
 Nếu app đang chạy thì build không ghi đè được exe; thoát app trước. Máy có Rust (`cargo`) thì `build.ps1` build luôn `core\` ra `meogo_core.dll` và nhúng vào exe; không có thì bỏ qua, app vẫn chạy bằng cách cũ.
 
-**Cài thử lên máy chủ dự án:** chỉ cài **một lần** khi chủ dự án bảo, không cài đi cài lại sau mỗi lần sửa. Dùng `build\MeoGoPhim.exe --install --silent` rồi tự mở `%LOCALAPPDATA%\Programs\MeoGoPhim\MeoGoPhim.exe --relaunch` (không có `--silent` thì hiện hộp thoại chờ bấm OK, mèo chưa mở lại).
+**Cài thử lên máy chủ dự án:** chỉ cài **một lần** khi chủ dự án bảo, không cài đi cài lại sau mỗi lần sửa. Dùng `build\MeoGoPhim.exe --install --silent`: trình cài chờ mèo cũ thoát rồi tự mở bản mới (nếu lúc đó mèo đang chạy; không thì tự mở `%LOCALAPPDATA%\Programs\MeoGoPhim\MeoGoPhim.exe`). Không có `--silent` thì hiện hộp thoại chờ bấm OK. Trong PowerShell đừng dùng `Start-Process -Wait` (nó chờ cả mèo vừa mở lại nên treo mãi); dùng `-PassThru` rồi `WaitForExit(60000)`, xong so mã băm file đã cài với `build\MeoGoPhim.exe`.
 
 **Chụp ảnh để kiểm tra** (chỉ đổi trong bộ nhớ, không ghi đè thiết lập):
 
@@ -334,23 +334,24 @@ Bản v2.3.0 trở về trước không tự cập nhật được.
 - Trình cài chờ mèo cũ thoát hẳn rồi mới chép, sau đó tự mở lại đúng bản mới (`src/Install.cs`); tự cập nhật chờ mèo cũ tối đa 30 giây (trước 10). Lỗi "bảng chọn tự đóng" hôm 04/12 thật ra là do máy chạy nhầm bản cũ vì lỗ hổng này. **Chưa cài thử** (phải cài đè mèo đang chạy).
 - Bảng chọn có ảnh chỉ vẽ ảnh ô của trang đang xem (12 ô thay vì 54), sang trang thì vẽ tiếp (`DropPopup.PageShown`). Đo với thiết lập mặc định: mở bảng mèo ~150 ms, bàn phím ~105 ms (trước ~150 / ~118 ms); phần lớn thời gian là dựng 54 ô, không phải vẽ ảnh.
 - Yêu thích của danh sách chữ lưu theo mã cố định (`k:<danh sách>/<mã>`, ví dụ `k:font/<spec>`, `k:keysnd/x68`), không theo tên hiển thị; yêu thích kiểu cũ (`l:…`) tự chuyển khi mở danh sách.
-- Thư mục `tests\` (mục 8). `PickerSpeed` đã chạy đạt; các bài khác mới biên dịch, **chưa chạy**.
-- Tuỳ chọn khung hình/giây (Cài đặt › Chung › "Độ mượt", ngay dưới Ngôn ngữ & giao diện): 30, 60 (mặc định), 90, 120, 144, 165, 240, theo màn hình (`cfg.Fps`, khoá `fps`, 0 = theo màn hình). Mọi mức đều chạy bằng `src/FrameTimer.cs` (luồng riêng, đồng hồ chờ độ phân giải cao, gộp nhịp) vì đồng hồ WinForms bị làm tròn (16 ms thành ~31 ms). Cùng số khung áp cho khung xem trước trong Cài đặt và ảnh xem thử nổi (trước 25 khung/giây), cửa sổ Tô màu (trước 20). Lúc rảnh hạ còn 15 nhịp/giây, vẽ 15 / 6 khung/giây (ngủ) tính theo thời gian. Chạy pin + tiết kiệm pin vẫn 30. Đã chạy thử bằng `testsFrameRate.cs`, đạt.
-- Ô tìm cài đặt và ô tìm trong bảng chọn không còn khựng khi gõ nhanh: đợi ngừng gõ 150 / 120 ms mới tìm (Enter tìm ngay), chữ bỏ dấu của mỗi mục tính một lần rồi dùng lại, thẻ kết quả dựng một lần rồi chỉ đổi chữ (trước đây mỗi phím huỷ và tạo lại tới 60 thẻ). Bài thử `tests\SearchTyping.cs` đã biên dịch, **chưa chạy**.
-- Tô màu từng phím: trong cửa sổ Tô màu, bấm một phím chỉ tô phím đó (lưu `kb.k.<mã phím>=RRGGBB` trong `cfg.Paint`, `KbStyle.KeyCols`, `KeyCap.Vk`); giữ Shift khi bấm để tô cả nhóm như trước (mặt phím / phím điểm nhấn). Nút "Bỏ màu từng phím" dưới nhóm Bàn phím. Nút "Hiện mèo" ở góc hình: tắt thì mèo biến mất khỏi hình để tô các phím mèo đang nằm lên. Bài thử `testsPaintKeys.cs` đạt (tô A, vẽ ra đúng A đỏ, S không đổi, bấm chuột thật vào F, bỏ màu, hoàn tác). Chưa thử bằng tay: giữ Shift khi bấm.
-- Phông giống trang web (steamapikey): Be Vietnam Pro (chữ), Bricolage Grotesque (tiêu đề, combo / WPM), JetBrains Mono (tên phím, đồng hồ bàn phím). File `assetsonts*.ttf` (Google Fonts, SIL OFL 1.1) nhúng vào exe dạng `font/<file>` (exe +~675 KB), lúc chạy chép ra `<dữ liệu>onts-builtin` rồi nạp như phông người dùng (nạp thẳng từ bộ nhớ có lúc mất một họ phông). Là phông mặc định; chọn phông khác trong Cài đặt thì phông đó thắng. Mọi chỗ viết cứng "Segoe UI" đổi sang `AppFonts.Std` / `MonoFont`. Bài thử `testsBuiltinFonts.cs` đạt 10/10 lần. **Còn thiếu:** file giấy phép OFL đi kèm phông (giấy phép yêu cầu).
-- **Chưa đo:** độ giật khi gõ 20 phím/giây có ảnh phủ bàn phím (`tests\TypingJank.cs` đã viết sẵn). Đo xong báo số trước khi sửa gì.
+- Thư mục `tests\` (mục 8). Các bài đã chạy đạt (04/12).
+- Tuỳ chọn khung hình/giây (Cài đặt › Chung › "Độ mượt", ngay dưới Ngôn ngữ & giao diện): 30, 60 (mặc định), 90, 120, 144, 165, 240, theo màn hình (`cfg.Fps`, khoá `fps`, 0 = theo màn hình). Mọi mức đều chạy bằng `src/FrameTimer.cs` (luồng riêng, đồng hồ chờ độ phân giải cao, gộp nhịp) vì đồng hồ WinForms bị làm tròn (16 ms thành ~31 ms). Cùng số khung áp cho khung xem trước trong Cài đặt và ảnh xem thử nổi (trước 25 khung/giây), cửa sổ Tô màu (trước 20). Lúc rảnh hạ còn 15 nhịp/giây, vẽ 15 / 6 khung/giây (ngủ) tính theo thời gian. Chạy pin + tiết kiệm pin vẫn 30. Đã chạy thử bằng `tests\FrameRate.cs`, đạt.
+- Ô tìm cài đặt và ô tìm trong bảng chọn không còn khựng khi gõ nhanh: đợi ngừng gõ 150 / 120 ms mới tìm (Enter tìm ngay), chữ bỏ dấu của mỗi mục tính một lần rồi dùng lại, thẻ kết quả dựng một lần rồi chỉ đổi chữ (trước đây mỗi phím huỷ và tạo lại tới 60 thẻ). Bài thử `tests\SearchTyping.cs` đạt (mỗi phím ≤ 12 ms).
+- Tô màu từng phím: trong cửa sổ Tô màu, bấm một phím chỉ tô phím đó (lưu `kb.k.<mã phím>=RRGGBB` trong `cfg.Paint`, `KbStyle.KeyCols`, `KeyCap.Vk`); giữ Shift khi bấm để tô cả nhóm như trước (mặt phím / phím điểm nhấn). Nút "Bỏ màu từng phím" dưới nhóm Bàn phím. Nút "Hiện mèo" ở góc hình: tắt thì mèo biến mất khỏi hình để tô các phím mèo đang nằm lên. Bài thử `tests\PaintKeys.cs` đạt (tô A, vẽ ra đúng A đỏ, S không đổi, bấm chuột thật vào F, bỏ màu, hoàn tác). Giữ Shift khi bấm: bài thử bấm với Shift thật, đạt. Từ v3.6.0 còn có: bấm rồi kéo để tô liền nhiều phím (một lần Hoàn tác), Ctrl + bấm tô cả hàng, nút tô theo nhóm (chữ cái / số / phím F / phím khác), chuyển màu ngang bàn phím (`tests\PaintMany.cs`).
+- Phông giống trang web (steamapikey): Be Vietnam Pro (chữ), Bricolage Grotesque (tiêu đề, combo / WPM), JetBrains Mono (tên phím, đồng hồ bàn phím). File `assets\fonts\*.ttf` (Google Fonts, SIL OFL 1.1) nhúng vào exe dạng `font/<file>` (exe +~675 KB), lúc chạy chép ra `<dữ liệu>\fonts-builtin` rồi nạp như phông người dùng (nạp thẳng từ bộ nhớ có lúc mất một họ phông). Là phông mặc định; chọn phông khác trong Cài đặt thì phông đó thắng. Mọi chỗ viết cứng "Segoe UI" đổi sang `AppFonts.Std` / `MonoFont`. Bài thử `tests\BuiltinFonts.cs` đạt 10/10 lần. **Còn thiếu:** file giấy phép OFL đi kèm phông (giấy phép yêu cầu).
 
 **Đã sửa ở v3.6.0** (tìm được khi test 03/12/2026):
-- Rò bộ nhớ khi mở / đóng Cài đặt: `helpTip` (ToolTip) không được Dispose, cửa sổ ToolTip giữ cả cửa sổ Cài đặt. Đã Dispose, và khi đóng Cài đặt buông hết trang / danh sách. Còn lại: chương trình trợ năng / bộ gõ (UI Automation) đôi khi giữ cửa sổ đã đóng qua đối tượng trợ năng, app không chặn được; cửa sổ bị giữ chỉ còn ~15 KB. Bài thử `testsSettingsMemory.cs` (30 lần mở / đóng, đừng chạy khi người dùng đang dùng máy).
+- Rò bộ nhớ khi mở / đóng Cài đặt: `helpTip` (ToolTip) không được Dispose, cửa sổ ToolTip giữ cả cửa sổ Cài đặt. Đã Dispose, và khi đóng Cài đặt buông hết trang / danh sách. Còn lại: chương trình trợ năng / bộ gõ (UI Automation) đôi khi giữ cửa sổ đã đóng qua đối tượng trợ năng, app không chặn được; cửa sổ bị giữ chỉ còn ~15 KB. Bài thử `tests\SettingsMemory.cs` (30 lần mở / đóng, đừng chạy khi người dùng đang dùng máy).
 - Đèn bàn phím: hàng Hiệu ứng trước hàng Màu, ô màu riêng chỉ hiện khi chọn "Màu riêng" (`WithOwnColor`).
 - Mở exe lần hai: bản mới bật sự kiện `MeoGoPhim_Show_7f3a`, mèo đang chạy gọi `Summon` (hiện mèo, mở / đưa Cài đặt lên trước).
 - Gỡ cài đặt: `Environment.Exit(0)` ngay sau OK cuối; cmd xoá thư mục thử lại mỗi giây tới 30 lần. Chưa đo lại trên máy thật (gỡ thật sẽ gỡ bản đang cài).
 - Chế độ họp: dấu micro của app không đóng gói chỉ tính khi đúng file exe đó (so đường dẫn đầy đủ) đang chạy (`RunningAt`).
 - Chưa test: ô mật khẩu trong trình duyệt, Ctrl+Alt+Del / khoá máy thật, game quyền Admin, đổi màn hình / DPI, ngủ máy, tự cập nhật, chế độ họp với cuộc gọi Zoom / Teams thật, phần Rust trên máy khác (Windows 10, máy không có Media Foundation).
 
+**Cảnh báo virus (04/12/2026, chưa xử lý xong):** VirusTotal quét `MeoGoPhim.exe` v3.6.0 (SHA-256 `276bf9ee…7847677`): 2/68 báo, Kaspersky `HEUR:Trojan.Win32.Generic` và Trapmine `Malicious.moderate.ml.score` (cả hai đoán theo hành vi / máy học, 66 trình còn lại sạch). Gần như chắc là báo nhầm: app bắt phím toàn hệ thống (giống keylogger), chưa ký số, giải nén DLL / phông ra đĩa, tự chạy cùng Windows, gỡ cài đặt bằng cmd xoá thư mục. Để dò nguyên nhân đã build 6 bản thử trong `dist\vt` (không commit): `MeoGoPhim-3.5.0.exe`, `v360-rebuild` (build lại không đổi), `v360-no-procpath` (bỏ `RunningAt` đọc đường dẫn tiến trình), `v360-old-uninstall` (lệnh xoá thư mục kiểu cũ), `v360-no-foreground` (bỏ `AllowSetForegroundWindow`), `v360-none-of-3`. **Chưa tải lên VirusTotal** (cần chủ dự án tự tải hoặc kết nối Claude in Chrome). Cách đọc: 3.5.0 cũng bị → do thứ có từ trước, báo nhầm cho Kaspersky; chỉ bản 3.6.0 bị → bản thử nào sạch thì phần bị bỏ ở bản đó là thủ phạm. Báo nhầm: https://opentip.kaspersky.com/ (chủ dự án tự gửi).
+
 **Việc tiếp theo:**
-1. Sửa các lỗi "Còn mở" ở trên nếu chủ dự án đồng ý (test trước, hỏi rồi mới sửa).
+1. Dò cảnh báo virus ở trên (tải 6 bản thử lên VirusTotal), rồi đổi phần gây cảnh báo hoặc báo nhầm cho Kaspersky.
 2. Ý tưởng: nút "Gõ thử" cạnh khung xem trước; chọn gõ tiếng Việt / tiếng Anh cho tên phím.
 
 **Đã quyết định:**
