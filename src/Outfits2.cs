@@ -18,6 +18,7 @@ namespace MeoGoPhim
                 case "congchua": case "thienthan": x1 = b.Right - 3f; break;
                 case "vaydautay": x1 = b.Right - 4f; break;
                 case "bingo": x1 = b.Right - 2f; break;
+                case "jersey": x1 = b.Right - 4f; break;
                 default: OutfitSpan3(id, b, ref x1); break;
             }
         }
@@ -25,7 +26,7 @@ namespace MeoGoPhim
         static bool OutfitLace(string id) { return id == "vay" || id == "congchua" || id == "vaydautay" || id == "anhdao"; }
         static Color OutfitBase(string id, Color main)
         {
-            if (id == "aosoc" || id == "thuythu" || id == "cuopbien") return Gfx.C("FAF8F2");
+            if (id == "aosoc" || id == "thuythu" || id == "cuopbien" || id == "juve") return Gfx.C("FAF8F2");
             return main;
         }
 
@@ -200,8 +201,11 @@ namespace MeoGoPhim
                 case "jersey":
                 {
                     // áo bóng đá: số 10, hai sọc trắng ở gấu
-                    using (var w = new Pen(Color.White, 1.5f)) { RingLine(g, w, b, hem - 3.4f); RingLine(g, w, b, hem - 6f); }
-                    BigNumber(g, "10", L + W * 0.66f, T + H * 0.5f, 9.5f);
+                    using (var w = new Pen(Color.White, 1.5f)) { RingLine(g, w, b, R - 3.6f); RingLine(g, w, b, R - 6f); }
+                    string jn = ShirtNum("10");
+                    float lx, nx, ns; KitLayout(headR, R, jn, R - 6.8f, out lx, out nx, out ns);
+                    if (DrawShirtLogo(g, id, lx, T + H * 0.38f, 5.2f)) BigNumber(g, jn, nx, T + H * 0.5f, ns);
+                    else BigNumber(g, jn, (headR + 6 + R - 6.8f) / 2, T + H * 0.5f, Math.Min(10f, (R - 6.8f - headR - 7) / (jn.Length >= 2 ? 1.12f : 0.66f)));
                     break;
                 }
                 default: OutfitDetail3(g, id, b, hd, hem, headR, tt, main); break;
@@ -450,8 +454,10 @@ namespace MeoGoPhim
         }
 
         // Số trên áo: chữ đậm trắng viền đen
-        static void BigNumber(Graphics g, string s, float x, float y, float size)
+        static void BigNumber(Graphics g, string s, float x, float y, float size) { BigNumber(g, s, x, y, size, Color.White); }
+        static void BigNumber(Graphics g, string s, float x, float y, float size, Color fill)
         {
+            if (size <= 0) return;
             try
             {
                 using (var fam = new FontFamily("Segoe UI"))
@@ -459,8 +465,11 @@ namespace MeoGoPhim
                 using (var fmt = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                 {
                     path.AddString(s, fam, (int)FontStyle.Bold, size, new PointF(x, y), fmt);
+                    using (var m = g.Transform)
+                        if (m.Elements[0] * m.Elements[3] - m.Elements[1] * m.Elements[2] < 0)
+                            using (var flip = new Matrix(-1, 0, 0, 1, 2 * x, 0)) path.Transform(flip);
                     using (var ol = new Pen(Ink, 1.6f) { LineJoin = LineJoin.Round }) g.DrawPath(ol, path);
-                    g.FillPath(Brushes.White, path);
+                    using (var fb = new SolidBrush(fill)) g.FillPath(fb, path);
                 }
             }
             catch (ArgumentException) { }

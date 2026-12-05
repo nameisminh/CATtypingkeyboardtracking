@@ -89,6 +89,25 @@ namespace MeoGoPhim
         // Đếm số khung thật sự vẽ ra, số nhịp đồng hồ và phần trăm CPU của app (trên tổng mọi nhân) trong mỗi giây.
         int meterFrames, meterTicks; double meterT0 = -1; TimeSpan meterCpu0; System.Drawing.Font meterFont;
         internal string MeterText = "";
+        System.Drawing.RectangleF meterRect;   // chỗ đồng hồ vừa vẽ (đơn vị cửa sổ chưa nhân S), để bấm kéo
+        bool meterDrag; System.Drawing.PointF meterGrab;
+        public void SetMeterPos(string id)
+        {
+            cfg.MeterPos = Array.IndexOf(Settings.MeterPosIds, id) >= 0 ? id : "tl";
+            if (id == "custom" && meterRect.Width > 0) { cfg.MeterX = (int)(meterRect.X / W * 1000); cfg.MeterY = (int)(meterRect.Y / H * 1000); }
+            cfg.Save(); Render(); NotifySettings();
+        }
+        bool HitMeter(System.Drawing.Point client)
+        {
+            return cfg.ShowMeter && MeterText.Length > 0 && meterRect.Contains(client.X / S, client.Y / S);
+        }
+        // Kéo đồng hồ: đổi sang "Tự kéo" và lưu chỗ mới (phần nghìn khung cửa sổ, đổi cỡ mèo vẫn đúng chỗ)
+        void MeterDragTo(System.Drawing.Point client)
+        {
+            float x = Gfx.Clamp(client.X / S - meterGrab.X, 0, W - meterRect.Width), y = Gfx.Clamp(client.Y / S - meterGrab.Y, 0, H - meterRect.Height);
+            cfg.MeterPos = "custom"; cfg.MeterX = (int)(x / W * 1000); cfg.MeterY = (int)(y / H * 1000);
+            Render();
+        }
         public void SetShowMeter(bool on) { cfg.ShowMeter = on; cfg.Save(); meterT0 = -1; MeterText = ""; Render(); NotifySettings(); }
         void MeterTick() { if (cfg.ShowMeter) meterTicks++; }
         static TimeSpan CpuNow() { try { using (var p = System.Diagnostics.Process.GetCurrentProcess()) return p.TotalProcessorTime; } catch { return TimeSpan.Zero; } }
@@ -111,9 +130,18 @@ namespace MeoGoPhim
             var st = g.Save();
             g.ResetTransform(); g.ScaleTransform(S, S);
             var sz = g.MeasureString(MeterText, meterFont);
-            using (var b = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(170, 10, 10, 12)))
-            using (var p = Gfx.RR(4, 4, sz.Width + 8, sz.Height + 2, 5)) g.FillPath(b, p);
-            using (var b = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(235, 139, 240, 168))) g.DrawString(MeterText, meterFont, b, 8, 5);
+            float w = sz.Width + 8, h = sz.Height + 2, x, y;
+            switch (cfg.MeterPos)
+            {
+                case "kb": x = KX + KW / 2 - w / 2; y = KY - h - 54; break;          // giữa phía trên bàn phím, cao hơn đầu mèo đang nằm và hàng tên phím
+                case "custom": x = cfg.MeterX / 1000f * W; y = cfg.MeterY / 1000f * H; break;
+                default: x = 4; y = 4; break;
+            }
+            x = Gfx.Clamp(x, 0, W - w); y = Gfx.Clamp(y, 0, H - h);
+            meterRect = new System.Drawing.RectangleF(x, y, w, h);
+            using (var b = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(meterDrag ? 215 : 170, 10, 10, 12)))
+            using (var p = Gfx.RR(x, y, w, h, 5)) g.FillPath(b, p);
+            using (var b = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(235, 139, 240, 168))) g.DrawString(MeterText, meterFont, b, x + 4, y + 1);
             g.Restore(st);
         }
     }

@@ -165,6 +165,7 @@ namespace MeoGoPhim
     class CatAcc
     {
         public string Head = "", Neck = "", Face = "", Body = "";
+        public string Num = "";   // số áo bóng đá ("" = số mặc định)
         public Color HeadCol = Color.Empty, NeckCol = Color.Empty, FaceCol = Color.Empty, BodyCol = Color.Empty; // Empty = màu gốc
         public string Fx = "";   // hiệu ứng phụ kiện: laplanh, cauvong, phatsang, nhun
         public static readonly string[] FxIds = { "", "laplanh", "cauvong", "phatsang", "nhun" };
@@ -262,6 +263,8 @@ namespace MeoGoPhim
                 case "aocauvong": return Gfx.C("8C6DD8");
                 case "vest": return Gfx.C("26262E");
                 case "anhdao": return Gfx.C("FFD6E3");
+                case "juve": return Gfx.C("1E1E22");
+                case "mu": return Gfx.C("D7191F");
                 default: return Gfx.C("FFFFFF");
             }
         }
@@ -274,7 +277,7 @@ namespace MeoGoPhim
         // 6 món cuối là quà theo mốc ngày dùng app (khoá tới khi đạt thành tựu dayN)
         public static readonly string[] BodyIds = { "", "aothun", "aosoc", "hoodie", "aolen", "aophao", "vay", "aomua", "dongu", "yem", "sieunhan",
             "aogam", "congchua", "noel", "thuythu", "tapde", "ong", "thienthan", "hawaii", "hiepsi", "bingo", "dokylan", "vaydautay", "jersey",
-            "hoangtu", "ninja", "cuopbien", "aobep", "bacsi", "gautruc", "tienca", "aocauvong", "vest", "anhdao",
+            "hoangtu", "ninja", "cuopbien", "aobep", "bacsi", "gautruc", "tienca", "aocauvong", "vest", "anhdao", "juve", "mu",
             "bomber", "yukata", "khunglong", "phapsu", "vutru", "aodai" };
         public static string Name(string id)
         {
@@ -359,6 +362,8 @@ namespace MeoGoPhim
                 case "aocauvong": return L.T("Áo len cầu vồng", "Rainbow sweater");
                 case "vest": return L.T("Bộ vest", "Tuxedo");
                 case "anhdao": return L.T("Váy hoa anh đào", "Cherry blossom dress");
+                case "juve": return L.T("Áo Juventus", "Juventus kit");
+                case "mu": return L.T("Áo MU", "Man United kit");
                 default: return L.T("Không", "None");
             }
         }
@@ -540,7 +545,7 @@ namespace MeoGoPhim
                     }
                 g.FillPath(fur, bodyPath); g.FillEllipse(fur, hind);
                 BodyPattern(g, lk, body, hind);
-                if (outfit != "") { Use(acc, 3, tt); wear = DrawOutfit(g, outfit, body, hind, headK, tt, lk.Fluffy); } // áo mặc trên lông, dưới đầu
+                if (outfit != "") { Use(acc, 3, tt); shirtNum = acc.Num; wear = DrawOutfit(g, outfit, body, hind, headK, tt, lk.Fluffy); } // áo mặc trên lông, dưới đầu
                 if (acc != null) { AccGlow(g, acc, 1, tt); Use(acc, 1, tt); DrawNeckAcc(g, acc.Neck, false); } // vòng cổ nằm sau đầu, chỉ lộ ra ở chỗ cổ
                 // đầu nằm trước thân: viền đầu vẽ đè lên thân, rồi tai liền vào đầu
                 g.DrawPath(ol, headPath);

@@ -275,7 +275,7 @@ namespace MeoGoPhim
             catAcc = new CatAcc
             {
                 Head = cfg.AccHead, Neck = cfg.AccNeck, Face = cfg.AccFace, Body = cfg.AccBody, Fx = cfg.AccFx,
-                HeadCol = AccCol(cfg.AccHeadCol), NeckCol = AccCol(cfg.AccNeckCol), FaceCol = AccCol(cfg.AccFaceCol), BodyCol = AccCol(cfg.AccBodyCol),
+                HeadCol = AccCol(cfg.AccHeadCol), NeckCol = AccCol(cfg.AccNeckCol), FaceCol = AccCol(cfg.AccFaceCol), BodyCol = AccCol(cfg.AccBodyCol), Num = cfg.AccBodyNum,
             };
             seasonDay = DateTime.Today;
             if (cfg.Seasonal) Season.Dress(catAcc, Season.Id(seasonDay));
@@ -361,6 +361,48 @@ namespace MeoGoPhim
         {
             string v = c.IsEmpty ? "" : Hex(c);
             if (slot == 0) cfg.AccHeadCol = v; else if (slot == 1) cfg.AccNeckCol = v; else if (slot == 2) cfg.AccFaceCol = v; else cfg.AccBodyCol = v;
+            LookChanged();
+        }
+
+        // Logo trên áo bóng đá: chép ảnh người dùng chọn thành logos/<id>.png (thu nhỏ còn tối đa 256px). source = null: bỏ logo
+        public bool SetShirtLogo(string id, string source)
+        {
+            try
+            {
+                string dest = Path.Combine(MiniCat.LogoDir, id + ".png");
+                if (source == null) { if (File.Exists(dest)) File.Delete(dest); }
+                else
+                {
+                    using (var src = Image.FromFile(source))
+                    {
+                        float k = Math.Min(1f, 256f / Math.Max(src.Width, src.Height));
+                        int w = Math.Max(1, (int)(src.Width * k)), h = Math.Max(1, (int)(src.Height * k));
+                        using (var bmp = new Bitmap(w, h))
+                        {
+                            using (var g = Graphics.FromImage(bmp))
+                            {
+                                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                                g.DrawImage(src, 0, 0, w, h);
+                            }
+                            Directory.CreateDirectory(MiniCat.LogoDir);
+                            bmp.Save(dest, System.Drawing.Imaging.ImageFormat.Png);
+                        }
+                    }
+                }
+                MiniCat.ResetLogos();
+                LookChanged();
+                return true;
+            }
+            catch { return false; }
+        }
+
+        // Số áo bóng đá: tối đa 2 chữ số, "" = số mặc định của áo
+        public void SetShirtNumber(string s)
+        {
+            var d = new System.Text.StringBuilder();
+            foreach (char ch in s ?? "") if (ch >= '0' && ch <= '9' && d.Length < 2) d.Append(ch);
+            if (cfg.AccBodyNum == d.ToString()) return;
+            cfg.AccBodyNum = d.ToString();
             LookChanged();
         }
 

@@ -80,6 +80,11 @@ namespace MeoGoPhim
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
+            if (e.Button == MouseButtons.Left && HitMeter(e.Location))
+            {
+                meterDrag = true; meterGrab = new PointF(e.X / S - meterRect.X, e.Y / S - meterRect.Y); Capture = true;
+                return;
+            }
             if (e.Button == MouseButtons.Left && HitYarn(e.Location)) { FlickYarn(ToScene(e.Location).X); return; } // hất cuộn len
             if (e.Button == MouseButtons.Left && HitCat(e.Location))
             {
@@ -104,6 +109,8 @@ namespace MeoGoPhim
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
+            if (meterDrag) { MeterDragTo(e.Location); return; }
+            if (HitMeter(e.Location)) { if (Cursor != Cursors.SizeAll) Cursor = Cursors.SizeAll; return; }
             if (downOnCat)
             {
                 float mdx = e.X - downPt.X, mdy = e.Y - downPt.Y;
@@ -117,6 +124,7 @@ namespace MeoGoPhim
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
+            if (meterDrag) { meterDrag = false; Capture = false; cfg.Save(); NotifySettings(); Render(); return; }
             if (!downOnCat) return;
             downOnCat = false;
             Capture = false;
@@ -126,6 +134,7 @@ namespace MeoGoPhim
         protected override void OnMouseCaptureChanged(EventArgs e)
         {
             base.OnMouseCaptureChanged(e);
+            if (meterDrag && !Capture) { meterDrag = false; cfg.Save(); NotifySettings(); }
             // mất chuột giữa chừng (Alt+Tab, hộp thoại bật lên…): thả mèo xuống, đừng để treo lơ lửng
             if (downOnCat && !Capture) { downOnCat = false; if (holdMode == 1) DropCat(); }
         }

@@ -92,7 +92,7 @@ namespace MeoGoPhim
                     for (int i = 0; i < ocount; i++)
                     {
                         int pose = -1, shape;
-                        var a = new CatAcc();
+                        var a = new CatAcc { Num = Environment.GetEnvironmentVariable("MEO_NUM") ?? "" };
                         string title;
                         CatColors lk;
                         if (i < ids.Length)
@@ -453,6 +453,38 @@ namespace MeoGoPhim
                     g1.ScaleTransform(2, 2);
                     f.DrawScene(g1);
                     one.Save(path);
+                }
+                f.tray.Visible = false; f.tray.Dispose();
+                return;
+            }
+            if (mode == "meter")
+            {
+                // đồng hồ fps / CPU ở 3 chỗ: góc mèo, trên bàn phím, tự kéo (giữa bên phải)
+                f.cfg.Png1 = ""; f.LoadPngs(); f.cfg.PetName = ""; f.cfg.KbStyleId = KbStyle.All[0].Id; f.ResolveLook();
+                f.cfg.ShowMeter = true; f.MeterText = "60 fps · 60 Hz · CPU 0.8%";
+                string[] pos = { "tl", "kb", "custom" };
+                float sc = f.S;
+                using (var sheet = new Bitmap((int)(W * sc) * 3, (int)(H * sc)))
+                using (var g = Graphics.FromImage(sheet))
+                {
+                    g.Clear(Gfx.C("8A93A6"));
+                    for (int i = 0; i < 3; i++)
+                    {
+                        f.cfg.MeterPos = pos[i]; f.cfg.MeterX = 560; f.cfg.MeterY = 380;
+                        f.t = 100.0; f.lastInput = 100.0; f.popups.Clear();
+                        using (var cell = new Bitmap((int)(W * sc), (int)(H * sc)))
+                        {
+                            using (var cg = Graphics.FromImage(cell))
+                            {
+                                cg.SmoothingMode = SmoothingMode.AntiAlias; cg.TextRenderingHint = TextRenderingHint.AntiAlias;
+                                cg.ScaleTransform(sc, sc);
+                                f.DrawScene(cg);
+                                f.DrawMeter(cg);
+                            }
+                            g.DrawImage(cell, i * (int)(W * sc), 0);
+                        }
+                    }
+                    sheet.Save(path);
                 }
                 f.tray.Visible = false; f.tray.Dispose();
                 return;

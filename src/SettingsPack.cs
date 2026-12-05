@@ -4,6 +4,7 @@
 //   files/fonts/<tên>         phông nạp từ file (font_*=file:<tên>)
 //   files/characters/<tên>    ảnh nhân vật (png1=, png2=)
 //   files/sounds/<tên>        tiếng mèo riêng (meowfile=)
+//   files/logos/<id áo>.png   logo trên áo bóng đá (cả thư mục)
 //   files/packs/<tên>[/…]     gói tiếng gõ: cả thư mục Mechvibes, hoặc một file âm thanh (keypack=)
 // Khi nhập, các file được bung vào thư mục dữ liệu của máy đó (Settings.Dir) và "@data/" đổi thành đường dẫn thật.
 using System;
@@ -17,7 +18,7 @@ namespace MeoGoPhim
     static class SettingsPack
     {
         const string DataTag = "@data/";
-        static readonly string[] Folders = { "kbart", "fonts", "characters", "sounds", "packs" };
+        static readonly string[] Folders = { "kbart", "fonts", "characters", "sounds", "packs", "logos" };
 
         public static bool IsZipName(string path) { return path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase); }
         public static bool IsZip(string path)
@@ -51,6 +52,9 @@ namespace MeoGoPhim
                     case "keypack": lines[j] = k + "=" + Pack(files, "packs", v); break;
                 }
             }
+            // logo trên áo: cả thư mục logos (không có dòng thiết lập riêng)
+            try { if (Directory.Exists(MiniCat.LogoDir)) foreach (var f in Directory.GetFiles(MiniCat.LogoDir, "*.png")) Add(files, "logos/" + Path.GetFileName(f), f); }
+            catch { }
             string tmp = path + ".tmp";
             if (File.Exists(tmp)) File.Delete(tmp);
             using (var z = ZipFile.Open(tmp, ZipArchiveMode.Create))

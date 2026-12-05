@@ -136,6 +136,40 @@ namespace MeoGoPhim
                     ChipHolder(UI.Card, AccFxNames(), delegate(int i) { cat.SetAccessoryFx(CatAcc.FxIds[i]); },
                         delegate { return Array.IndexOf(CatAcc.FxIds, cat.Cfg.AccFx); }, LineW, favKey: "accfx", ids: CatAcc.FxIds) });
             FoldEnd(p, ref y, fAcc);
+            var num = MakeText(UI.D(70), delegate { return cat.Cfg.AccBodyNum; }, delegate(string s) { cat.SetShirtNumber(s); }, "10");
+            num.MaxLength = 2;
+            Row(p, ref y, L.T("Số áo bóng đá", "Football shirt number"),
+                L.T("Số in trên áo bóng đá, áo Juventus, áo MU (0–99). Để trống thì dùng số mặc định của áo.",
+                    "The number printed on the football, Juventus and Man United shirts (0–99). Leave empty for the shirt's own number."), num);
+            var logoBtns = new Panel { BackColor = UI.Card };
+            var lb = ChipRow(logoBtns, 0, 0, new[] { L.T("Chọn ảnh logo…", "Choose logo image…"), L.T("Bỏ ảnh", "Remove") },
+                delegate(int i)
+                {
+                    string id = cat.Cfg.AccBody;
+                    if (Array.IndexOf(MiniCat.LogoShirts, id) < 0)
+                    {
+                        MessageBox.Show(this, L.T("Hãy cho mèo mặc áo bóng đá, áo Juventus hoặc áo MU trước, rồi chọn logo cho áo đó.",
+                            "Dress the cat in the football, Juventus or Man United shirt first, then pick a logo for it."), Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        return;
+                    }
+                    if (i == 1) { cat.SetShirtLogo(id, null); return; }
+                    using (var d = new OpenFileDialog
+                    {
+                        Title = L.T("Chọn ảnh logo cho áo", "Choose a logo for the shirt"),
+                        Filter = L.T("Ảnh", "Images") + " (*.png;*.jpg;*.gif;*.bmp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp",
+                        CheckFileExists = true
+                    })
+                    {
+                        if (d.ShowDialog(this) != DialogResult.OK) return;
+                        if (!cat.SetShirtLogo(id, d.FileName))
+                            MessageBox.Show(this, L.T("Không mở được ảnh này. Hãy thử một file PNG khác.", "Couldn't open this image. Try another PNG file."),
+                                Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                }, null);
+            logoBtns.Size = new Size(lb[1].Right + 1, lb[1].Height + 1);
+            Row(p, ref y, L.T("Logo trên áo", "Logo on the shirt"),
+                L.T("Chọn ảnh logo (nên là PNG nền trong suốt) cho áo bóng đá đang mặc; mỗi áo nhớ logo riêng. Ảnh chỉ nằm trên máy bạn. Bạn tự chịu trách nhiệm về bản quyền của ảnh.",
+                    "Pick a logo image (a transparent PNG works best) for the football shirt being worn; each shirt keeps its own logo. The image stays on your PC. You are responsible for the image's copyright."), logoBtns);
 
             Section(p, ref y, L.T("Tên", "Name"));
             var name = new TextBox { Font = fBody, BackColor = UI.Field, ForeColor = UI.Text, BorderStyle = BorderStyle.FixedSingle, Width = UI.D(220), MaxLength = 24 };

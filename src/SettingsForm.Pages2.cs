@@ -380,10 +380,16 @@ namespace MeoGoPhim
                     "Default 60. Pick 120/144 or match display on a high refresh rate screen: the cat, keyboard and the previews in Settings / Paint move more smoothly, using a bit more CPU while typing. When idle it still draws 15 frames per second; on battery with battery saver, 30."),
                 ChipHolder(UI.Card, fpsNames, delegate(int i) { cat.SetFps(CatForm.FpsChoices[i]); },
                     delegate { return Array.IndexOf(CatForm.FpsChoices, cat.Cfg.Fps); }));
-            Row(p, ref y, L.T("Hiện fps & CPU ở góc mèo", "Show fps & CPU in the cat's corner"),
-                L.T("Góc trên bên trái cửa sổ mèo: số khung vẽ mỗi giây, nhịp đồng hồ (Hz) và phần trăm CPU app đang dùng (trên tổng mọi nhân). Lúc rảnh mèo chỉ vẽ 15 khung/giây nên số fps thấp là bình thường.",
-                    "Top-left of the cat window: frames drawn per second, clock rate (Hz) and how much CPU the app uses (of all cores). When idle the cat only draws 15 frames per second, so a low fps there is normal."),
+            Row(p, ref y, L.T("Hiện fps & CPU", "Show fps & CPU"),
+                L.T("Trên cửa sổ mèo: số khung vẽ mỗi giây, nhịp đồng hồ (Hz) và phần trăm CPU app đang dùng (trên tổng mọi nhân). Lúc rảnh mèo chỉ vẽ 15 khung/giây nên số fps thấp là bình thường.",
+                    "On the cat window: frames drawn per second, clock rate (Hz) and how much CPU the app uses (of all cores). When idle the cat only draws 15 frames per second, so a low fps there is normal."),
                 MakeToggle(delegate { return cat.Cfg.ShowMeter; }, delegate(bool on) { cat.SetShowMeter(on); }));
+            Row(p, ref y, L.T("Chỗ đặt fps & CPU", "fps & CPU position"),
+                L.T("Góc trên bên trái cửa sổ mèo, ngay trên mép bàn phím, hoặc tự kéo: bấm giữ đồng hồ trên cửa sổ mèo rồi kéo tới chỗ bạn muốn (kéo xong tự chuyển sang \"Tự kéo\").",
+                    "Top-left of the cat window, just above the keyboard, or your own spot: press and drag the meter on the cat window to move it (dragging switches to \"Custom\")."),
+                ChipHolder(UI.Card, new[] { L.T("Góc mèo", "Corner"), L.T("Trên bàn phím", "Above keyboard"), L.T("Tự kéo", "Custom") },
+                    delegate(int i) { cat.SetMeterPos(Settings.MeterPosIds[i]); },
+                    delegate { return Array.IndexOf(Settings.MeterPosIds, cat.Cfg.MeterPos); }));
 
             // ----- Phông chữ: cả app, hoặc riêng từng chỗ trên mèo -----
             Section(p, ref y, L.T("Phông chữ", "Fonts"),

@@ -81,7 +81,14 @@ namespace MeoGoPhim
             Invalidate();
         }
 
-        protected override void OnMouseEnter(EventArgs e) { Focus(); base.OnMouseEnter(e); }
+        // Giành focus để lăn chuột phóng to được. Nhưng khung đang khuất một phần trong trang cuộn thì không:
+        // focus vào sẽ làm trang tự cuộn để hiện đủ khung (trang giật khi bạn đang lăn, để lại vệt vẽ cũ).
+        protected override void OnMouseEnter(EventArgs e)
+        {
+            var sp = Parent as ScrollableControl;
+            if (sp == null || !sp.AutoScroll || sp.ClientRectangle.Contains(Bounds)) Focus();
+            base.OnMouseEnter(e);
+        }
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             zoom = Gfx.Clamp(zoom * (e.Delta > 0 ? 1.15f : 1 / 1.15f), 0.5f, 4f);

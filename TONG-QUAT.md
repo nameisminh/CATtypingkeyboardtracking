@@ -3,7 +3,7 @@
 > Bản tóm tắt để chuyển dự án sang phiên làm việc, máy hoặc công cụ khác. Đọc file này trước.
 >
 > - **Cập nhật:** 05/12/2026
-> - **Bản đã phát hành mới nhất:** v3.8.0
+> - **Bản đã phát hành mới nhất:** v3.8.1
 > - **Trên máy:** khớp với GitHub (không có thay đổi chưa commit)
 > - **Chi tiết từng bản:** `CHANGELOG.md` · Nhật ký làm app cho người không lập trình: `docs/TONG-QUAN.md`
 
@@ -26,8 +26,8 @@
 |---|---|
 | Repo trên máy | `C:\Users\ming\Documents\GitHub\typingkeyboardtracking` |
 | Repo GitHub | `https://github.com/nameisminh/CATtypingkeyboardtracking` (**Public**, nhánh `main`) |
-| Bản mới nhất | Release **v3.8.0** (Latest) |
-| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2, v3.3.0, v3.4.0, v3.5.0, v3.6.0, v3.7.0, v3.8.0 |
+| Bản mới nhất | Release **v3.8.1** (Latest) |
+| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2, v3.3.0, v3.4.0, v3.5.0, v3.6.0, v3.7.0, v3.8.0, v3.8.1 |
 | Dữ liệu người dùng | Thư mục `MeoGoPhim-data` cạnh file exe (xem mục 7) |
 
 ---
@@ -36,7 +36,7 @@
 
 **Mèo**
 - 29 loại mèo, mỗi loại có hoạ tiết, dáng tai, màu mắt riêng; hoặc tự chọn màu lông, màu sọc.
-- Phụ kiện (đầu, cổ, kính, trang phục) có màu và hiệu ứng riêng; 39 bộ trang phục (từ v3.8.0, 6 bộ mở theo mốc ngày dùng); đồ theo dịp lễ; "Random phối đồ".
+- Phụ kiện (đầu, cổ, kính, trang phục) có màu và hiệu ứng riêng; 41 bộ trang phục (từ v3.8.0, 6 bộ mở theo mốc ngày dùng; áo bóng đá có số áo tuỳ chỉnh và logo riêng từ ảnh người dùng chọn, thư mục `logos`); đồ theo dịp lễ; "Random phối đồ".
 - Thay mèo bằng ảnh PNG của bạn, kèm ảnh "đang gõ" và hai bàn tay nhỏ.
 - 23 biểu cảm. Có thể đổi nét mặt cho 29 sự kiện, hoặc tắt hẳn biểu cảm.
 
@@ -103,6 +103,7 @@
 | v3.6.0 | Chọn fps (FrameTimer, nhịp rảnh 15), đồng hồ fps/CPU, giao diện "Trang web", phông có sẵn, tô màu từng phím (kéo, cả hàng, theo nhóm, chuyển màu), tìm kiếm không khựng, mở exe lần hai hiện mèo + Cài đặt, sửa rò bộ nhớ Cài đặt (tooltip), chế độ họp so đường dẫn exe, gỡ cài đặt thoát ngay. |
 | v3.7.0 | Xuất cài đặt thành gói `.zip` kèm ảnh trên bàn phím, phông nạp thêm, ảnh nhân vật, tiếng mèo riêng, gói tiếng gõ (`SettingsPack`); nhập nhận cả `.zip` lẫn `.txt` cũ, đường dẫn đổi sang thư mục dữ liệu máy mới. |
 | v3.8.0 | Trang phục (ô phụ kiện thứ tư, 39 bộ, `Outfits.cs`/`Outfits2.cs`/`Outfits3.cs`), chuỗi ngày dùng app + 5 lần bảo vệ (`Streak.cs`), 8 thành tựu theo ngày mở khoá 6 bộ đồ quà. |
+| v3.8.1 | Áo Juventus, MU; số áo tuỳ chỉnh; logo trên áo từ ảnh người dùng (`logos/<id>.png`, đi kèm gói xuất); chỗ đặt fps & CPU (góc / trên bàn phím / kéo thả); sửa trang Tổng quan tự giật khi cuộn qua khung 3D (`LivePreview` giành focus). |
 
 **Chi tiết v3.2.0:**
 - **Gõ nhanh không còn đơ.** Hook phím / chuột chuyển sang luồng riêng.

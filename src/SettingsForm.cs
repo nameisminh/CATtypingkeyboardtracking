@@ -217,7 +217,7 @@ namespace MeoGoPhim
         {
             var c = cat.Cfg;
             return string.Join("|", new object[] { c.KbStyleId, c.Layout, c.CatCol, c.CFur, c.CStripe,
-                c.KBody, c.KCap, c.KAccent, c.KPress, c.KMouse, c.KGlow, c.KTexture, c.KMouseShape, c.KFade, c.Png1, c.AccHead, c.AccNeck, c.AccFace, c.AccBody, c.AccHeadCol, c.AccNeckCol, c.AccFaceCol, c.AccBodyCol, c.AccFx, c.MShape, c.MCol, c.MLight, c.MWire, c.Paint, c.CEyeStyle, c.CShape, c.CEars, c.KArt, c.KArtZoom, c.KArtX, c.KArtY, c.KArtAlpha, c.KArtBody });
+                c.KBody, c.KCap, c.KAccent, c.KPress, c.KMouse, c.KGlow, c.KTexture, c.KMouseShape, c.KFade, c.Png1, c.AccHead, c.AccNeck, c.AccFace, c.AccBody, c.AccHeadCol, c.AccNeckCol, c.AccFaceCol, c.AccBodyCol, c.AccBodyNum, c.AccFx, c.MShape, c.MCol, c.MLight, c.MWire, c.Paint, c.CEyeStyle, c.CShape, c.CEars, c.KArt, c.KArtZoom, c.KArtX, c.KArtY, c.KArtAlpha, c.KArtBody });
         }
 
         Bitmap CurrentHead(int size) { return cat.AppImage(size); }

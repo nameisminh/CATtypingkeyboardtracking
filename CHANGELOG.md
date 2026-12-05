@@ -3,6 +3,19 @@
 Mèo Gõ Phím (Typing Cat). Mỗi phiên bản có phần tiếng Việt và tiếng Anh; app đọc file này để hiện mục "Có gì mới".
 Each version has a Vietnamese and an English part; the app reads this file for its "What's new" window.
 
+## v3.8.1 · 2026-12-05
+### Tiếng Việt
+- **Áo Juventus và áo MU:** thêm hai áo bóng đá (tổng 41 bộ trang phục), có huy hiệu ở ngực và số áo.
+- **Số áo tuỳ chỉnh:** Cài đặt › Mèo › "Số áo bóng đá" (0–99), dùng cho áo bóng đá, Juventus và MU. Số tự vừa chỗ trên áo và không bị lật ngược khi mèo quay.
+- **Logo trên áo:** Cài đặt › Mèo › "Logo trên áo" › "Chọn ảnh logo…" để in ảnh logo bạn chọn (nên là PNG nền trong suốt) lên ngực áo đang mặc; mỗi áo nhớ logo riêng. Ảnh chỉ nằm trên máy bạn và đi theo khi xuất cài đặt `.zip`.
+- **Chỗ đặt fps & CPU:** Cài đặt › Chung › "Chỗ đặt fps & CPU": góc mèo, trên bàn phím, hoặc tự kéo. Bấm giữ đồng hồ trên cửa sổ mèo rồi kéo để dời đi đâu cũng được.
+- **Sửa lỗi:** cuộn trang Tổng quan trong Cài đặt mà con trỏ lướt qua khung mèo 3D thì trang tự giật ngược và để lại vệt vẽ cũ (hàng "Kiểu có sẵn" đè lên ô số liệu).
+### English
+- **Juventus and Man United shirts:** two new football kits (41 outfits in all), with a chest badge and a shirt number.
+- **Custom shirt number:** Settings › Cat › "Football shirt number" (0–99), used by the football, Juventus and Man United shirts. The number fits the space on the shirt and is never mirrored when the cat turns.
+- **Logo on the shirt:** Settings › Cat › "Logo on the shirt" › "Choose logo image…" prints the image you pick (a transparent PNG works best) on the chest of the shirt being worn; each shirt keeps its own logo. The image stays on your PC and travels with a `.zip` settings export.
+- **fps & CPU position:** Settings › General › "fps & CPU position": the cat's corner, above the keyboard, or custom. Press and drag the meter on the cat window to put it anywhere.
+- **Fix:** scrolling the Overview page in Settings while the cursor passed over the 3D cat made the page jump back and left stale drawing behind (the "Presets" row over the stat cards).
 ## v3.8.0 · 2026-12-05
 ### Tiếng Việt
 - **Trang phục cho mèo:** phụ kiện có thêm ô thứ tư "Trang phục" với **39 bộ đồ**: áo thun, hoodie, áo len, váy chấm bi, quần yếm, siêu mèo có áo choàng, áo gấm Tết, váy công chúa, áo len Giáng sinh, đồ thuỷ thủ, đồ chú ong có cánh, thiên thần có cánh lông vũ, giáp hiệp sĩ, đồ bí ngô, đồ kỳ lân bờm cầu vồng, váy dâu tây, áo bóng đá, áo hoàng tử, đồ ninja, cướp biển, đầu bếp, bác sĩ, gấu trúc, tiên cá, vest, váy hoa anh đào… Áo vẽ trên thân, hợp mọi dáng mèo và mọi tư thế, không che mặt.

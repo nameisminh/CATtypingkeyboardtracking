@@ -8,9 +8,95 @@ namespace MeoGoPhim
 {
     static partial class MiniCat
     {
+        [ThreadStatic] static string shirtNum;
+        static string ShirtNum(string def) { return string.IsNullOrEmpty(shirtNum) ? def : shirtNum; }
+
+        // ---- Logo riêng trên áo (người dùng tự chọn ảnh, lưu ở thư mục logos/<id áo>.png, không đi kèm app) ----
+        public static readonly string[] LogoShirts = { "jersey", "juve", "mu" };
+        public static string LogoDir { get { return System.IO.Path.Combine(Settings.Dir, "logos"); } }
+        static readonly System.Collections.Generic.Dictionary<string, Image> logoCache = new System.Collections.Generic.Dictionary<string, Image>();
+        public static void ResetLogos()
+        {
+            lock (logoCache) { foreach (var im in logoCache.Values) if (im != null) im.Dispose(); logoCache.Clear(); }
+        }
+        static Image ShirtLogo(string id)
+        {
+            lock (logoCache)
+            {
+                Image im;
+                if (logoCache.TryGetValue(id, out im)) return im;
+                im = null;
+                try
+                {
+                    string f = System.IO.Path.Combine(LogoDir, id + ".png");
+                    if (System.IO.File.Exists(f)) using (var src = Image.FromFile(f)) im = new Bitmap(src);
+                }
+                catch { im = null; }
+                logoCache[id] = im;
+                return im;
+            }
+        }
+        // Bố cục áo bóng đá: huy hiệu ở ngực (phía trước, cao), số áo nằm giữa khoảng trống còn lại tới viền gấu (limit),
+        // cỡ số vừa khít khoảng đó (2 chữ số rộng hơn 1 chữ số). Không đủ chỗ (chibi, mèo con) thì chỉ để huy hiệu.
+        static void KitLayout(float headR, float R, string num, float limit, out float bx, out float nx, out float ns)
+        {
+            float span = R - headR;
+            bx = headR + Math.Max(11f, span * 0.37f);   // cổ áo và viền đầu che khoảng 8 đơn vị đầu tiên
+            float a = bx + 5.2f, room = limit - 0.8f - a;
+            ns = Math.Min(10f, room / (num.Length >= 2 ? 1.12f : 0.66f));
+            nx = a + room / 2;
+            if (ns < 6.5f) ns = 0;
+        }
+
+        // Vẽ logo vừa khung vuông cạnh 2r, không bị lật khi mèo quay
+        static bool DrawShirtLogo(Graphics g, string id, float x, float y, float r)
+        {
+            var im = ShirtLogo(id);
+            if (im == null) return false;
+            float k = Math.Min(2 * r / im.Width, 2 * r / im.Height), w = im.Width * k, h = im.Height * k;
+            var st = g.Save();
+            g.TranslateTransform(x, y);
+            using (var m = g.Transform) if (m.Elements[0] * m.Elements[3] - m.Elements[1] * m.Elements[2] < 0) g.ScaleTransform(-1, 1);
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.DrawImage(im, new RectangleF(-w / 2, -h / 2, w, h));
+            g.Restore(st);
+            return true;
+        }
+
+        // Huy hiệu ngực (vẽ đơn giản theo màu và dáng của đội, không chép logo gốc)
+        static void ClubBadge(Graphics g, string id, float x, float y, float r)
+        {
+            if (DrawShirtLogo(g, id, x, y, r * 1.25f)) return;
+            if (id == "juve")
+            {
+                using (var p = Gfx.RR(x - r * 0.8f, y - r, r * 1.6f, r * 2f, r * 0.7f)) Outline(g, p, Color.White, 1f);
+                using (var o = new Pen(Gfx.C("1E1E22"), r * 0.42f) { StartCap = LineCap.Flat, EndCap = LineCap.Round })
+                {
+                    g.DrawLine(o, x + r * 0.15f, y - r * 0.62f, x + r * 0.15f, y + r * 0.2f);
+                    g.DrawArc(o, x - r * 0.45f, y - r * 0.2f, r * 0.6f, r * 0.75f, 0, 150);
+                }
+                using (var o = new Pen(Gfx.C("1E1E22"), r * 0.3f)) g.DrawLine(o, x - r * 0.3f, y - r * 0.62f, x - r * 0.3f, y + r * 0.05f);
+            }
+            else if (id == "mu")
+            {
+                Dot(g, Gfx.C("FFD23F"), x, y, r, 1f);
+                Dot(g, Gfx.C("D7191F"), x, y, r * 0.66f, 0.8f);
+                // đinh ba vàng giữa huy hiệu
+                using (var t = new Pen(Gfx.C("FFD23F"), r * 0.16f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                {
+                    g.DrawLine(t, x, y - r * 0.45f, x, y + r * 0.5f);
+                    g.DrawLine(t, x - r * 0.32f, y - r * 0.15f, x + r * 0.32f, y - r * 0.15f);
+                    g.DrawLine(t, x - r * 0.32f, y - r * 0.15f, x - r * 0.32f, y - r * 0.42f);
+                    g.DrawLine(t, x + r * 0.32f, y - r * 0.15f, x + r * 0.32f, y - r * 0.42f);
+                }
+            }
+        }
+
         static void OutfitSpan3(string id, RectangleF b, ref float x1)
         {
             if (id == "anhdao") x1 = b.Right - 4f;
+            if (id == "juve" || id == "mu") x1 = b.Right - 2f;
             if (id == "hoangtu" || id == "bacsi") x1 = b.Right - 6f;
         }
         static bool OutfitHind3(string id) { return id == "gautruc" || id == "tienca"; }
@@ -184,6 +270,36 @@ namespace MeoGoPhim
                     Nut(g, Gfx.Tint(main, 0.4f), headR + 13f, T + H * 0.9f, 1.2f);
                     break;
                 }
+                case "juve":
+                {
+                    // áo sọc trắng đen (kiểu Juventus): sọc to đều, số vàng, gấu đen
+                    for (float x = headR - 6; x < R + 4; x += 9f)
+                        using (var sp = Span(b, x, x + 4.5f))
+                        using (var br = new SolidBrush(main)) g.FillPath(br, sp);
+                    using (var gb = Span(b, R - 3.4f, R + 2))
+                    using (var br = new SolidBrush(main)) g.FillPath(br, gb);
+                    using (var gl = new Pen(Gold, 0.9f)) RingLine(g, gl, b, R - 3.4f);
+                    string jn = ShirtNum("7");
+                    float jx, nx, ns; KitLayout(headR, R, jn, R - 3.4f, out jx, out nx, out ns);
+                    BigNumber(g, jn, nx, T + H * 0.5f, ns, Gold);
+                    ClubBadge(g, id, jx, T + H * 0.4f, 4.2f);
+                    for (int s = -1; s <= 1; s++) Star(g, Gold, jx + s * 2.6f, T + H * 0.4f - 6.8f, 1.2f, 0.5f, 0);
+                    break;
+                }
+                case "mu":
+                {
+                    // áo đỏ (kiểu Manchester United): số trắng, viền gấu trắng đen, vệt sáng
+                    using (var sh = new Pen(Gfx.Tint(main, 0.18f), 2.4f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                        g.DrawBezier(sh, headR + 6, T + 2.6f, L + W * 0.5f, T + 1.2f, L + W * 0.7f, T + 1.4f, R - 3, T + 4f);
+                    using (var w = Span(b, R - 3.6f, R + 2))
+                    using (var br = new SolidBrush(Color.White)) g.FillPath(br, w);
+                    using (var k = new Pen(Ink, 1f)) { RingLine(g, k, b, R - 3.6f); RingLine(g, k, b, R - 2.5f); }
+                    string mn = ShirtNum("7");
+                    float mx, nx, ns; KitLayout(headR, R, mn, R - 3.6f, out mx, out nx, out ns);
+                    BigNumber(g, mn, nx, T + H * 0.5f, ns, Color.White);
+                    ClubBadge(g, id, mx, T + H * 0.36f, 4.2f);
+                    break;
+                }
                 case "anhdao":
                 {
                     // hoa anh đào: hoa năm cánh, cánh hoa bay
@@ -294,6 +410,14 @@ namespace MeoGoPhim
                 case "vest":
                     Band(g, Color.White, 3f);
                     BowTie(g, Gfx.C("E5484D"), headR + 2.4f, T + H * 0.42f, 0.9f);
+                    break;
+                case "juve":
+                    Band(g, Color.White, 3.2f);
+                    using (var gl = new Pen(main, 0.9f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(gl, NeckArc, -6, 70);
+                    break;
+                case "mu":
+                    Band(g, Color.White, 3f);
+                    using (var k = new Pen(Ink, 0.9f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(k, NeckArc, -6, 70);
                     break;
                 case "anhdao":
                     Band(g, Gfx.Shade(main, 0.86f), 2.6f);

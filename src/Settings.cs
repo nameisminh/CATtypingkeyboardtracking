@@ -53,6 +53,7 @@ namespace MeoGoPhim
         public bool FxDust = true, FxSpark = true;
         public string AccHead = "", AccNeck = "", AccFace = "", AccBody = ""; // phụ kiện của mèo (AccBody: trang phục)
         public string AccHeadCol = "", AccNeckCol = "", AccFaceCol = "", AccBodyCol = "", AccFx = "";
+        public string AccBodyNum = "";   // số trên áo bóng đá ("" = số mặc định của áo)
         // Tô màu phủ lên skin (SkinPaint) + chi tiết mèo: kiểu mắt, dáng, kiểu tai (0 = theo giống)
         public string Paint = "";
         // Mục yêu thích trong các bảng chọn: "bảng/mục|bảng/mục|…" (bảng: mã của bảng chọn, mục: mã lựa chọn)
@@ -87,6 +88,9 @@ namespace MeoGoPhim
         public int Goal = 0; public string GoalDone = "";   // mục tiêu số phím/ngày (0 = tắt), ngày đã ăn mừng
         public int Fps = 60;                                // khung hình/giây: 30, 60, 90…240; 0 = theo màn hình
         public bool ShowMeter;                              // hiện số khung / CPU ở góc mèo
+        // Chỗ đặt đồng hồ fps / CPU: tl góc trên trái, kb trên bàn phím, custom tự kéo (MeterX/Y: phần nghìn bề rộng / cao cửa sổ mèo)
+        public string MeterPos = "tl"; public int MeterX = 15, MeterY = 15;
+        public static readonly string[] MeterPosIds = { "tl", "kb", "custom" };
         public bool BatterySaver = true, Seasonal = true;   // tiết kiệm pin, đồ theo dịp lễ
         public string SeasonGreet = "";                     // ngày đã chúc mừng dịp lễ
         public string MouseStyle = "paw";                   // mèo làm gì khi bạn dùng chuột: paw / tail / off
@@ -217,6 +221,7 @@ namespace MeoGoPhim
         public int Import(string path)
         {
             string[] incoming = SettingsPack.IsZip(path) ? SettingsPack.Read(path) : File.ReadAllLines(path);
+            MiniCat.ResetLogos();   // gói có thể mang logo áo mới
             if (incoming == null) return -1;
             var known = new HashSet<string>();
             Save();
@@ -299,6 +304,7 @@ namespace MeoGoPhim
                         case "acc_face": s.AccFace = v; break;
                         case "acc_body": s.AccBody = v; break;
                         case "acc_bodycol": s.AccBodyCol = v; break;
+                        case "acc_bodynum": s.AccBodyNum = v.Length <= 2 ? v : v.Substring(0, 2); break;
                         case "acc_headcol": s.AccHeadCol = v; break;
                         case "acc_neckcol": s.AccNeckCol = v; break;
                         case "acc_facecol": s.AccFaceCol = v; break;
@@ -354,6 +360,9 @@ namespace MeoGoPhim
                         case "battery": s.BatterySaver = v != "0"; break;
                         case "fps": { int n; if (int.TryParse(v, out n)) s.Fps = n; } break;
                         case "meter": s.ShowMeter = v == "1"; break;
+                        case "meterpos": s.MeterPos = Array.IndexOf(MeterPosIds, v) >= 0 ? v : "tl"; break;
+                        case "meterx": s.MeterX = Int(v, 0, 1000, 15); break;
+                        case "metery": s.MeterY = Int(v, 0, 1000, 15); break;
                         case "seasonal": s.Seasonal = v != "0"; break;
                         case "seasongreet": s.SeasonGreet = v; break;
                         case "mousestyle": s.MouseStyle = Array.IndexOf(CatForm.MouseStyleIds, v) >= 0 ? v : "paw"; break;
@@ -428,13 +437,13 @@ namespace MeoGoPhim
                     "pnghands=" + (PngHands ? "1" : "0"), "pngscale=" + PngScale.ToString(inv), "handcol=" + HandCol, "kbstyle=" + KbStyleId,
                     "layout=" + Layout, "opacity=" + Opacity.ToString(inv), "clickthrough=" + (ClickThrough ? "1" : "0"), "autolock=" + (AutoLock ? "1" : "0"),"sound=" + (Sound ? "1" : "0"), "volume=" + Volume, "meowvol=" + MeowVol, "theme=" + UiTheme,
                     "screen=" + ScreenDev, "relx=" + RelX.ToString(inv), "rely=" + RelY.ToString(inv),
-                    "catcol=" + CatCol, "mc_fur=" + CFur, "mc_stripe=" + CStripe, "fx_dust=" + (FxDust ? "1" : "0"), "fx_spark=" + (FxSpark ? "1" : "0"), "acc_head=" + AccHead, "acc_neck=" + AccNeck, "acc_face=" + AccFace, "acc_body=" + AccBody, "acc_bodycol=" + AccBodyCol, "acc_headcol=" + AccHeadCol, "acc_neckcol=" + AccNeckCol, "acc_facecol=" + AccFaceCol, "acc_fx=" + AccFx, "paint=" + Paint, "favs=" + Favs, "kart=" + KArt, "kart_zoom=" + KArtZoom, "kart_x=" + KArtX, "kart_y=" + KArtY, "kart_alpha=" + KArtAlpha, "kart_body=" + (KArtBody ? "1" : "0"), "c_eyestyle=" + CEyeStyle, "c_shape=" + CShape, "c_ears=" + CEars,
+                    "catcol=" + CatCol, "mc_fur=" + CFur, "mc_stripe=" + CStripe, "fx_dust=" + (FxDust ? "1" : "0"), "fx_spark=" + (FxSpark ? "1" : "0"), "acc_head=" + AccHead, "acc_neck=" + AccNeck, "acc_face=" + AccFace, "acc_body=" + AccBody, "acc_bodycol=" + AccBodyCol, "acc_bodynum=" + AccBodyNum, "acc_headcol=" + AccHeadCol, "acc_neckcol=" + AccNeckCol, "acc_facecol=" + AccFaceCol, "acc_fx=" + AccFx, "paint=" + Paint, "favs=" + Favs, "kart=" + KArt, "kart_zoom=" + KArtZoom, "kart_x=" + KArtX, "kart_y=" + KArtY, "kart_alpha=" + KArtAlpha, "kart_body=" + (KArtBody ? "1" : "0"), "c_eyestyle=" + CEyeStyle, "c_shape=" + CShape, "c_ears=" + CEars,
                     "k_body=" + KBody, "k_cap=" + KCap, "k_accent=" + KAccent, "k_press=" + KPress, "k_mouse=" + KMouse,
                     "k_glow=" + KGlow, "k_texture=" + KTexture, "k_mouseshape=" + KMouseShape,
                     "fx_type=" + TypeFx, "fx_typecol=" + TypeFxCol, "fx_typeamt=" + TypeFxAmt, "fx_typesize=" + TypeFxSize,
                     "kb_fx=" + KbFx, "kb_fxcol=" + KbFxCol, "kb_tilt=" + KbTilt, "m_shape=" + MShape, "m_light=" + MLight, "m_col=" + MCol, "m_wire=" + (MWire ? "1" : "0"),
                     "keysnd=" + KeySnd, "keypack=" + KeyPack, "combo=" + (Combo ? "1" : "0"), "combosnd=" + (ComboSnd ? "1" : "0"), "combo_pos=" + ComboPos, "welcomed=" + (Welcomed ? "1" : "0"), "updcheck=" + (UpdCheck ? "1" : "0"),
-                    "goal=" + Goal, "goaldone=" + GoalDone, "battery=" + (BatterySaver ? "1" : "0"), "fps=" + Fps, "meter=" + (ShowMeter ? "1" : "0"), "seasonal=" + (Seasonal ? "1" : "0"), "seasongreet=" + SeasonGreet, "mousestyle=" + MouseStyle,
+                    "goal=" + Goal, "goaldone=" + GoalDone, "battery=" + (BatterySaver ? "1" : "0"), "fps=" + Fps, "meter=" + (ShowMeter ? "1" : "0"), "meterpos=" + MeterPos, "meterx=" + MeterX, "metery=" + MeterY, "seasonal=" + (Seasonal ? "1" : "0"), "seasongreet=" + SeasonGreet, "mousestyle=" + MouseStyle,
                     "meow=" + (Meow ? "1" : "0"), "breakon=" + (BreakOn ? "1" : "0"), "breakmin=" + BreakMin, "wpmon=" + (WpmOn ? "1" : "0"), "wpmpos=" + WpmPos, "wpmfmt=" + WpmFmt, "wpmcol=" + WpmCol, "wpmscale=" + WpmScale, "wpmalways=" + (WpmAlways ? "1" : "0"), "meeton=" + (MeetOn ? "1" : "0"),
                     "treatsused=" + TreatsUsed, "fed=" + Fed, "pets=" + Pets, "lifts=" + Lifts, "relaxes=" + Relaxes, "swats=" + Swats,
                     "bestcombo=" + BestCombo, "goalhits=" + GoalHits, "breaks=" + Breaks, "wpmbest=" + WpmBest, "ach=" + Ach, "wpmhist=" + WpmHist,
