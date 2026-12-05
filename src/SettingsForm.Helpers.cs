@@ -488,7 +488,9 @@ namespace MeoGoPhim
             }
             tile.MouseEnter += delegate { if (tile.Lock != null) return; peekWant = tile; peekTimer.Stop(); peekTimer.Start(); };
             tile.MouseLeave += delegate { if (peekWant == tile) peekWant = null; peekTimer.Stop(); peekTimer.Start(); };
-            tile.Click += delegate { if (peekPop != null) peekPop.HidePeek(); peekOn = null; }; // đã chọn thật: thôi xem thử
+            // ấn xuống: hiện ngay không chờ; thả ra: tắt hẳn, không hiện lại cho tới khi rê sang ô khác rồi quay lại
+            tile.MouseDown += delegate { if (tile.Lock != null) return; peekWant = tile; peekTimer.Stop(); ApplyPeek(); };
+            tile.MouseUp += delegate { EndPeek(); };
         }
 
         void ApplyPeek()
