@@ -85,6 +85,8 @@ namespace MeoGoPhim
 
         // Đang họp (micro đang được dùng): im lặng hết
         public static bool Muted;
+        // Lý do loa không phát được gần nhất, null = ổn
+        public static string SpeakerError { get { return Mixer.LastError; } }
 
         // Tiếng mèo: 0 và 1 = tiếng meo đã chọn (phát y nguyên), 2 = tiếng rừ rừ
         public static void Meow(int kind)
@@ -818,18 +820,46 @@ namespace MeoGoPhim
             static readonly int HdrSize = Marshal.SizeOf(typeof(WAVEHDR));
             static readonly object gate = new object();
 
+            // Mở loa mặc định hiện tại (WAVE_MAPPER). Chưa mở được (máy vừa khởi động, loa Bluetooth chưa kết nối,
+            // không có loa…) thì đóng hết phần đã mở và thử lại sau 2 giây, đừng kẹt im lặng mãi.
+            static int retryAt; // Environment.TickCount
+            public static volatile string LastError; // lý do không phát được gần nhất (null = ổn), mèo nói ra một lần
             static bool Init()
             {
                 if (dev != null) return true;
-                if (closed) return false;
+                if (closed || (retryAt != 0 && Environment.TickCount - retryAt < 0)) return false;
                 var f = new WAVEFORMATEX { wFormatTag = 1, nChannels = 1, nSamplesPerSec = Rate, nAvgBytesPerSec = Rate * 2, nBlockAlign = 2, wBitsPerSample = 16 };
                 var d = new IntPtr[Voices];
                 for (int i = 0; i < Voices; i++)
-                    if (waveOutOpen(out d[i], -1, ref f, IntPtr.Zero, IntPtr.Zero, 0) != 0) return false;
-                dev = d;
+                {
+                    int r = waveOutOpen(out d[i], -1, ref f, IntPtr.Zero, IntPtr.Zero, 0);
+                    if (r != 0)
+                    {
+                        for (int k = 0; k < i; k++) waveOutClose(d[k]);
+                        retryAt = Environment.TickCount + 2000;
+                        LastError = L.T("Không mở được loa (mã " + r + "). Kiểm tra máy có loa/tai nghe đang bật và được chọn làm mặc định.",
+                                        "Couldn't open the speakers (code " + r + "). Check that a speaker or headset is on and set as default.");
+                        return false;
+                    }
+                }
+                dev = d; retryAt = 0; LastError = null;
                 hdr = new IntPtr[Voices]; buf = new IntPtr[Voices]; prepared = new bool[Voices];
                 for (int i = 0; i < Voices; i++) { hdr[i] = Marshal.AllocHGlobal(HdrSize); buf[i] = Marshal.AllocHGlobal(MaxSamples * 2); }
                 return true;
+            }
+
+            // Đóng thiết bị đang mở (giữ app chạy): lần phát sau mở lại đúng loa mặc định lúc đó
+            static void Reopen()
+            {
+                if (dev == null) return;
+                for (int v = 0; v < Voices; v++)
+                {
+                    waveOutReset(dev[v]);
+                    if (prepared[v]) waveOutUnprepareHeader(dev[v], hdr[v], HdrSize);
+                    waveOutClose(dev[v]);
+                    Marshal.FreeHGlobal(hdr[v]); Marshal.FreeHGlobal(buf[v]);
+                }
+                dev = null;
             }
 
             // Play chỉ bỏ tiếng vào hàng đợi rồi trả về ngay: hàm này được gọi từ hook phím, mà Windows bắt cả máy
@@ -881,11 +911,13 @@ namespace MeoGoPhim
                 wake.Set();
             }
 
+            // Im quá 30 giây thì nhả loa: lần kêu sau mở lại theo loa mặc định mới nhất (vừa cắm tai nghe, đổi loa,
+            // tai nghe Bluetooth kết nối lại…), không kẹt ở thiết bị cũ đã rút ra.
             static void Loop()
             {
                 while (true)
                 {
-                    wake.WaitOne();
+                    if (!wake.WaitOne(30000)) { lock (gate) Reopen(); continue; }
                     if (closed) return;
                     Job j;
                     while (!closed && jobs.TryDequeue(out j))
@@ -919,9 +951,14 @@ namespace MeoGoPhim
                     Marshal.Copy(tmp, 0, buf[v], n);
                     var h = new WAVEHDR { lpData = buf[v], dwBufferLength = n * 2 };
                     Marshal.StructureToPtr(h, hdr[v], false);
-                    if (waveOutPrepareHeader(dev[v], hdr[v], HdrSize) != 0) return;
-                    prepared[v] = true;
-                    waveOutWrite(dev[v], hdr[v], HdrSize);
+                    // thiết bị hỏng giữa chừng (rút loa USB, driver khởi động lại): đóng để lần sau mở lại
+                    int r = waveOutPrepareHeader(dev[v], hdr[v], HdrSize);
+                    if (r == 0) { prepared[v] = true; r = waveOutWrite(dev[v], hdr[v], HdrSize); }
+                    if (r != 0)
+                    {
+                        LastError = L.T("Loa báo lỗi (mã " + r + "), đang mở lại.", "The speaker reported an error (code " + r + "), reopening.");
+                        Reopen();
+                    }
                 }
             }
         }

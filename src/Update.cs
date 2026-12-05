@@ -112,10 +112,20 @@ namespace MeoGoPhim
 
         public static bool IsNewer(Info i) { return i != null && i.Ver != null && i.Ver > Current; }
 
-        static string OldPath { get { string exe = Application.ExecutablePath; return Path.Combine(Path.GetDirectoryName(exe), Path.GetFileNameWithoutExtension(exe) + ".old.exe"); } }
-
-        // Xoá exe cũ còn sót từ lần cập nhật trước (lúc đó nó còn đang chạy nên chưa xoá được)
-        public static void Cleanup() { try { if (File.Exists(OldPath)) File.Delete(OldPath); } catch { } }
+        // Xoá exe cũ (.old*.exe) và bản chép dở (.new.exe) còn sót từ lần cập nhật / cài trước
+        public static void Cleanup()
+        {
+            try
+            {
+                string exe = Application.ExecutablePath, name = Path.GetFileNameWithoutExtension(exe);
+                foreach (var f in Directory.GetFiles(Path.GetDirectoryName(exe), name + ".*.exe"))
+                {
+                    string mid = Path.GetFileName(f).Substring(name.Length + 1);
+                    if (mid == "new.exe" || mid.StartsWith("old")) try { File.Delete(f); } catch { }
+                }
+            }
+            catch { }
+        }
 
         // Gọi ở luồng nền. Tải zip → lấy MeoGoPhim.exe → dời exe đang chạy sang .old.exe
         // (Windows cho đổi tên exe đang chạy) → đặt exe mới vào đúng chỗ cũ. null = xong, còn lại là lý do lỗi.
@@ -151,11 +161,7 @@ namespace MeoGoPhim
                 if (!Version.TryParse(FileVersionInfo.GetVersionInfo(fresh).FileVersion ?? "", out nv) || Norm(nv) < i.Ver)
                     return L.T("File tải về không đúng phiên bản.", "The downloaded file has the wrong version.");
 
-                string old = OldPath;
-                if (File.Exists(old)) File.Delete(old);
-                File.Move(exe, old);
-                try { File.Copy(fresh, exe, true); }
-                catch { try { File.Move(old, exe); } catch { } throw; }
+                Installer.SwapIn(fresh, exe); // chép sẵn bên cạnh rồi mới tráo: tắt máy giữa chừng vẫn còn exe chạy được
                 return null;
             }
             catch (UnauthorizedAccessException)

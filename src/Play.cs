@@ -278,6 +278,7 @@ namespace MeoGoPhim
             BreakStep();
             if (WpmStep(dt)) busy = true;
             MeetStep();
+            SpeakerStep();
             if (t > nextAchCheck) { nextAchCheck = t + 2; CheckAchievements(); }
             return busy;
         }
@@ -588,6 +589,16 @@ namespace MeoGoPhim
             if (t < nextMicCheck || micBusy) return;
             nextMicCheck = t + 3; micBusy = true;
             ThreadPool.QueueUserWorkItem(delegate { micState = MeetingApp() ?? ""; });
+        }
+
+        // Không mở được loa: nói cho người dùng biết vì sao mèo câm (mỗi lần lỗi mới báo một lần)
+        string speakerSaid;
+        void SpeakerStep()
+        {
+            string e = KeySound.SpeakerError;
+            if (e == speakerSaid) return;
+            speakerSaid = e;
+            if (e != null) Say(e, 6f, Gfx.C("FFD2A6"));
         }
 
         void SetMeeting(bool on)

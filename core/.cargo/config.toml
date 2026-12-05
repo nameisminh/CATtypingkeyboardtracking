@@ -1,0 +1,4 @@
+# Gắn sẵn thư viện C (CRT) vào meogo_core.dll: máy chưa cài "Visual C++ Redistributable" (thiếu vcruntime140.dll)
+# vẫn nạp được DLL, không phải lùi về cách đọc âm thanh cũ.
+[target.'cfg(target_env = "msvc")']
+rustflags = ["-C", "target-feature=+crt-static"]

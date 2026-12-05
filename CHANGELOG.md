@@ -3,6 +3,21 @@
 Mèo Gõ Phím (Typing Cat). Mỗi phiên bản có phần tiếng Việt và tiếng Anh; app đọc file này để hiện mục "Có gì mới".
 Each version has a Vietnamese and an English part; the app reads this file for its "What's new" window.
 
+## v3.8.2 · 2026-12-05
+### Tiếng Việt
+- **Sửa máy khác không có tiếng:** lúc mèo bật lên mà loa chưa sẵn sàng (tai nghe Bluetooth chưa kết nối…) hay loa bị rút giữa chừng, mèo không còn câm luôn: tự mở lại loa sau 2 giây, im quá 30 giây thì nhả loa để lần kêu sau ra đúng loa / tai nghe đang chọn. Vẫn không mở được loa thì mèo nói rõ lý do kèm mã lỗi.
+- Bộ đọc âm thanh không còn cần máy cài sẵn "Visual C++ Redistributable".
+- **Cài / cập nhật an toàn hơn:** bản mới được chép sẵn bên cạnh rồi mới tráo vào, nên tắt máy giữa chừng không còn làm mất file mèo (trước đây có lúc mở máy lên mèo không khởi động vì vậy).
+- **Phím tắt ẩn/hiện mèo:** Ctrl+Alt+M (mặc định) ở bất kỳ đâu; đổi hoặc tắt ở Cài đặt › Chung › Phím tắt. Tác vụ khởi động cùng Windows trỏ nhầm chỗ thì mèo tự sửa lại.
+- **Vẽ lại chuột:** kiểu Tròn (hai màu, miếng ốp nút hình viên thuốc), Tối giản (thay Bi xoay: liền khối, không khe, không con lăn) và Gaming cánh rộng (thay Chân mèo: mép nút chữ V, dải đèn, ốp ngón cái nhám, nút DPI).
+- **Xem trước trong Cài đặt:** ảnh to hiện khi rê chuột vào hoặc ấn giữ một ô, thả chuột ra là tắt ngay.
+### English
+- **Fix for no sound on some PCs:** if the speakers weren't ready when the cat started (a Bluetooth headset not connected yet…) or were unplugged, the cat no longer stays silent: it reopens the speakers after 2 seconds, and after 30 quiet seconds it lets go so the next sound plays on the speaker or headset chosen now. If the speakers still can't be opened, the cat says why, with the error code.
+- The audio decoder no longer needs the "Visual C++ Redistributable" installed.
+- **Safer install and update:** the new version is copied next to the old one first and then swapped in, so shutting down midway no longer loses the cat's file (which sometimes kept the cat from starting with Windows).
+- **Hide/show hotkey:** Ctrl+Alt+M (default) from anywhere; change or turn it off in Settings › General › Hotkey. A Start-with-Windows task pointing to the wrong place is fixed by the cat itself.
+- **Redrawn mice:** Round (two-tone, pill-shaped button cap), Minimal (replaces Trackball: one seamless piece, no wheel) and Winged gaming (replaces Cat paw: V-shaped button edge, light strip, textured thumb rest, DPI buttons).
+- **Previews in Settings:** the big preview shows while you hover or hold a tile, and closes as soon as you release the mouse.
 ## v3.8.1 · 2026-12-05
 ### Tiếng Việt
 - **Áo Juventus và áo MU:** thêm hai áo bóng đá (tổng 41 bộ trang phục), có huy hiệu ở ngực và số áo.

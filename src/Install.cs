@@ -29,6 +29,29 @@ namespace MeoGoPhim
         // Trình cài MeoGoPhim-Setup.exe gọi "--install --silent": không hiện hộp thoại, không tự mở mèo; lỗi ghi vào file này
         public static string SilentErrorFile { get { return Path.Combine(Path.GetTempPath(), "MeoGoPhim-install-error.txt"); } }
 
+        // Đặt file exe mới vào chỗ exe cũ mà lúc nào cũng còn một exe chạy được ở đó (kể cả khi máy tắt ngang giữa chừng):
+        // 1) chép bản mới thành "<tên>.new.exe" ngay cạnh, ghi hẳn xuống đĩa; phần chép lâu nhất xong mà exe cũ chưa bị đụng tới
+        // 2) dời exe cũ sang "<tên>.old.exe" rồi đổi tên bản mới vào: hai lần đổi tên liền nhau trong cùng thư mục, gần như tức thì
+        // Lần 2 lỗi thì trả exe cũ về chỗ. Exe đang chạy vẫn đổi tên được (Windows cho phép), nên dùng được cho cả tự cập nhật.
+        public static void SwapIn(string fresh, string exe)
+        {
+            string dir = Path.GetDirectoryName(exe), name = Path.GetFileNameWithoutExtension(exe);
+            string tmp = Path.Combine(dir, name + ".new.exe"), old = Path.Combine(dir, name + ".old.exe");
+            if (File.Exists(tmp)) File.Delete(tmp);
+            using (var src = new FileStream(fresh, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
+            using (var dst = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, FileOptions.WriteThrough))
+            {
+                src.CopyTo(dst);
+                dst.Flush(true);
+            }
+            if (!File.Exists(exe)) { File.Move(tmp, exe); return; }
+            try { if (File.Exists(old)) File.Delete(old); } catch { old = Path.Combine(dir, name + ".old-" + DateTime.Now.Ticks + ".exe"); } // .old cũ còn bị khoá
+            File.Move(exe, old);
+            try { File.Move(tmp, exe); }
+            catch { try { File.Move(old, exe); } catch { } try { File.Delete(tmp); } catch { } throw; }
+            try { File.Delete(old); } catch { } // exe đang chạy thì chưa xoá được: lần mở sau dọn (Updater.Cleanup)
+        }
+
         public static bool IsInstalled
         {
             get { return string.Equals(Path.GetFullPath(Application.ExecutablePath), Path.GetFullPath(Exe), StringComparison.OrdinalIgnoreCase); }
@@ -134,13 +157,7 @@ namespace MeoGoPhim
                 Directory.CreateDirectory(Dir);
                 if (!IsInstalled)
                 {
-                    if (File.Exists(Exe))
-                    {
-                        string old = Path.Combine(Dir, "MeoGoPhim.old.exe");
-                        try { if (File.Exists(old)) File.Delete(old); } catch { }
-                        try { File.Delete(Exe); } catch { File.Move(Exe, old); } // còn bị khoá thì dời sang bên
-                    }
-                    File.Copy(self, Exe, true);
+                    SwapIn(self, Exe); // không xoá exe cũ trước khi bản mới đã nằm sẵn trên đĩa
                     // mang thiết lập + thống kê của bản portable theo vào chỗ cài
                     string data = Path.Combine(Dir, Settings.DataFolder);
                     if (!File.Exists(Path.Combine(data, "settings.txt")) && File.Exists(Settings.FilePath)) Settings.CopyTree(Settings.Dir, data);
