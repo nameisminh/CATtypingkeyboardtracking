@@ -255,8 +255,8 @@ namespace MeoGoPhim
             side.Controls.Add(preview);
             var appName = AddLabel(side, L.T("Mèo Gõ Phím", "Typing Cat"), fH, UI.Text, UI.D(20), UI.D(172), sideW - UI.D(28));
             appName.AutoEllipsis = true;
-            // "v3.4 · bởi nameisminh": bấm vào mở mã nguồn trên GitHub
-            var byLine = AddLabel(side, "v" + Assembly.GetExecutingAssembly().GetName().Version.ToString(2) + " · " + L.T("bởi ", "by ") + CatForm.Author, fSmall, UI.Sub, UI.D(21), UI.D(196));
+            // "v3.8.4 · bởi nameisminh" (đủ số phiên bản, giống bản trên GitHub): bấm vào mở mã nguồn trên GitHub
+            var byLine = AddLabel(side, "v" + Updater.Current + " · " + L.T("bởi ", "by ") + CatForm.Author, fSmall, UI.Sub, UI.D(21), UI.D(196));
             byLine.Cursor = Cursors.Hand;
             helpTip.SetToolTip(byLine, L.T("Mở mã nguồn trên GitHub", "Open the source code on GitHub") + "\n" + CatForm.RepoUrl);
             var fLink = new Font(fSmall, FontStyle.Underline);

@@ -3,6 +3,11 @@
 Mèo Gõ Phím (Typing Cat). Mỗi phiên bản có phần tiếng Việt và tiếng Anh; app đọc file này để hiện mục "Có gì mới".
 Each version has a Vietnamese and an English part; the app reads this file for its "What's new" window.
 
+## v3.8.5 · 2026-12-06
+### Tiếng Việt
+- **Phiên bản ghi đủ số:** dòng phiên bản ở thanh bên Cài đặt giờ ghi đủ (v3.8.5 thay vì v3.8), giống hệt bản trên GitHub.
+### English
+- **Full version number:** the version line in the Settings sidebar now shows all of it (v3.8.5 instead of v3.8), the same as on GitHub.
 ## v3.8.4 · 2026-12-06
 ### Tiếng Việt
 - **Sửa lỗi hiển thị:** ở Cài đặt › Chung › Phím tắt, hàng nút chọn tổ hợp phím đè lên chữ "Ẩn / hiện mèo" và che mất nút "Tắt". Giờ các nút nằm gọn bên dưới tiêu đề.
