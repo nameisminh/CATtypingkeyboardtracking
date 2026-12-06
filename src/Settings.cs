@@ -47,7 +47,7 @@ namespace MeoGoPhim
         public float Opacity = 1f; public bool ClickThrough, Sound = true; public int Volume = 70; // âm lượng 0–100
         public int MeowVol = -1;  // âm lượng tiếng mèo 0–100, riêng với tiếng gõ (-1: bản cũ chưa có, lấy theo Volume)
         // Ghim theo màn hình: tên thiết bị + vị trí tương đối trong vùng làm việc (0–1)
-        public string ScreenDev = ""; public float RelX = -1, RelY = -1;
+        public string ScreenDev = ""; public float RelX = -1, RelY = -1, UpFrac; // UpFrac: phần cửa sổ thò lên trên mép màn hình (tỉ lệ chiều cao)
         // Mèo nhỏ: mẫu màu hoặc "custom" (lông + sọc), và hiệu ứng: bụi khi chạy, lấp lánh ở phím vừa bấm
         public string CatCol = "trang", CFur = "FFFFFF", CStripe = "A8A8AE";
         public bool FxDust = true, FxSpark = true;
@@ -94,6 +94,7 @@ namespace MeoGoPhim
         public string HideKey = "cam";                      // phím tắt ẩn/hiện mèo (CatForm.HideKeyIds, "off" = tắt)
         public bool BatterySaver = true, Seasonal = true;   // tiết kiệm pin, đồ theo dịp lễ
         public string SeasonGreet = "";                     // ngày đã chúc mừng dịp lễ
+        public bool MouseRight, MouseOn = true;              // MouseOn: hiện con chuột cạnh bàn phím                              // chuột nằm bên phải bàn phím
         public string MouseStyle = "paw";                   // mèo làm gì khi bạn dùng chuột: paw / tail / off
         // v2.5: tiếng meo, nhắc nghỉ mắt, tốc độ gõ, chế độ họp
         public bool Meow = true, BreakOn = true, WpmOn = true, MeetOn = true; public int BreakMin = 50;
@@ -299,6 +300,7 @@ namespace MeoGoPhim
                         case "screen": s.ScreenDev = v; break;
                         case "relx": float.TryParse(v, System.Globalization.NumberStyles.Float, inv, out s.RelX); break;
                         case "rely": float.TryParse(v, System.Globalization.NumberStyles.Float, inv, out s.RelY); break;
+                        case "upfrac": float.TryParse(v, System.Globalization.NumberStyles.Float, inv, out s.UpFrac); s.UpFrac = Math.Max(0, Math.Min(0.6f, s.UpFrac)); break;
                         case "catcol": s.CatCol = v; break;
                         case "acc_head": s.AccHead = v; break;
                         case "acc_neck": s.AccNeck = v; break;
@@ -367,6 +369,8 @@ namespace MeoGoPhim
                         case "metery": s.MeterY = Int(v, 0, 1000, 15); break;
                         case "seasonal": s.Seasonal = v != "0"; break;
                         case "seasongreet": s.SeasonGreet = v; break;
+                        case "mouseon": s.MouseOn = v != "0"; break;
+                        case "mouseright": s.MouseRight = v == "1"; break;
                         case "mousestyle": s.MouseStyle = Array.IndexOf(CatForm.MouseStyleIds, v) >= 0 ? v : "paw"; break;
                         case "combo_pos": s.ComboPos = Array.IndexOf(CatForm.ComboPosIds, v) >= 0 ? v : "kb"; break;
                         case "meow": s.Meow = v != "0"; break;
@@ -438,7 +442,7 @@ namespace MeoGoPhim
                     "petname=" + PetName.Replace("\r", "").Replace("\n", " "), "png1=" + Png1, "png2=" + Png2,
                     "pnghands=" + (PngHands ? "1" : "0"), "pngscale=" + PngScale.ToString(inv), "handcol=" + HandCol, "kbstyle=" + KbStyleId,
                     "layout=" + Layout, "opacity=" + Opacity.ToString(inv), "clickthrough=" + (ClickThrough ? "1" : "0"), "autolock=" + (AutoLock ? "1" : "0"),"sound=" + (Sound ? "1" : "0"), "volume=" + Volume, "meowvol=" + MeowVol, "theme=" + UiTheme,
-                    "screen=" + ScreenDev, "relx=" + RelX.ToString(inv), "rely=" + RelY.ToString(inv),
+                    "screen=" + ScreenDev, "relx=" + RelX.ToString(inv), "rely=" + RelY.ToString(inv), "upfrac=" + UpFrac.ToString(inv),
                     "catcol=" + CatCol, "mc_fur=" + CFur, "mc_stripe=" + CStripe, "fx_dust=" + (FxDust ? "1" : "0"), "fx_spark=" + (FxSpark ? "1" : "0"), "acc_head=" + AccHead, "acc_neck=" + AccNeck, "acc_face=" + AccFace, "acc_body=" + AccBody, "acc_bodycol=" + AccBodyCol, "acc_bodynum=" + AccBodyNum, "acc_headcol=" + AccHeadCol, "acc_neckcol=" + AccNeckCol, "acc_facecol=" + AccFaceCol, "acc_fx=" + AccFx, "paint=" + Paint, "favs=" + Favs, "kart=" + KArt, "kart_zoom=" + KArtZoom, "kart_x=" + KArtX, "kart_y=" + KArtY, "kart_alpha=" + KArtAlpha, "kart_body=" + (KArtBody ? "1" : "0"), "c_eyestyle=" + CEyeStyle, "c_shape=" + CShape, "c_ears=" + CEars,
                     "k_body=" + KBody, "k_cap=" + KCap, "k_accent=" + KAccent, "k_press=" + KPress, "k_mouse=" + KMouse,
                     "k_glow=" + KGlow, "k_texture=" + KTexture, "k_mouseshape=" + KMouseShape,
@@ -446,7 +450,7 @@ namespace MeoGoPhim
                     "kb_fx=" + KbFx, "kb_fxcol=" + KbFxCol, "kb_tilt=" + KbTilt, "m_shape=" + MShape, "m_light=" + MLight, "m_col=" + MCol, "m_wire=" + (MWire ? "1" : "0"),
                     "keysnd=" + KeySnd, "keypack=" + KeyPack, "combo=" + (Combo ? "1" : "0"), "combosnd=" + (ComboSnd ? "1" : "0"), "combo_pos=" + ComboPos, "welcomed=" + (Welcomed ? "1" : "0"), "updcheck=" + (UpdCheck ? "1" : "0"),
                     "goal=" + Goal, "goaldone=" + GoalDone, "battery=" + (BatterySaver ? "1" : "0"), "fps=" + Fps, "meter=" + (ShowMeter ? "1" : "0"), "meterpos=" + MeterPos, "hidekey=" + HideKey,"meterx=" + MeterX, "metery=" + MeterY, "seasonal=" + (Seasonal ? "1" : "0"), "seasongreet=" + SeasonGreet, "mousestyle=" + MouseStyle,
-                    "meow=" + (Meow ? "1" : "0"), "breakon=" + (BreakOn ? "1" : "0"), "breakmin=" + BreakMin, "wpmon=" + (WpmOn ? "1" : "0"), "wpmpos=" + WpmPos, "wpmfmt=" + WpmFmt, "wpmcol=" + WpmCol, "wpmscale=" + WpmScale, "wpmalways=" + (WpmAlways ? "1" : "0"), "meeton=" + (MeetOn ? "1" : "0"),
+                    "meow=" + (Meow ? "1" : "0"), "breakon=" + (BreakOn ? "1" : "0"), "breakmin=" + BreakMin, "wpmon=" + (WpmOn ? "1" : "0"), "mouseright=" + (MouseRight ? "1" : "0"), "mouseon=" + (MouseOn ? "1" : "0"), "wpmpos=" + WpmPos, "wpmfmt=" + WpmFmt, "wpmcol=" + WpmCol, "wpmscale=" + WpmScale, "wpmalways=" + (WpmAlways ? "1" : "0"), "meeton=" + (MeetOn ? "1" : "0"),
                     "treatsused=" + TreatsUsed, "fed=" + Fed, "pets=" + Pets, "lifts=" + Lifts, "relaxes=" + Relaxes, "swats=" + Swats,
                     "bestcombo=" + BestCombo, "goalhits=" + GoalHits, "breaks=" + Breaks, "wpmbest=" + WpmBest, "ach=" + Ach, "wpmhist=" + WpmHist,
                     "daysused=" + DaysUsed, "streak=" + Streak, "beststreak=" + BestStreak, "freezes=" + Freezes, "lastday=" + LastDay,

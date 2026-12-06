@@ -94,11 +94,11 @@ namespace MeoGoPhim
             }
             if (e.Button == MouseButtons.Left)
             {
-                var before = Location;
-                Native.ReleaseCapture();
-                Native.SendMessage(Handle, 0xA1 /*WM_NCLBUTTONDOWN*/, (IntPtr)2 /*HTCAPTION*/, IntPtr.Zero);
-                if (Location == before) LeftAction();
-                else { SavePos(); }
+                // Tự kéo cửa sổ (không nhờ Windows): Windows giữ mép trên cửa sổ trong màn hình, mà phía trên mèo còn
+                // một khoảng trong suốt, nên mèo không lên được sát mép trên. Tự kéo thì cho khoảng trống đó ra ngoài màn hình.
+                winDrag = true; winMoved = false; winStart = Location;
+                var cp = Cursor.Position; winGrab = new Point(cp.X - Left, cp.Y - Top);
+                Capture = true;
             }
             else if (e.Button == MouseButtons.Right)
             {
@@ -110,6 +110,7 @@ namespace MeoGoPhim
         {
             base.OnMouseMove(e);
             if (meterDrag) { MeterDragTo(e.Location); return; }
+            if (winDrag) { WinDragTo(Cursor.Position); return; }
             if (HitMeter(e.Location)) { if (Cursor != Cursors.SizeAll) Cursor = Cursors.SizeAll; return; }
             if (downOnCat)
             {
@@ -125,6 +126,7 @@ namespace MeoGoPhim
         {
             base.OnMouseUp(e);
             if (meterDrag) { meterDrag = false; Capture = false; cfg.Save(); NotifySettings(); Render(); return; }
+            if (winDrag) { winDrag = false; Capture = false; if (winMoved) SavePos(); else LeftAction(); return; }
             if (!downOnCat) return;
             downOnCat = false;
             Capture = false;
@@ -135,8 +137,31 @@ namespace MeoGoPhim
         {
             base.OnMouseCaptureChanged(e);
             if (meterDrag && !Capture) { meterDrag = false; cfg.Save(); NotifySettings(); }
+            if (winDrag && !Capture) { winDrag = false; if (winMoved) SavePos(); }
             // mất chuột giữa chừng (Alt+Tab, hộp thoại bật lên…): thả mèo xuống, đừng để treo lơ lửng
             if (downOnCat && !Capture) { downOnCat = false; if (holdMode == 1) DropCat(); }
+        }
+
+        bool winDrag, winMoved;
+        Point winGrab, winStart;
+        void WinDragTo(Point cursor)
+        {
+            var p = new Point(cursor.X - winGrab.X, cursor.Y - winGrab.Y);
+            if (!winMoved && Math.Abs(p.X - winStart.X) + Math.Abs(p.Y - winStart.Y) < 4 * dpi) return; // rung tay khi bấm: vẫn là bấm
+            winMoved = true;
+            Location = ClampWin(p, Screen.FromPoint(cursor).WorkingArea);
+        }
+
+        // Khoảng trong suốt phía trên đầu mèo (pixel): phần cửa sổ được phép thò lên trên mép màn hình
+        internal int TopSpace() { return Math.Max(0, (int)((CatY - 74) * S)); }
+
+        // Giữ mèo trong màn hình: mép trên chỉ được thò ra bằng khoảng trống trên đầu mèo, còn lại luôn thấy một phần bàn phím
+        Point ClampWin(Point p, Rectangle wa)
+        {
+            int keep = (int)(60 * dpi);
+            p.X = Math.Max(wa.X - Width + keep, Math.Min(wa.Right - keep, p.X));
+            p.Y = Math.Max(wa.Y - TopSpace(), Math.Min(wa.Bottom - keep, p.Y));
+            return p;
         }
 
         // Toạ độ trong cửa sổ (pixel) → toạ độ cảnh 300×320, tính cả góc nghiêng bàn phím
@@ -547,7 +572,7 @@ namespace MeoGoPhim
                 relaxT = 0; // gõ phím là làm việc: thôi nằm ườn
             }
             if (cfg.FxSpark) SpawnTypeFx(cap.CX, cap.CY);
-            if (cfg.KbFx == "gon" || cfg.KbFx == "nay")
+            if (Desk.FxReactive)
             {
                 Desk.Ripples.Add(new Desk.Ripple { X = cap.CX, Y = cap.CY });
                 if (Desk.Ripples.Count > 8) Desk.Ripples.RemoveAt(0);

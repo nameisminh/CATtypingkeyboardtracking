@@ -37,16 +37,25 @@ namespace MeoGoPhim
         // Chọn kiểu tiếng: gói có sẵn (giải nén từ exe ra %LOCALAPPDATA%) hoặc gói của bạn.
         // Trả về lời báo lỗi, null nếu được. Gói đang nạp rồi thì không nạp lại.
         static string loadedPath;
+        public static volatile string PackError; // lý do gói tiếng gõ không nạp được gần nhất (null = ổn), cho trang Kiểm tra âm thanh
         public static string Use(string id, string userPack)
         {
-            if (string.IsNullOrEmpty(id)) { Profile = ""; return null; }
-            string path = id == "pack" ? userPack : BuiltinDir(id);
-            if (string.IsNullOrEmpty(path)) { Profile = ""; return L.T("Không thấy gói âm thanh.", "Sound pack not found."); }
-            if (path != loadedPath || packAll.Count == 0)
+            if (string.IsNullOrEmpty(id)) { Profile = ""; PackError = null; return null; }
+            string err = null;
+            try
             {
-                string err;
-                lock (packGate) err = LoadPack(path);
-                if (err != null) { Profile = ""; return err; }
+                string path = id == "pack" ? userPack : BuiltinDir(id);
+                if (string.IsNullOrEmpty(path)) err = L.T("Không thấy gói âm thanh.", "Sound pack not found.");
+                else if (path != loadedPath || packAll.Count == 0) lock (packGate) err = LoadPack(path);
+                if (err == null && packAll.Count == 0) err = L.T("Gói âm thanh không có tiếng nào đọc được.", "The sound pack has no readable sounds.");
+            }
+            catch (Exception ex) { err = ex.Message; }
+            PackError = err;
+            if (err != null)
+            {
+                Profile = "";
+                ErrorLog.Write("Tiếng gõ (" + id + ")", new Exception(err));
+                return err;
             }
             Profile = id;
             return null;
@@ -56,7 +65,17 @@ namespace MeoGoPhim
         {
             var asm = System.Reflection.Assembly.GetExecutingAssembly();
             string pre = "snd/" + id + "/";
-            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MeoGoPhim", "sounds", id);
+            // Ghi ra %LOCALAPPDATA%; không ghi được (thư mục bị khoá, phần mềm diệt virus chặn…) thì ghi vào thư mục Temp
+            try { return ExtractTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MeoGoPhim", "sounds", id), asm, pre); }
+            catch (Exception ex)
+            {
+                ErrorLog.Write("Giải nén tiếng gõ (" + id + ")", ex);
+                return ExtractTo(Path.Combine(Path.GetTempPath(), "MeoGoPhim-sounds", id), asm, pre);
+            }
+        }
+
+        static string ExtractTo(string dir, System.Reflection.Assembly asm, string pre)
+        {
             bool any = false;
             foreach (var res in asm.GetManifestResourceNames())
             {
@@ -88,6 +107,24 @@ namespace MeoGoPhim
         // Lý do loa không phát được gần nhất, null = ổn
         public static string SpeakerError { get { return Mixer.LastError; } }
 
+        // Kiểm tra âm thanh (Cài đặt › Âm thanh): từng khâu từ gói tiếng tới loa, viết ra cho người dùng đọc/gửi lại
+        public static List<string> Check(out bool ok)
+        {
+            var o = new List<string>(); ok = true;
+            int n = Mixer.Devices;
+            string sp = Mixer.Probe();
+            if (sp != null) { ok = false; o.Add("✗ " + sp); }
+            else o.Add("✓ " + L.T("Mở được loa", "Speakers open") + " (" + n + L.T(" thiết bị", " devices") + ")");
+            if (Profile != "") o.Add("✓ " + L.T("Gói tiếng gõ: ", "Key sounds: ") + Name(Profile) + " · " + packAll.Count + L.T(" tiếng", " sounds"));
+            else if (PackError != null) { ok = false; o.Add("✗ " + L.T("Gói tiếng gõ lỗi: ", "Key sound pack failed: ") + PackError); }
+            string why;
+            var m = MeowCheck(out why);
+            if (m) o.Add("✓ " + L.T("Tiếng mèo: ", "Cat sound: ") + MeowName(meowId));
+            else { ok = false; o.Add("✗ " + L.T("Tiếng mèo lỗi: ", "Cat sound failed: ") + why); }
+            o.Add("· " + L.T("Bộ đọc MP3/FLAC (Rust): ", "MP3/FLAC decoder (Rust): ") + (RustCore.Available ? L.T("có", "yes") : L.T("không nạp được, dùng bộ của Windows", "not loaded, using Windows'")));
+            return o;
+        }
+
         // Tiếng mèo: 0 và 1 = tiếng meo đã chọn (phát y nguyên), 2 = tiếng rừ rừ
         public static void Meow(int kind)
         {
@@ -109,28 +146,29 @@ namespace MeoGoPhim
                         lp += ((float)(r.NextDouble() * 2 - 1) - lp) * 0.05f;           // tiếng ồn đã lọc trầm
                         b[i] = (float)((lp * 3 + Math.Sin(2 * Math.PI * 52 * t) * 0.4) * pulse * breath);
                     }
-                    Mixer.Play(ToPcm(b, 0.55f), MeowGain * 0.9f);
+                    Mixer.Play(ToPcm(b, 0.55f), MeowGain * 0.9f, true);
                     return;
                 }
                 // Tiếng mèo thu thật: phát nguyên bản như file gốc, không đổi cao độ, tốc độ hay độ to.
                 // Chỉ theo thanh âm lượng: 100% = to đúng như file.
                 var smp = MeowSample();
-                if (smp != null) Mixer.Play(smp, MeowGain / 1.3f);
+                if (smp != null) Mixer.Play(smp, MeowGain / 1.3f, true);
             }
             catch { }
         }
 
         // ---------- Chọn tiếng mèo (Cài đặt › Âm thanh) ----------
-        // Tiếng có sẵn nằm trong sounds\cat\ (nhúng trong exe), file mp3 tải từ Pixabay (miễn phí). "file" = file của bạn.
+        // Tiếng có sẵn nằm trong sounds\cat\ (WAV nhúng trong exe; Meo 1–3 lấy từ Pixabay, miễn phí). "file" = file của bạn.
         public static readonly string[] MeowIds = { "pixabay", "meow3", "meow4", "old", "file" };
         public const string DefaultMeow = "pixabay";
         static string MeowBuiltinFile(string id)
         {
             switch (id)
             {
-                case "pixabay": return "meow2.mp3";
-                case "meow3": return "meow3.mp3";
-                case "meow4": return "meow4.mp3";
+                case "pixabay": return "meow2.wav";
+                case "meow3": return "meow3.wav";
+                case "meow4": return "meow4.wav";
+                case "old": return "meow.wav";
             }
             return null;
         }
@@ -166,31 +204,72 @@ namespace MeoGoPhim
             return null;
         }
 
+        // Tiếng mèo đang chọn, đọc sẵn một lần. Đọc không được (file của bạn bị xoá / hỏng…) thì kêu tạm "Meo cũ"
+        // thay vì im lặng, ghi lý do vào log.txt một lần, và KHÔNG nhớ lỗi: lần kêu sau thử đọc lại.
+        static bool MeowCheck(out string why)
+        {
+            why = null;
+            try
+            {
+                if (meowId == "file")
+                {
+                    if (!File.Exists(meowFile)) { why = L.T("không thấy file ", "file not found: ") + meowFile; return false; }
+                    return ReadAudioRaw(meowFile, out why) != null;
+                }
+                if (EmbeddedWav(MeowBuiltinFile(meowId)) != null) return true;
+                why = MeowBuiltinFile(meowId); return false;
+            }
+            catch (Exception ex) { why = ex.Message; return false; }
+        }
+        static string meowFailKey;
         internal static short[] MeowSample()
         {
             string key = meowId == "file" ? meowId + "|" + meowFile : meowId;
-            if (key == meowKey) return meowPcm;
-            meowKey = key; meowPcm = null;
+            if (key == meowKey && meowPcm != null) return meowPcm;
+            short[] pcm = null; string why = null;
             try
             {
-                if (meowId == "old")
-                    using (var s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("snd/cat/meow.wav"))
-                    using (var ms = new MemoryStream())
-                    {
-                        if (s == null) return null;
-                        s.CopyTo(ms);
-                        meowPcm = WavBytes(ms.ToArray());
-                    }
+                if (meowId == "file")
+                {
+                    if (File.Exists(meowFile)) pcm = ReadAudioRaw(meowFile, out why);
+                    else why = "Không thấy file " + meowFile;
+                }
                 else
                 {
-                    // mp3 đọc bằng Media Foundation, cần file thật: giải nén ra %LOCALAPPDATA%\MeoGoPhim\sounds\cat
-                    string fp = meowId == "file" ? meowFile : Path.Combine(BuiltinDir("cat") ?? "", MeowBuiltinFile(meowId));
-                    string err;
-                    if (File.Exists(fp)) meowPcm = ReadAudioRaw(fp, out err);
+                    pcm = EmbeddedWav(MeowBuiltinFile(meowId));
+                    if (pcm == null) why = "Không đọc được tiếng có sẵn " + MeowBuiltinFile(meowId);
                 }
             }
-            catch { meowPcm = null; }
-            return meowPcm;
+            catch (Exception ex) { why = ex.Message; pcm = null; }
+            if (pcm != null) { meowKey = key; meowPcm = pcm; return pcm; }
+            if (meowFailKey != key)
+            {
+                meowFailKey = key;
+                ErrorLog.Write("Tiếng mèo (" + meowId + ")", new Exception(why ?? "không rõ lý do"));
+            }
+            return EmbeddedWav("meow.wav"); // "Meo cũ" luôn có sẵn trong exe
+        }
+
+        // Tiếng mèo có sẵn: WAV nhúng trong exe (snd/cat/…), đọc thẳng từ bộ nhớ, không cần phần Rust,
+        // Media Foundation hay giải nén ra ổ đĩa, nên máy nào cũng kêu được.
+        static readonly Dictionary<string, short[]> embeddedWav = new Dictionary<string, short[]>();
+        static short[] EmbeddedWav(string name)
+        {
+            if (name == null) return null;
+            lock (embeddedWav)
+            {
+                short[] pcm;
+                if (embeddedWav.TryGetValue(name, out pcm)) return pcm;
+                using (var st = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("snd/cat/" + name))
+                using (var ms = new MemoryStream())
+                {
+                    if (st == null) return null;
+                    st.CopyTo(ms);
+                    pcm = WavBytes(ms.ToArray());
+                }
+                if (pcm != null && pcm.Length > 0) embeddedWav[name] = pcm;
+                return pcm;
+            }
         }
 
         // WAV PCM 16-bit trong bộ nhớ → mono 44.1 kHz
@@ -813,7 +892,11 @@ namespace MeoGoPhim
             [DllImport("winmm.dll")] static extern int waveOutWrite(IntPtr hwo, IntPtr pwh, int cb);
             [DllImport("winmm.dll")] static extern int waveOutReset(IntPtr hwo);
 
-            const int Voices = 8, MaxSamples = Rate * 2; // mỗi tiếng tối đa 2 giây
+            const int Voices = 8, MaxSamples = Rate * 3; // mỗi tiếng tối đa 3 giây (kể cả khoảng lặng đánh thức loa)
+            // Loa Bluetooth / HDMI / USB im một lúc là tự ngủ, khi phát lại nuốt mất ~0,5 giây đầu: với tiếng mèo (chưa tới 2 giây,
+            // thường kêu sau một lúc im) là mất gần hết. Nên tiếng mèo phát sau lúc loa im quá 5 giây được đệm 0,35 giây lặng ở đầu.
+            const int WakePad = Rate * 35 / 100, ColdMs = 5000;
+            static int lastWrite = Environment.TickCount - ColdMs - 1;
             static IntPtr[] dev, hdr, buf;
             static bool[] prepared;
             static int next;
@@ -837,6 +920,7 @@ namespace MeoGoPhim
                     {
                         for (int k = 0; k < i; k++) waveOutClose(d[k]);
                         retryAt = Environment.TickCount + 2000;
+                        ErrorLog.Write("Mở loa", new Exception("waveOutOpen = " + r));
                         LastError = L.T("Không mở được loa (mã " + r + "). Kiểm tra máy có loa/tai nghe đang bật và được chọn làm mặc định.",
                                         "Couldn't open the speakers (code " + r + "). Check that a speaker or headset is on and set as default.");
                         return false;
@@ -847,6 +931,14 @@ namespace MeoGoPhim
                 for (int i = 0; i < Voices; i++) { hdr[i] = Marshal.AllocHGlobal(HdrSize); buf[i] = Marshal.AllocHGlobal(MaxSamples * 2); }
                 return true;
             }
+
+            // Kiểm tra âm thanh: mở loa ngay (bỏ qua lượt chờ thử lại) và trả về lỗi, null nếu mở được
+            public static string Probe()
+            {
+                lock (gate) { retryAt = 0; return Init() ? null : LastError; }
+            }
+            [DllImport("winmm.dll")] static extern int waveOutGetNumDevs();
+            public static int Devices { get { try { return waveOutGetNumDevs(); } catch { return -1; } } }
 
             // Đóng thiết bị đang mở (giữ app chạy): lần phát sau mở lại đúng loa mặc định lúc đó
             static void Reopen()
@@ -865,7 +957,7 @@ namespace MeoGoPhim
             // Play chỉ bỏ tiếng vào hàng đợi rồi trả về ngay: hàm này được gọi từ hook phím, mà Windows bắt cả máy
             // chờ hook trả lời. Việc gửi tiếng cho waveOut (có thể mất ~10 ms khi phải dừng một tiếng đang kêu)
             // làm ở luồng âm thanh riêng.
-            struct Job { public short[] Pcm; public float Gain; }
+            struct Job { public short[] Pcm; public float Gain; public bool Wake; }
             static readonly System.Collections.Concurrent.ConcurrentQueue<Job> jobs = new System.Collections.Concurrent.ConcurrentQueue<Job>();
             static readonly System.Threading.AutoResetEvent wake = new System.Threading.AutoResetEvent(false);
             static volatile System.Threading.Thread worker;
@@ -893,7 +985,8 @@ namespace MeoGoPhim
                 }
             }
 
-            public static void Play(short[] pcm, float gain)
+            // wake: tiếng mèo, đệm khoảng lặng nếu loa vừa im lâu (xem WakePad)
+            public static void Play(short[] pcm, float gain, bool padWake = false)
             {
                 if (pcm == null || pcm.Length == 0 || gain <= 0 || closed) return;
                 if (worker == null)
@@ -907,7 +1000,7 @@ namespace MeoGoPhim
                 // gõ dồn nhanh hơn tốc độ phát: bỏ tiếng cũ nhất, đừng để tiếng phát trễ so với phím
                 Job old;
                 while (jobs.Count >= Voices && jobs.TryDequeue(out old)) { }
-                jobs.Enqueue(new Job { Pcm = pcm, Gain = gain });
+                jobs.Enqueue(new Job { Pcm = pcm, Gain = gain, Wake = padWake });
                 wake.Set();
             }
 
@@ -921,7 +1014,7 @@ namespace MeoGoPhim
                     if (closed) return;
                     Job j;
                     while (!closed && jobs.TryDequeue(out j))
-                        try { Write(j.Pcm, j.Gain); } catch { }
+                        try { Write(j.Pcm, j.Gain, j.Wake); } catch { }
                 }
             }
 
@@ -937,17 +1030,20 @@ namespace MeoGoPhim
                 return o;
             }
 
-            static void Write(short[] pcm, float gain)
+            static void Write(short[] pcm, float gain, bool wake)
             {
                 lock (gate)
                 {
+                    bool cold = dev == null || Environment.TickCount - lastWrite > ColdMs;
                     if (!Init()) return;
+                    lastWrite = Environment.TickCount;
+                    int pad = wake && cold ? WakePad : 0;
                     int v = PickVoice();
                     waveOutReset(dev[v]);
                     if (prepared[v]) { waveOutUnprepareHeader(dev[v], hdr[v], HdrSize); prepared[v] = false; }
-                    int n = Math.Min(pcm.Length, MaxSamples);
-                    var tmp = new short[n];
-                    for (int i = 0; i < n; i++) tmp[i] = (short)Math.Max(-32767, Math.Min(32767, pcm[i] * gain));
+                    int n = Math.Min(pcm.Length + pad, MaxSamples);
+                    var tmp = new short[n]; // pad mẫu đầu để 0 (lặng)
+                    for (int i = pad; i < n; i++) tmp[i] = (short)Math.Max(-32767, Math.Min(32767, pcm[i - pad] * gain));
                     Marshal.Copy(tmp, 0, buf[v], n);
                     var h = new WAVEHDR { lpData = buf[v], dwBufferLength = n * 2 };
                     Marshal.StructureToPtr(h, hdr[v], false);
@@ -956,6 +1052,7 @@ namespace MeoGoPhim
                     if (r == 0) { prepared[v] = true; r = waveOutWrite(dev[v], hdr[v], HdrSize); }
                     if (r != 0)
                     {
+                        ErrorLog.Write("Phát tiếng", new Exception("waveOut = " + r));
                         LastError = L.T("Loa báo lỗi (mã " + r + "), đang mở lại.", "The speaker reported an error (code " + r + "), reopening.");
                         Reopen();
                     }

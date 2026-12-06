@@ -95,7 +95,9 @@ namespace MeoGoPhim
         // ---------- Biểu cảm khi mèo đang khều chuột (kiểu "Thò chân") ----------
         // Chỉ đè lên biểu cảm do chính chuột gây ra; phản ứng với phím, vuốt đầu… vẫn được ưu tiên.
         bool pawMood; double lastPawLeft, lastWheel; int wheelBurst; float pawMove;
-        bool PawActive { get { return cfg.MouseStyle == "paw" && pawK > 0.6f && pngIdle == null && !Sleeping && !passwordFocus; } }
+        // Tắt con chuột thì mèo không thò chân / vươn đuôi ra chỗ chuột
+        string MouseMode { get { return cfg.MouseOn ? cfg.MouseStyle : "off"; } }
+        bool PawActive { get { return MouseMode == "paw" && pawK > 0.6f && pngIdle == null && !Sleeping && !passwordFocus; } }
         static readonly int[] PawClickFaces = { MiniCat.FaceHappy, MiniCat.FaceWink, MiniCat.FaceExcited, MiniCat.FaceSmug };
         void PawMood(int face, float sec)
         {
@@ -178,6 +180,7 @@ namespace MeoGoPhim
 
             RollDay();
 
+            Desk.MouseRight = cfg.MouseRight; Desk.MouseHidden = !cfg.MouseOn;
             layout = new KeyLayout(cfg.Layout);
             LoadPngs();
             ResolveLook();

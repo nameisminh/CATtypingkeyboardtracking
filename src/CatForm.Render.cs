@@ -75,7 +75,8 @@ namespace MeoGoPhim
             if (c == "Progman" || c == "WorkerW" || c == "Shell_TrayWnd" || c == "Shell_SecondaryTrayWnd") return false;
             Native.RECT r;
             if (!Native.GetWindowRect(fg, out r)) return false;
-            return r.Left <= Left && r.Top <= Top && r.Right >= Right && r.Bottom >= Bottom;
+            // mèo kéo sát mép trên thì cửa sổ thò lên trên màn hình: chỉ xét phần nằm trong màn hình
+            return r.Left <= Left && r.Top <= Math.Max(Top, Screen.FromHandle(Handle).Bounds.Top) && r.Right >= Right && r.Bottom >= Bottom;
         }
 
         // ---------- Tiết kiệm pin ----------
@@ -153,7 +154,7 @@ namespace MeoGoPhim
             float mty = ((cur.Y - vs.Y) / (float)Math.Max(1, vs.Height) - 0.5f) * 10f;
             float mk = Math.Min(1f, dt * 14f);
             mouseDX += (mtx - mouseDX) * mk; mouseDY += (mty - mouseDY) * mk;
-            float nearGoal = cfg.MouseStyle == "paw" ? 1f : 0f;
+            float nearGoal = MouseMode == "paw" ? 1f : 0f;
             if (Math.Abs(mouseNear - nearGoal) > 0.001f) { mouseNear += Math.Sign(nearGoal - mouseNear) * Math.Min(Math.Abs(nearGoal - mouseNear), dt * 3f); busy = true; }
             // Vuốt chuột qua lại trên mèo: mỗi lần con trỏ lướt vào người mèo là một lần vuốt; 3 lần trong 4 giây thì mèo thoải mái
             bool was = overCat;
@@ -201,7 +202,7 @@ namespace MeoGoPhim
                     }
                 }
                 float mx = Desk.MouseX + MDX;
-                string ms = cfg.MouseStyle;
+                string ms = MouseMode;
                 // Vừa được đặt xuống chỗ khác thì nằm yên một lúc; sau đó cứ dùng chuột (không phải đang vờn mèo) là mèo chạy lại.
                 // Thao tác thật luôn được ưu tiên hơn trêu mèo.
                 if (stayPut && usingMouse && !overCat && t - landedAt > 2.0) stayPut = false;
@@ -228,7 +229,7 @@ namespace MeoGoPhim
             {
                 float gx, gy;
                 if (p.Press > 0) { p.Press -= dt; gx = p.TX; gy = p.TY; busy = true; }
-                else if (p == left && usingMouse) { gx = Desk.MouseX + MDX; gy = Desk.MouseY - 5 + MDY; busy = true; }
+                else if (p == (Desk.MouseRight ? right : left) && usingMouse && cfg.MouseOn) { gx = Desk.MouseX + MDX; gy = Desk.MouseY - 5 + MDY; busy = true; }
                 else { gx = p.RestX; gy = p.RestY; }
                 float k = Math.Min(1f, dt * 32f);
                 p.X += (gx - p.X) * k; p.Y += (gy - p.Y) * k;
@@ -237,7 +238,7 @@ namespace MeoGoPhim
             float glowFade = cfg.KbFx == "luu" ? 0.7f : 4f; // đèn lưu: phím vừa bấm sáng lâu rồi tắt dần
             foreach (var c in keys) if (c.Glow > 0) { c.Glow = Math.Max(0, c.Glow - dt * glowFade); busy = true; }
             for (int i = Desk.Ripples.Count - 1; i >= 0; i--) { Desk.Ripples[i].Age += dt; if (Desk.Ripples[i].Age > 0.9f) Desk.Ripples.RemoveAt(i); }
-            if (Desk.Ripples.Count > 0 || cfg.KbFx == "song" || cfg.KbFx == "tho" || cfg.KbFx == "mua" || kb.MouseLight == 1) busy = true;
+            if (Desk.Ripples.Count > 0 || Desk.FxAnimated || kb.MouseLight == 1) busy = true;
             for (int i = popups.Count - 1; i >= 0; i--) { popups[i].Age += dt; if (popups[i].Age > cfg.LabelSec) popups.RemoveAt(i); }
             if (RowLabels) LayoutPopupRow(dt);
             // ô mật khẩu: đuôi vòng lên che mắt (vòng lên nhanh, hạ xuống chậm)

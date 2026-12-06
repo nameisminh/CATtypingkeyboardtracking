@@ -167,7 +167,9 @@ namespace MeoGoPhim
             Pitch = U * 0.8f;
             KW = units * U + 11f;
             KH = rows * Pitch + 6f;
-            KX = Math.Max(56f, 150f - KW / 2f);
+            // chuột bên phải: bàn phím rộng thì dồn sang trái nhường chỗ (đối xứng với khi chuột bên trái)
+            KX = Desk.MouseHidden ? 150f - KW / 2f   // tắt chuột: bàn phím nằm giữa
+                : Desk.MouseRight ? Math.Min(244f - KW, 150f - KW / 2f) : Math.Max(56f, 150f - KW / 2f);
             y = KY + 4f;
         }
         void Row(float hScale = 1f)
@@ -392,15 +394,23 @@ namespace MeoGoPhim
         public static void Use(KeyLayout lay) { KX = lay.KX; KY = lay.KY; KW = lay.KW; KH = lay.KH; }
 
         // Vị trí giữa con chuột trên bàn khi chưa dịch chuyển (mx, my: độ lệch theo con trỏ thật)
-        public const float MouseX = 38f, MouseY = 268f;
+        // MouseRight: chuột đặt bên phải bàn phím (người thuận tay phải). Hình chuột vẽ quanh x = 38 rồi dịch sang.
+        public static bool MouseRight, MouseHidden; // MouseHidden: tắt con chuột (không vẽ)
+        public static float MouseX { get { return MouseRight ? 262f : 38f; } }
+        public const float MouseY = 268f;
         // Màu sáng riêng cho từng nút chuột
         public static readonly Color ClickLCol = Gfx.C("5AB4FF"), ClickMCol = Gfx.C("FFD54F"), ClickRCol = Gfx.C("FF7A8A");
 
-        // Hiệu ứng đèn bàn phím: "" không, luu (đèn lưu), gon (gợn sóng), nay (phím nảy), song (sóng màu), tho (nhịp thở), mua (mưa đèn)
+        // Hiệu ứng đèn bàn phím: "" không, luu (đèn lưu), gon (gợn sóng), nay (phím nảy), song (sóng màu), tho (nhịp thở), mua (mưa đèn),
+        // doimau (cả bàn phím đổi màu dần), quet (vệt đèn quét qua lại), chuthap (bấm phím sáng cả hàng và cột), lua (lửa cháy từ dưới lên)
         public static string Fx = "";
         public class Ripple { public float X, Y, Age; }
         public static readonly List<Ripple> Ripples = new List<Ripple>();
-        public static readonly string[] FxIds = { "", "luu", "gon", "nay", "song", "tho", "mua" };
+        public static readonly string[] FxIds = { "", "luu", "gon", "nay", "song", "tho", "mua", "doimau", "quet", "chuthap", "lua" };
+        // Hiệu ứng cần vẽ lại liên tục (không đứng yên được)
+        public static bool FxAnimated { get { return Fx == "song" || Fx == "tho" || Fx == "mua" || Fx == "doimau" || Fx == "quet" || Fx == "lua"; } }
+        // Hiệu ứng sáng theo phím vừa bấm (dùng Ripples)
+        public static bool FxReactive { get { return Fx == "gon" || Fx == "nay" || Fx == "chuthap"; } }
         public static string FxName(string id)
         {
             switch (id)
@@ -411,6 +421,10 @@ namespace MeoGoPhim
                 case "song": return L.T("Sóng màu", "Color wave");
                 case "tho": return L.T("Nhịp thở", "Breathing");
                 case "mua": return L.T("Mưa đèn", "Twinkle");
+                case "doimau": return L.T("Đổi màu", "Spectrum");
+                case "quet": return L.T("Đèn quét", "Scanner");
+                case "chuthap": return L.T("Chữ thập", "Cross");
+                case "lua": return L.T("Lửa", "Fire");
                 default: return L.T("Không", "None");
             }
         }
@@ -437,6 +451,32 @@ namespace MeoGoPhim
                 }
                 case "song": return 0.3f + 0.3f * (float)Math.Sin(tt * 3 - (c.CX - KX) * 0.06f);
                 case "tho": return 0.28f + 0.28f * (float)Math.Sin(tt * 1.8f);
+                case "doimau": return 0.45f;
+                case "quet":
+                {
+                    float pos = KX + (0.5f + 0.5f * (float)Math.Sin(tt * 1.7f)) * KW;
+                    return Math.Max(0, 1 - Math.Abs(c.CX - pos) / 16f) * 0.9f;
+                }
+                case "chuthap":
+                {
+                    float L0 = 0;
+                    foreach (var r in Ripples)
+                    {
+                        float fade = 1 - r.Age / 0.9f, reach = r.Age * 260;
+                        if (fade <= 0) continue;
+                        bool row = Math.Abs(c.CY - r.Y) < 3 && Math.Abs(c.CX - r.X) < reach;
+                        bool col = Math.Abs(c.CX - r.X) < c.W * 0.6f && Math.Abs(c.CY - r.Y) < reach * 0.5f;
+                        if (row || col) L0 = Math.Max(L0, fade);
+                    }
+                    return L0;
+                }
+                case "lua":
+                {
+                    float rowK = Gfx.Clamp((c.CY - KY) / Math.Max(1, KH), 0, 1); // 0 hàng trên, 1 hàng dưới
+                    double ph = Math.Abs(Math.Sin(idx * 78.233) * 12543.17) % 1.0;
+                    float n = 0.5f + 0.5f * (float)Math.Sin(tt * 7 + ph * 30) * (float)Math.Sin(tt * 3.1 + ph * 11);
+                    return 0.12f + 0.62f * rowK * (0.55f + 0.45f * n);
+                }
                 case "mua":
                 {
                     double ph = Math.Abs(Math.Sin(idx * 12.9898) * 43758.5453) % 1.0;
@@ -454,6 +494,12 @@ namespace MeoGoPhim
         {
             if (FxRainbow) return Gfx.Hsv((c.CX - KX) / KW * 0.8f + tt * 0.15f, 0.7f, 1f);
             if (!FxCustom.IsEmpty) return FxCustom;
+            if (Fx == "doimau") return Gfx.Hsv(tt * 0.08f, 0.7f, 1f);
+            if (Fx == "lua")
+            {
+                float rowK = Gfx.Clamp((c.CY - KY) / Math.Max(1, KH), 0, 1);
+                return Gfx.Lerp(Gfx.C("FFD54F"), Gfx.C("FF3D00"), Gfx.Clamp(rowK * 0.8f + 0.2f * (float)Math.Sin(tt * 5 + c.CX * 0.3f), 0, 1));
+            }
             if (kb.Rgb || Fx == "song") return Gfx.Hsv((c.CX - KX) / KW * 0.8f + tt * 0.15f, 0.7f, 1f);
             if (kb.Neon) return Gfx.Lerp(kb.Accent1, kb.Accent2, (c.CX - KX) / KW);
             return kb.Press;
@@ -469,8 +515,8 @@ namespace MeoGoPhim
                 if (lay.HasExtras) PaintExtras(g, kb, lay, tt);
             }
             var st = g.Save();
-            g.TranslateTransform(mx, my);
-            PaintMouse(g, kb, clickL, clickR, clickM, tt);
+            g.TranslateTransform(mx + MouseX - 38f, my);
+            if (!MouseHidden) PaintMouse(g, kb, clickL, clickR, clickM, tt);
             g.Restore(st);
         }
 
@@ -673,7 +719,7 @@ namespace MeoGoPhim
         static bool PaintKeyboardCached(Graphics g, KbStyle kb, KeyLayout lay, float tt)
         {
             if (!CacheKeyboard || kb.Rgb) return false;
-            if (Fx != "" && !((Fx == "gon" || Fx == "nay") && Ripples.Count == 0)) return false;
+            if (Fx != "" && !(FxReactive && Ripples.Count == 0)) return false;
             float[] m;
             using (var tm = g.Transform) m = tm.Elements;
             var pts = new[] { new PointF(KX - 8, KY - 8), new PointF(KX + KW + 8, KY - 8), new PointF(KX - 8, KY + KH + 8), new PointF(KX + KW + 8, KY + KH + 8) };

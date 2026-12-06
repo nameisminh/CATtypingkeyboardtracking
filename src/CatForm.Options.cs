@@ -292,6 +292,27 @@ namespace MeoGoPhim
                 default: return L.T("Thò chân", "Paw");
             }
         }
+        // Hiện / tắt con chuột cạnh bàn phím
+        public void SetMouseOn(bool on)
+        {
+            cfg.MouseOn = on; cfg.Save();
+            Desk.MouseHidden = !on;
+            layout = new KeyLayout(cfg.Layout);
+            SetupPaws();
+            LookChanged();
+            NotifySettings(); Render();
+        }
+        // Chuột bên trái / bên phải bàn phím
+        public void SetMouseRight(bool right)
+        {
+            cfg.MouseRight = right; cfg.Save();
+            Desk.MouseRight = right;
+            layout = new KeyLayout(cfg.Layout);
+            SetupPaws();
+            LookChanged();
+            mouseT = t + 1.6; // cho xem mèo thò chân sang phía mới
+            NotifySettings(); Render();
+        }
         public void SetMouseStyle(string id)
         {
             cfg.MouseStyle = Array.IndexOf(MouseStyleIds, id) >= 0 ? id : "paw"; cfg.Save();
@@ -328,6 +349,8 @@ namespace MeoGoPhim
             cfg.ScreenDev = sc.DeviceName;
             cfg.RelX = Gfx.Clamp((Left - wa.X) / (float)Math.Max(1, wa.Width - Width), 0, 1);
             cfg.RelY = Gfx.Clamp((Top - wa.Y) / (float)Math.Max(1, wa.Height - Height), 0, 1);
+            // kéo sát mép trên: phần khoảng trống trên đầu mèo thò ra ngoài, lưu theo tỉ lệ chiều cao cửa sổ (đổi cỡ mèo vẫn đúng)
+            cfg.UpFrac = Top < wa.Y ? (wa.Y - Top) / (float)Math.Max(1, Height) : 0;
             cfg.Save();
         }
 
@@ -355,7 +378,7 @@ namespace MeoGoPhim
             if (i < 0 || i >= all.Length) return;
             float rx = cfg.RelX >= 0 ? cfg.RelX : 1f, ry = cfg.RelY >= 0 ? cfg.RelY : 1f;
             var wa = all[i].WorkingArea;
-            Location = new Point(wa.X + (int)(rx * (wa.Width - Width)), wa.Y + (int)(ry * (wa.Height - Height)));
+            Location = new Point(wa.X + (int)(rx * (wa.Width - Width)), wa.Y + (int)(ry * (wa.Height - Height)) - UpPx());
             SavePos();
             Render();
             NotifySettings();
@@ -799,7 +822,7 @@ namespace MeoGoPhim
         // Mèo luôn nằm trên bàn phím (cho phép thò ra mép một chút)
         float ClampCat(float x) { return Gfx.Clamp(x, KX + 26, KX + KW - 26); }
         // Chỗ mèo nằm khi thò chân lên chuột: đầu trái bàn phím, gần chuột nhất
-        float PawSeatX { get { return KX + 2; } } // nằm sát mép, đầu hơi ló ra ngoài, để chân thò xuống thật ngắn
+        float PawSeatX { get { return Desk.MouseRight ? KX + KW - 20 : KX + 2; } } // nằm sát mép, đầu hơi ló ra ngoài, để chân thò xuống thật ngắn
 
         void ApplySize()
         {
@@ -831,6 +854,9 @@ namespace MeoGoPhim
             if (frameBmp != IntPtr.Zero) { Native.DeleteObject(frameBmp); frameBmp = IntPtr.Zero; }
         }
 
+        // Phần cửa sổ đang thò lên trên mép màn hình (pixel), không quá khoảng trống trên đầu mèo
+        int UpPx() { return cfg.RelY <= 0 ? Math.Min(TopSpace(), (int)(cfg.UpFrac * Height)) : 0; }
+
         void PlaceWindow()
         {
             // Ưu tiên màn hình đã ghim (nếu còn cắm), đặt theo vị trí tương đối
@@ -839,7 +865,7 @@ namespace MeoGoPhim
                     if (sc.DeviceName == cfg.ScreenDev)
                     {
                         var wa = sc.WorkingArea;
-                        Location = new Point(wa.X + (int)(cfg.RelX * (wa.Width - Width)), wa.Y + (int)(cfg.RelY * (wa.Height - Height)));
+                        Location = new Point(wa.X + (int)(cfg.RelX * (wa.Width - Width)), wa.Y + (int)(cfg.RelY * (wa.Height - Height)) - UpPx());
                         return;
                     }
             var r = new Rectangle(cfg.X, cfg.Y, Width, Height);

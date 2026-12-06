@@ -202,6 +202,17 @@ namespace MeoGoPhim
                     "Paw: the cat moves to the keyboard's edge, rests a paw on the mouse and reacts when you click, double-click, right-click or scroll. Tail: it turns around and curls its tail onto the mouse. Nothing: it just follows the pointer with its eyes."),
                 null, msPanel, msPanel.Height + UI.D(16));
 
+            Row(p, ref y, L.T("Hiện con chuột", "Show the mouse"),
+                L.T("Tắt thì cạnh bàn phím không có con chuột, mèo chỉ đưa mắt nhìn theo con trỏ.", "Off: no mouse next to the keyboard; the cat just follows the pointer with its eyes."),
+                MakeToggle(delegate { return cfg.MouseOn; }, delegate(bool on) { cat.SetMouseOn(on); }));
+            var sideNames = new[] { L.T("Bên trái", "Left"), L.T("Bên phải", "Right") };
+            var sidePanel = ChipHolder(UI.Card, sideNames, delegate(int i) { cat.SetMouseRight(i == 1); },
+                delegate { return cfg.MouseRight ? 1 : 0; }, PageW - UI.D(40));
+            Row(p, ref y, L.T("Con chuột nằm bên nào", "Mouse side"),
+                L.T("Đặt chuột bên trái hay bên phải bàn phím, cho giống bàn làm việc của bạn. Mèo thò chân sang đúng phía đó.",
+                    "Put the mouse on the left or right of the keyboard, like your own desk. The cat reaches over to that side."),
+                null, sidePanel, sidePanel.Height + UI.D(16));
+
             var fMouseAct = FoldBegin(p, ref y, "play.click");
             var lcNames = new string[CatForm.LeftClickIds.Length];
             for (int i = 0; i < lcNames.Length; i++) lcNames[i] = CatForm.LeftClickName(CatForm.LeftClickIds[i]);

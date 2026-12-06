@@ -3,6 +3,21 @@
 Mèo Gõ Phím (Typing Cat). Mỗi phiên bản có phần tiếng Việt và tiếng Anh; app đọc file này để hiện mục "Có gì mới".
 Each version has a Vietnamese and an English part; the app reads this file for its "What's new" window.
 
+## v3.8.3 · 2026-12-06
+### Tiếng Việt
+- **Sửa không có tiếng gõ / tiếng mèo trên một số máy:** tiếng mèo có sẵn giờ nằm sẵn trong app dạng WAV, không cần bộ giải mã nào; tiếng mèo đọc lỗi thì kêu tạm "Meo cũ" và tự thử lại. Tiếng mèo sau lúc loa im lâu được đệm một chút lặng ở đầu để loa Bluetooth / HDMI vừa thức dậy không nuốt mất. Gói tiếng gõ không ghi ra được thư mục app thì dùng thư mục Temp. Mọi lỗi âm thanh được ghi vào log.txt.
+- **Kiểm tra âm thanh:** Cài đặt › Âm thanh › "Không nghe thấy tiếng?" › Kiểm tra ngay: xem từng khâu (loa, gói tiếng gõ, tiếng mèo, chế độ họp, âm lượng), chỉ rõ chỗ làm mất tiếng, rồi gõ thử và kêu thử. Kết quả được chép sẵn để gửi cho tác giả.
+- **Kéo mèo lên sát mép trên màn hình:** khoảng trống phía trên đầu mèo được ra ngoài màn hình, mèo nằm sát mép trên được; vị trí được nhớ.
+- **Chuột bên trái hoặc bên phải:** Cài đặt › Chơi với mèo › "Con chuột nằm bên nào". Chọn bên phải thì mèo thò chân / vươn đuôi sang phải, bàn phím rộng tự lùi sang trái.
+- **Bật / tắt con chuột:** Cài đặt › Chơi với mèo › "Hiện con chuột". Tắt thì bàn phím nằm giữa, mèo chỉ đưa mắt nhìn theo con trỏ.
+- **4 hiệu ứng đèn LED mới:** Đổi màu, Đèn quét, Chữ thập (bấm phím sáng cả hàng và cột), Lửa.
+### English
+- **Fix for no key or cat sounds on some PCs:** the built-in cat sounds now ship inside the app as WAV, so no decoder is needed; if a cat sound can't be read, the old meow plays instead and it's retried later. A cat sound after a long silence starts with a short pause so Bluetooth / HDMI speakers that just woke up don't swallow it. If the key sound pack can't be written to the app folder, the Temp folder is used. Every sound error is written to log.txt.
+- **Sound check:** Settings › Sound › "Can't hear anything?" › Check now: checks each step (speakers, key sound pack, cat sound, meeting mode, volume), points out what's making it silent, then plays a test. The result is copied so you can send it to the author.
+- **Drag the cat up to the top edge of the screen:** the empty space above the cat's head may go off screen, so the cat can sit right at the top; the position is remembered.
+- **Mouse on the left or right:** Settings › Play with the cat › "Mouse side". On the right, the cat reaches its paw or tail to the right and wide keyboards move left to make room.
+- **Show / hide the mouse:** Settings › Play with the cat › "Show the mouse". Off: the keyboard is centered and the cat just follows the pointer with its eyes.
+- **4 new LED effects:** Spectrum, Scanner, Cross (a key press lights its whole row and column), Fire.
 ## v3.8.2 · 2026-12-05
 ### Tiếng Việt
 - **Sửa máy khác không có tiếng:** lúc mèo bật lên mà loa chưa sẵn sàng (tai nghe Bluetooth chưa kết nối…) hay loa bị rút giữa chừng, mèo không còn câm luôn: tự mở lại loa sau 2 giây, im quá 30 giây thì nhả loa để lần kêu sau ra đúng loa / tai nghe đang chọn. Vẫn không mở được loa thì mèo nói rõ lý do kèm mã lỗi.

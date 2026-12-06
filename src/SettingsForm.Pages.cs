@@ -623,6 +623,23 @@ namespace MeoGoPhim
                 L.T("Kêu ting ở mốc 10, 25, 50, 100… phím gõ liền.", "Dings at 10, 25, 50, 100… keys in a row."),
                 MakeToggle(delegate { return cfg.ComboSnd; }, delegate(bool on) { cat.SetCombo(true, on); }));
 
+            Section(p, ref y, L.T("Không nghe thấy tiếng?", "Can't hear anything?"));
+            var chk = new Chip(L.T("Kiểm tra ngay", "Check now"), fBody);
+            chk.Click += delegate
+            {
+                bool ok;
+                string rep = cat.SoundReport(out ok);
+                try { Clipboard.SetText(rep); } catch { }
+                MessageBox.Show(this, rep + Environment.NewLine + Environment.NewLine +
+                    (ok ? L.T("Mọi khâu đều ổn và mèo vừa gõ thử + kêu thử. Vẫn không nghe: kiểm tra Volume mixer của Windows (Mèo Gõ Phím có bị tắt tiếng không) và loa đang chọn.",
+                              "Everything looks fine and the cat just played a test. Still silent: check Windows' Volume mixer (is Typing Cat muted?) and which speaker is selected.")
+                        : L.T("Dòng có dấu ✗ là chỗ làm mất tiếng.", "Lines marked ✗ are what's making it silent.")) +
+                    Environment.NewLine + L.T("(Đã chép kết quả, dán gửi cho tác giả nếu cần.)", "(Result copied, paste it to the author if needed.)"),
+                    L.T("Kiểm tra âm thanh", "Sound check"), MessageBoxButtons.OK, ok ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+            };
+            Row(p, ref y, L.T("Kiểm tra âm thanh", "Sound check"),
+                L.T("Xem từng khâu (loa, gói tiếng, tiếng mèo, chế độ họp, âm lượng) rồi gõ thử và kêu thử.", "Checks each step (speakers, sound pack, cat sound, meeting mode, volume), then plays a test."), chk);
+
             Section(p, ref y, L.T("Khi đang họp", "During meetings"));
             Row(p, ref y, L.T("Tự im lặng khi họp", "Quiet during meetings"),
                 L.T("Khi một app họp hoặc gọi (Zoom, Teams, Meet trên trình duyệt, Zalo, Discord…) đang dùng micro, mèo tắt tiếng gõ phím, đeo tai nghe và nằm yên. Phần mềm tai nghe hay lọc tiếng giữ micro suốt thì không tính. App chỉ xem Windows báo app nào đang dùng micro, không nghe micro.",

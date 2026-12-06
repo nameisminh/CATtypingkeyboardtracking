@@ -271,7 +271,7 @@ namespace MeoGoPhim
                         f.clickL = i == 1 || i == 3 ? 1 : 0; f.clickR = i == 2 ? 1 : 0;
                         f.popups.Clear(); f.hearts.Clear(); f.fxs.Clear(); foreach (var k in f.keys) k.Glow = 0;
                         f.cfg.CatCol = CatColors.All[(i / 3) * 2 % CatColors.All.Length].Id; f.ResolveLook();
-                        f.catX = f.PawSeatX; f.catFacing = -1; f.pawK = 1f; f.tailK = 0f;
+                        f.catX = f.PawSeatX; f.catFacing = Desk.MouseRight ? 1 : -1; f.pawK = 1f; f.tailK = 0f;
                         f.forceFace = faces[i];
                         f.mouseNear = 1; f.lookX = -3.6f; f.lookY = 3.2f; // nhìn xuống chân
                         var st = g.Save();
@@ -369,6 +369,51 @@ namespace MeoGoPhim
                     }
                     sheet.Save(path);
                 }
+                f.tray.Visible = false; f.tray.Dispose();
+                return;
+            }
+            if (mode == "led")
+            {
+                // hiệu ứng LED mới + chuột bên phải (bàn phím nhỏ / to, thò chân / vươn đuôi)
+                f.cfg.Png1 = ""; f.LoadPngs(); f.cfg.PetName = ""; f.cfg.Labels = false;
+                f.cfg.KbStyleId = KbStyle.All[0].Id; f.cfg.CatCol = "trang"; f.cfg.AccHead = ""; f.cfg.AccNeck = ""; f.cfg.AccFace = ""; f.cfg.AccBody = ""; f.cfg.AccFx = "";
+                using (var sheet = new Bitmap((int)W * 4, (int)H * 2))
+                using (var g = Graphics.FromImage(sheet))
+                using (var font = AppFonts.Std(13f, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (var tb = new SolidBrush(Gfx.C("40444F")))
+                {
+                    g.Clear(Gfx.C("EEF1F6"));
+                    string[] fx = { "doimau", "quet", "chuthap", "lua" };
+                    for (int i = 0; i < 8; i++)
+                    {
+                        Desk.MouseRight = i >= 4; Desk.MouseHidden = i == 7; f.cfg.MouseOn = i != 7;
+                        f.layout = new KeyLayout(i == 5 || i == 7 ? "108" : "65"); f.SetupPaws();
+                        f.t = 100; f.lastInput = 100; f.mouseT = -10; f.tapT = 0; f.tailK = 0; f.pawK = 0; f.catWalking = false;
+                        f.popups.Clear(); f.hearts.Clear(); f.fxs.Clear(); Desk.Ripples.Clear(); foreach (var k in f.keys) k.Glow = 0;
+                        f.cfg.KbFx = i < 4 ? fx[i] : ""; f.cfg.MouseStyle = i == 6 ? "tail" : "paw";
+                        f.ResolveLook();
+                        Desk.Fx = f.cfg.KbFx;
+                        string title = i < 4 ? Desk.FxName(fx[i]) : (i == 7 ? "Tắt chuột" : "Chuột phải · " + f.layout.Id + (i == 6 ? " · đuôi" : ""));
+                        var kc = f.keyMap['G'];
+                        if (fx.Length > i && fx[i] == "chuthap") Desk.Ripples.Add(new Desk.Ripple { X = kc.CX, Y = kc.CY, Age = 0.3f });
+                        f.catFacing = 1; f.catX = f.ClampCat(kc.CX + f.catFacing * MiniCat.FrontPawX);
+                        if (i >= 4)
+                        {
+                            f.mouseT = 100; f.mouseNear = 1;
+                            if (i == 6) { f.tailK = 1; f.catFacing = -1; }
+                            else { f.catX = f.PawSeatX; f.catFacing = 1; f.pawK = 1; f.right.X = Desk.MouseX; f.right.Y = Desk.MouseY - 5; }
+                        }
+                        var st = g.Save();
+                        g.TranslateTransform((i % 4) * W, (i / 4) * H);
+                        g.SmoothingMode = SmoothingMode.AntiAlias;
+                        g.TextRenderingHint = TextRenderingHint.AntiAlias;
+                        g.DrawString(title, font, tb, 8, 6);
+                        f.DrawScene(g);
+                        g.Restore(st);
+                    }
+                    sheet.Save(path);
+                }
+                Desk.Fx = ""; Desk.MouseRight = false; Desk.MouseHidden = false;
                 f.tray.Visible = false; f.tray.Dispose();
                 return;
             }
@@ -511,7 +556,8 @@ namespace MeoGoPhim
                     var kc = f.keyMap['J']; // tay phải gõ phím, tay trái đặt trên chuột
                     kc.Glow = 1f; f.right.X = kc.CX; f.right.Y = kc.CY;
                     // ô lẻ: minh hoạ tay trái đang cầm chuột; ô chẵn: tay trái nghỉ
-                    if (i % 2 == 1) { f.left.X = Desk.MouseX; f.left.Y = Desk.MouseY - 5; } else { f.left.X = f.left.RestX; f.left.Y = f.left.RestY; }
+                    var mh = Desk.MouseRight ? f.right : f.left;
+                    if (i % 2 == 1) { mh.X = Desk.MouseX; mh.Y = Desk.MouseY - 5; } else { mh.X = mh.RestX; mh.Y = mh.RestY; }
                     var pop = new Popup { Text = "J", X = kc.CX, Y = kc.Y - 6, Age = 0.15f };
                     f.popups.Clear(); if (!f.passwordFocus) f.popups.Add(pop);
                     var st = g.Save();

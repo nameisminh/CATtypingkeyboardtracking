@@ -380,7 +380,7 @@ namespace MeoGoPhim
 
         RectangleF SceneBox()
         {
-            float x0 = Math.Min(Desk.KX, Desk.MouseX - 24) - 10, x1 = Desk.KX + Desk.KW + 10;
+            float x0 = Math.Min(Desk.KX, Desk.MouseX - 24) - 10, x1 = Math.Max(Desk.KX + Desk.KW, Desk.MouseX + 24) + 10;
             float y0 = CatBaseY - 62, y1 = Desk.KY + Desk.KH + 14;
             return new RectangleF(x0, y0, x1 - x0, y1 - y0);
         }

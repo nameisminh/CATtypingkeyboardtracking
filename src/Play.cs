@@ -222,6 +222,24 @@ namespace MeoGoPhim
             lastMeow = t;
             KeySound.Meow(kind);
         }
+        // Cài đặt › Âm thanh › Kiểm tra: xem từng khâu vì sao không có tiếng, rồi gõ thử và kêu thử một tiếng
+        public string SoundReport(out bool ok)
+        {
+            ApplySound();   // nạp lại gói tiếng và tiếng mèo (lần trước lỗi thì giờ thử lại)
+            var lines = KeySound.Check(out ok);
+            if (!cfg.Sound) { ok = false; lines.Insert(0, "✗ " + L.T("Công tắc \"Bật âm thanh\" đang tắt", "\"Sound on\" is switched off")); }
+            if (meeting) { ok = false; lines.Insert(0, "✗ " + L.T("Đang họp (" + meetApp + " đang dùng micro) nên mèo im. Tắt \"Tự im lặng khi họp\" nếu không đúng.", "In a meeting (" + meetApp + " is using the mic), so the cat is quiet. Turn off \"Quiet during meetings\" if that's wrong.")); }
+            if (cfg.Sound && cfg.Volume == 0) { ok = false; lines.Add("✗ " + L.T("Âm lượng tiếng gõ đang là 0", "Key sound volume is 0")); }
+            if (cfg.Sound && cfg.Meow && cfg.MeowVol == 0) { ok = false; lines.Add("✗ " + L.T("Âm lượng tiếng mèo đang là 0", "Cat sound volume is 0")); }
+            if (cfg.Sound && !cfg.Meow) lines.Add("· " + L.T("\"Mèo kêu meo\" đang tắt", "\"Cat meows\" is off"));
+            lines.Add("· v" + Updater.Current + " · " + Environment.OSVersion.VersionString);
+            if (cfg.Sound && !meeting)
+            {
+                KeySound.Demo();
+                if (cfg.Meow) KeySound.Meow(0);
+            }
+            return string.Join(Environment.NewLine, lines.ToArray());
+        }
         public void SetMeow(bool on) { cfg.Meow = on; cfg.Save(); NotifySettings(); if (on) { lastMeow = -10; Meow(0); } }
 
         // ---------- Tổng số phím từ trước tới nay ----------

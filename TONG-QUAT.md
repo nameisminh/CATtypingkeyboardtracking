@@ -2,9 +2,9 @@
 
 > Bản tóm tắt để chuyển dự án sang phiên làm việc, máy hoặc công cụ khác. Đọc file này trước.
 >
-> - **Cập nhật:** 05/12/2026
-> - **Bản đã phát hành mới nhất:** v3.8.2
-> - **Trên máy:** không có thay đổi chưa commit (05/12). Xem `git status`.
+> - **Cập nhật:** 06/12/2026
+> - **Bản đã phát hành mới nhất:** v3.8.3
+> - **Trên máy:** không có thay đổi chưa commit (06/12). Xem `git status`.
 > - **Chi tiết từng bản:** `CHANGELOG.md` · Nhật ký làm app cho người không lập trình: `docs/TONG-QUAN.md`
 
 ---
@@ -26,8 +26,8 @@
 |---|---|
 | Repo trên máy | `C:\Users\ming\Documents\GitHub\typingkeyboardtracking` |
 | Repo GitHub | `https://github.com/nameisminh/CATtypingkeyboardtracking` (**Public**, nhánh `main`) |
-| Bản mới nhất | Release **v3.8.2** (Latest) |
-| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2, v3.3.0, v3.4.0, v3.5.0, v3.6.0, v3.7.0, v3.8.0, v3.8.1, v3.8.2 |
+| Bản mới nhất | Release **v3.8.3** (Latest) |
+| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2, v3.3.0, v3.4.0, v3.5.0, v3.6.0, v3.7.0, v3.8.0, v3.8.1, v3.8.2, v3.8.3 |
 | Dữ liệu người dùng | Thư mục `MeoGoPhim-data` cạnh file exe (xem mục 7) |
 
 ---
@@ -105,6 +105,7 @@
 | v3.8.0 | Trang phục (ô phụ kiện thứ tư, 39 bộ, `Outfits.cs`/`Outfits2.cs`/`Outfits3.cs`), chuỗi ngày dùng app + 5 lần bảo vệ (`Streak.cs`), 8 thành tựu theo ngày mở khoá 6 bộ đồ quà. |
 | v3.8.1 | Áo Juventus, MU; số áo tuỳ chỉnh; logo trên áo từ ảnh người dùng (`logos/<id>.png`, đi kèm gói xuất); chỗ đặt fps & CPU (góc / trên bàn phím / kéo thả); sửa trang Tổng quan tự giật khi cuộn qua khung 3D (`LivePreview` giành focus). |
 | v3.8.2 | Sửa máy khác không có tiếng (`Mixer` mở lại loa khi lỗi / sau 30 giây im, mèo báo lỗi loa; `core/.cargo/config.toml` gắn CRT tĩnh nên `meogo_core.dll` không cần vcruntime140); cài / cập nhật tráo exe an toàn (`Installer.SwapIn`); phím tắt ẩn/hiện mèo; vẽ lại chuột Tròn, Tối giản, Gaming cánh rộng; xem trước tắt khi thả chuột. |
+| v3.8.3 | Tiếng mèo có sẵn thành WAV nhúng (`sounds/cat/*.wav`, `KeySound.EmbeddedWav`), lỗi tiếng mèo kêu tạm "Meo cũ" + ghi log + thử lại, đệm 0,35 s lặng khi loa vừa im (`Mixer.WakePad`); gói tiếng gõ giải nén dự phòng ra Temp, lỗi âm thanh ghi log; nút Kiểm tra âm thanh (`KeySound.Check`, `CatForm.SoundReport`). Tự kéo cửa sổ (`WinDragTo`/`ClampWin`) cho mèo lên sát mép trên, lưu `upfrac`. Chuột trái/phải (`Desk.MouseRight`, `mouseright`), bật/tắt chuột (`Desk.MouseHidden`, `mouseon`). LED: doimau, quet, chuthap, lua. Ảnh thử: `--preview <png> vi led`. |
 
 **Chi tiết v3.2.0:**
 - **Gõ nhanh không còn đơ.** Hook phím / chuột chuyển sang luồng riêng.
