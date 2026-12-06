@@ -405,11 +405,13 @@ namespace MeoGoPhim
             Section(p, ref y, L.T("Phím tắt", "Shortcut"));
             var hideKeyNames = (string[])CatForm.HideKeyNames.Clone();
             hideKeyNames[0] = L.T("Tắt", "Off");
+            // 5 nút không vừa bên phải tiêu đề: xếp xuống dưới
+            var hkPanel = ChipHolder(UI.Card, hideKeyNames, delegate(int i) { cat.SetHideKey(CatForm.HideKeyIds[i]); },
+                delegate { return Array.IndexOf(CatForm.HideKeyIds, cat.Cfg.HideKey); }, PageW - UI.D(40));
             Row(p, ref y, L.T("Ẩn / hiện mèo", "Hide / show cat"),
                 L.T("Bấm tổ hợp này ở bất kỳ đâu (kể cả trong game) để ẩn mèo, bấm lần nữa để hiện lại. Mèo ẩn vẫn đếm phím. Nếu app khác đã giữ tổ hợp đó thì phím tắt không chạy, hãy chọn tổ hợp khác.",
                     "Press this combo anywhere (even in a game) to hide the cat, press it again to bring it back. A hidden cat still counts keys. If another app already holds the combo the shortcut won't work; pick another one."),
-                ChipHolder(UI.Card, hideKeyNames, delegate(int i) { cat.SetHideKey(CatForm.HideKeyIds[i]); },
-                    delegate { return Array.IndexOf(CatForm.HideKeyIds, cat.Cfg.HideKey); }));
+                null, hkPanel, hkPanel.Height + UI.D(16));
 
             // ----- Phông chữ: cả app, hoặc riêng từng chỗ trên mèo -----
             Section(p, ref y, L.T("Phông chữ", "Fonts"),

@@ -3,6 +3,11 @@
 Mèo Gõ Phím (Typing Cat). Mỗi phiên bản có phần tiếng Việt và tiếng Anh; app đọc file này để hiện mục "Có gì mới".
 Each version has a Vietnamese and an English part; the app reads this file for its "What's new" window.
 
+## v3.8.4 · 2026-12-06
+### Tiếng Việt
+- **Sửa lỗi hiển thị:** ở Cài đặt › Chung › Phím tắt, hàng nút chọn tổ hợp phím đè lên chữ "Ẩn / hiện mèo" và che mất nút "Tắt". Giờ các nút nằm gọn bên dưới tiêu đề.
+### English
+- **Display fix:** in Settings › General › Shortcut, the row of key combo buttons covered the "Hide / show cat" label and hid the "Off" button. The buttons now sit below the title.
 ## v3.8.3 · 2026-12-06
 ### Tiếng Việt
 - **Sửa không có tiếng gõ / tiếng mèo trên một số máy:** tiếng mèo có sẵn giờ nằm sẵn trong app dạng WAV, không cần bộ giải mã nào; tiếng mèo đọc lỗi thì kêu tạm "Meo cũ" và tự thử lại. Tiếng mèo sau lúc loa im lâu được đệm một chút lặng ở đầu để loa Bluetooth / HDMI vừa thức dậy không nuốt mất. Gói tiếng gõ không ghi ra được thư mục app thì dùng thư mục Temp. Mọi lỗi âm thanh được ghi vào log.txt.
