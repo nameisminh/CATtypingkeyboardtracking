@@ -645,6 +645,38 @@ namespace MeoGoPhim
                 L.T("Khi một app họp hoặc gọi (Zoom, Teams, Meet trên trình duyệt, Zalo, Discord…) đang dùng micro, mèo tắt tiếng gõ phím, đeo tai nghe và nằm yên. Phần mềm tai nghe hay lọc tiếng giữ micro suốt thì không tính. App chỉ xem Windows báo app nào đang dùng micro, không nghe micro.",
                     "While a meeting or call app (Zoom, Teams, Meet in a browser, Zalo, Discord…) is using the microphone, the cat mutes key sounds, puts on headphones and keeps still. Headset or noise-filter software that holds the mic all the time doesn't count. The app only checks which app Windows reports as using the mic; it never listens."),
                 MakeToggle(delegate { return cfg.MeetOn; }, delegate(bool on) { cat.SetMeet(on); }));
+            // Chọn app nào được tính là đang họp: app nào cứ giữ micro suốt (trình duyệt, Discord…) thì bỏ chọn
+            var meetHolder = new Panel { BackColor = UI.Card };
+            int mx = 0, my = 0, mw = PageW - UI.D(40);
+            foreach (var name in CatForm.MeetAppNames)
+            {
+                string nm = name;
+                var c = new Chip(nm, fBody);
+                if (mx > 0 && mx + c.Width > mw) { mx = 0; my += c.Height + UI.D(8); }
+                c.Location = new Point(mx, my);
+                mx += c.Width + UI.D(8);
+                c.Click += delegate { cat.SetMeetApp(nm, !cat.MeetAppOn(nm)); };
+                syncers.Add(delegate { c.Selected = cat.MeetAppOn(nm); c.Enabled = cfg.MeetOn; });
+                meetHolder.Controls.Add(c);
+                my = Math.Max(my, 0);
+            }
+            int chipsH = 0;
+            foreach (Control c in meetHolder.Controls) chipsH = Math.Max(chipsH, c.Bottom);
+            var meetNow = AddLabel(meetHolder, "", fSmall, UI.Sub, 0, chipsH + UI.D(12), mw);
+            syncers.Add(delegate
+            {
+                string now = cat.MeetNow;
+                meetNow.ForeColor = now != "" ? Gfx.C("FFB86B") : UI.Sub;
+                meetNow.Text = !cfg.MeetOn ? L.T("Đang tắt: mèo không tự im khi họp.", "Off: the cat never goes quiet by itself.")
+                    : now != "" ? L.T("Đang im vì " + now + " đang dùng micro. Không phải đang họp thì bấm " + now + " ở trên để bỏ chọn.",
+                                      "Quiet now because " + now + " is using the mic. Not in a meeting? Click " + now + " above to untick it.")
+                    : L.T("Hiện không có app nào trong danh sách đang dùng micro.", "No app in the list is using the mic right now.");
+            });
+            meetHolder.Size = new Size(mw, meetNow.Top + meetNow.Height + UI.D(16) + 1);
+            Row(p, ref y, L.T("App được tính là đang họp", "Apps that count as a meeting"),
+                L.T("Sáng màu = app đó dùng micro thì mèo im. Bấm để bật / tắt từng app. App cứ giữ micro suốt (trình duyệt có trang web dùng micro, Discord treo kênh thoại…) mà làm mèo im mãi thì bỏ chọn app đó.",
+                    "Highlighted = the cat goes quiet when that app uses the mic. Click to turn each app on or off. If an app holds the mic all the time (a browser tab with mic access, Discord idling in a voice channel…) and keeps the cat quiet, untick it."),
+                null, meetHolder, meetHolder.Height + UI.D(16));
             AddSpacer(p, y);
             return p;
         }

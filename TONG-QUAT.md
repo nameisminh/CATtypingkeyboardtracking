@@ -2,9 +2,9 @@
 
 > Bản tóm tắt để chuyển dự án sang phiên làm việc, máy hoặc công cụ khác. Đọc file này trước.
 >
-> - **Cập nhật:** 06/12/2026
-> - **Bản đã phát hành mới nhất:** v3.8.5
-> - **Trên máy:** không có thay đổi chưa commit (06/12). Xem `git status`.
+> - **Cập nhật:** 08/12/2026
+> - **Bản đã phát hành mới nhất:** v3.8.6
+> - **Trên máy:** không có thay đổi chưa commit (08/12). Xem `git status`.
 > - **Chi tiết từng bản:** `CHANGELOG.md` · Nhật ký làm app cho người không lập trình: `docs/TONG-QUAN.md`
 
 ---
@@ -26,8 +26,8 @@
 |---|---|
 | Repo trên máy | `C:\Users\ming\Documents\GitHub\typingkeyboardtracking` |
 | Repo GitHub | `https://github.com/nameisminh/CATtypingkeyboardtracking` (**Public**, nhánh `main`) |
-| Bản mới nhất | Release **v3.8.5** (Latest) |
-| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2, v3.3.0, v3.4.0, v3.5.0, v3.6.0, v3.7.0, v3.8.0, v3.8.1, v3.8.2, v3.8.3, v3.8.4, v3.8.5 |
+| Bản mới nhất | Release **v3.8.6** (Latest) |
+| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2, v3.3.0, v3.4.0, v3.5.0, v3.6.0, v3.7.0, v3.8.0, v3.8.1, v3.8.2, v3.8.3, v3.8.4, v3.8.5, v3.8.6 |
 | Dữ liệu người dùng | Thư mục `MeoGoPhim-data` cạnh file exe (xem mục 7) |
 
 ---
@@ -108,6 +108,7 @@
 | v3.8.3 | Tiếng mèo có sẵn thành WAV nhúng (`sounds/cat/*.wav`, `KeySound.EmbeddedWav`), lỗi tiếng mèo kêu tạm "Meo cũ" + ghi log + thử lại, đệm 0,35 s lặng khi loa vừa im (`Mixer.WakePad`); gói tiếng gõ giải nén dự phòng ra Temp, lỗi âm thanh ghi log; nút Kiểm tra âm thanh (`KeySound.Check`, `CatForm.SoundReport`). Tự kéo cửa sổ (`WinDragTo`/`ClampWin`) cho mèo lên sát mép trên, lưu `upfrac`. Chuột trái/phải (`Desk.MouseRight`, `mouseright`), bật/tắt chuột (`Desk.MouseHidden`, `mouseon`). LED: doimau, quet, chuthap, lua. Ảnh thử: `--preview <png> vi led`. |
 | v3.8.4 | Sửa hàng nút phím tắt (Cài đặt › Chung) đè lên tiêu đề: xếp xuống dưới như hàng chọn kiểu chuột. |
 | v3.8.5 | Dòng phiên bản ở thanh bên Cài đặt ghi đủ 3 số (`Updater.Current`), giống tag GitHub. |
+| v3.8.6 | Tay mèo cầm chuột ngắn: chân úp lên đầu chuột (`Desk.MousePawY`), chuột phải đối xứng chuột trái (`PawSeatX` sát mép `KX + KW - 2`, `MDX` kéo chuột về phía bàn phím theo bên). Dây chuột đi lên từ đầu chuột. Chuột mặc định bên phải (`MouseRight = true`). Chọn app được tính là đang họp (`meetskip`, `CatForm.SetMeetApp`), app Store đã tắt không làm im nhầm (`AnyProcessLike`). |
 
 **Chi tiết v3.2.0:**
 - **Gõ nhanh không còn đơ.** Hook phím / chuột chuyển sang luồng riêng.

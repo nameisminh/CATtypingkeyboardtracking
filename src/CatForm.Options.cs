@@ -822,7 +822,7 @@ namespace MeoGoPhim
         // Mèo luôn nằm trên bàn phím (cho phép thò ra mép một chút)
         float ClampCat(float x) { return Gfx.Clamp(x, KX + 26, KX + KW - 26); }
         // Chỗ mèo nằm khi thò chân lên chuột: đầu trái bàn phím, gần chuột nhất
-        float PawSeatX { get { return Desk.MouseRight ? KX + KW - 20 : KX + 2; } } // nằm sát mép, đầu hơi ló ra ngoài, để chân thò xuống thật ngắn
+        float PawSeatX { get { return Desk.MouseRight ? KX + KW - 2 : KX + 2; } } // nằm sát mép, đầu hơi ló ra ngoài, để chân thò xuống thật ngắn
 
         void ApplySize()
         {

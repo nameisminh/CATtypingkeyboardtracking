@@ -606,7 +606,8 @@ namespace MeoGoPhim
             if (st != null) { micState = null; micBusy = false; meetApp = st; if ((st != "") != meeting) SetMeeting(st != ""); }
             if (t < nextMicCheck || micBusy) return;
             nextMicCheck = t + 3; micBusy = true;
-            ThreadPool.QueueUserWorkItem(delegate { micState = MeetingApp() ?? ""; });
+            string skip = "," + cfg.MeetSkip + ",";
+            ThreadPool.QueueUserWorkItem(delegate { micState = MeetingApp(skip) ?? ""; });
         }
 
         // Không mở được loa: nói cho người dùng biết vì sao mèo câm (mỗi lần lỗi mới báo một lần)
@@ -625,17 +626,44 @@ namespace MeoGoPhim
             KeySound.Muted = on;
             if (on)
             {
-                Say(L.T("Đang họp (" + meetApp + ") · mèo im lặng", "In a meeting (" + meetApp + ") · cat is quiet"), 4f, Gfx.C("BFD7FF"));
+                Say(L.T("Đang họp (" + meetApp + " dùng micro) · mèo im lặng", "In a meeting (" + meetApp + " is using the mic) · cat is quiet"), 4f, Gfx.C("BFD7FF"));
                 if (pngIdle == null && holdMode == 0) { catTargetX = catX; relaxT = 0; }
             }
             Render();
+            NotifySettings(); // trang Âm thanh hiện app nào đang làm mèo im
         }
 
         // Bật tiếng lúc đang họp: nói rõ vì sao vẫn im
         void SayMeetingQuiet()
         {
             if (meeting && cfg.Sound)
-                Say(L.T("Đang họp (" + meetApp + ") nên mèo vẫn im · tắt ở Cài đặt › Âm thanh", "In a meeting (" + meetApp + "), so the cat stays quiet · turn off in Settings › Sound"), 4f, Gfx.C("BFD7FF"));
+                Say(L.T("Đang họp (" + meetApp + ") nên mèo vẫn im · bỏ chọn " + meetApp + " ở Cài đặt › Âm thanh", "In a meeting (" + meetApp + "), so the cat stays quiet · untick " + meetApp + " in Settings › Sound"), 4f, Gfx.C("BFD7FF"));
+        }
+
+        // App họp đang làm mèo im ("" nếu không)
+        public string MeetNow { get { return meeting ? meetApp : ""; } }
+        public bool MeetAppOn(string name) { return ("," + cfg.MeetSkip + ",").IndexOf("," + name + ",", StringComparison.Ordinal) < 0; }
+        // Bật / tắt tính một app là đang họp
+        public void SetMeetApp(string name, bool on)
+        {
+            var list = new List<string>();
+            foreach (var s in cfg.MeetSkip.Split(',')) if (s.Length > 0 && s != name) list.Add(s);
+            if (!on) list.Add(name);
+            cfg.MeetSkip = string.Join(",", list.ToArray());
+            cfg.Save();
+            if (!on && meeting && meetApp == name) SetMeeting(false);
+            nextMicCheck = 0; // xét lại ngay
+            NotifySettings();
+        }
+        // Tên các app họp (mỗi tên một lần), theo thứ tự trong bảng
+        public static string[] MeetAppNames
+        {
+            get
+            {
+                var l = new List<string>();
+                for (int i = 0; i < MeetApps.GetLength(0); i++) if (!l.Contains(MeetApps[i, 1])) l.Add(MeetApps[i, 1]);
+                return l.ToArray();
+            }
         }
 
         public void SetMeet(bool on) { cfg.MeetOn = on; cfg.Save(); if (!on && meeting) SetMeeting(false); NotifySettings(); }
@@ -649,12 +677,12 @@ namespace MeoGoPhim
             { "chrome", "Chrome" }, { "msedge", "Edge" }, { "firefox", "Firefox" }, { "opera", "Opera" }, { "brave", "Brave" },
             { "vivaldi", "Vivaldi" }, { "coccoc", "Cốc Cốc" }, { "browser", "Cốc Cốc" }, { "arc", "Arc" } };
 
-        static string MeetingApp()
+        static string MeetingApp(string skip)
         {
             try
             {
                 using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"))
-                    return k == null ? null : MicScan(k, false);
+                    return k == null ? null : MicScan(k, false, skip);
             }
             catch { return null; }
         }
@@ -687,13 +715,28 @@ namespace MeoGoPhim
             return found;
         }
 
-        static string MicScan(RegistryKey k, bool nonPackaged)
+        // Có tiến trình nào tên chứa key không (app Store: "MSTeams" chạy thành ms-teams.exe…)
+        static bool AnyProcessLike(string pkg)
+        {
+            string key = null;
+            for (int i = 0; i < MeetApps.GetLength(0) && key == null; i++) if (pkg.Contains(MeetApps[i, 0])) key = MeetApps[i, 0];
+            if (key == null) return true;
+            bool found = false;
+            foreach (var x in Process.GetProcesses())
+            {
+                if (!found && x.ProcessName.ToLowerInvariant().Replace("-", "").Contains(key)) found = true;
+                x.Dispose();
+            }
+            return found;
+        }
+
+        static string MicScan(RegistryKey k, bool nonPackaged, string skip)
         {
             foreach (var n in k.GetSubKeyNames())
                 using (var s = k.OpenSubKey(n))
                 {
                     if (s == null) continue;
-                    if (!nonPackaged && n == "NonPackaged") { string r = MicScan(s, true); if (r != null) return r; continue; }
+                    if (!nonPackaged && n == "NonPackaged") { string r = MicScan(s, true, skip); if (r != null) return r; continue; }
                     object a = s.GetValue("LastUsedTimeStart"), b = s.GetValue("LastUsedTimeStop");
                     if (!(a is long && b is long && (long)a > 0 && (long)b == 0)) continue;
                     try { if (DateTime.UtcNow - DateTime.FromFileTimeUtc((long)a) > TimeSpan.FromHours(12)) continue; } catch { continue; }
@@ -703,7 +746,8 @@ namespace MeoGoPhim
                     string hit = null;
                     for (int i = 0; i < MeetApps.GetLength(0) && hit == null; i++)
                         if (MeetApps[i, 0] == "browser" || MeetApps[i, 0] == "arc" ? name == MeetApps[i, 0] : name.Contains(MeetApps[i, 0])) hit = MeetApps[i, 1];
-                    if (hit == null) continue;
+                    if (hit == null || skip.IndexOf("," + hit + ",", StringComparison.Ordinal) >= 0) continue; // không có trong danh sách / bạn đã bỏ chọn
+                    if (!nonPackaged && !AnyProcessLike(name)) continue;                  // app Store đã tắt, dấu cũ còn sót
                     if (nonPackaged && !RunningAt(n.Replace('#', '\\'), exe)) continue;   // app đã tắt, dấu cũ còn sót
                     return hit;
                 }

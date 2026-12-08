@@ -187,7 +187,7 @@ namespace MeoGoPhim
                 if (catWalking)
                 {
                     catX += Math.Sign(d) * Math.Min(Math.Abs(d), dt * (90 + Math.Abs(d) * 6));
-                    bool toMouse = catTargetX == PawSeatX || catTargetX == KX + KW - 20; // chỉ khi chạy ra chỗ chuột; chạy tới phím thì đã tự quay đúng hướng
+                    bool toMouse = catTargetX == PawSeatX || catTargetX == KX + KW - 2; // chỉ khi chạy ra chỗ chuột; chạy tới phím thì đã tự quay đúng hướng
                     if (toMouse && Math.Abs(d) > 8 && tailK < 0.05f && pawK < 0.05f) catFacing = d < 0 ? -1 : 1; // chạy thì nhìn về phía trước, không đi giật lùi
                     catWalk += dt * 4.5f;
                     busy = true;
@@ -209,7 +209,7 @@ namespace MeoGoPhim
                 // Thò chân: chạy ra mép bàn phím gần chuột nhất, quay mặt về phía chuột (đang vờn mèo thì mèo nằm yên cho vuốt)
                 if (ms == "paw" && usingMouse && tapT <= 0 && holdMode == 0 && !stayPut && !overCat && tailK < 0.05f && !Chasing) // vừa đổi từ vươn đuôi: rút đuôi xong mới chạy
                 {
-                    catTargetX = mx < KX + KW / 2 ? PawSeatX : KX + KW - 20;
+                    catTargetX = mx < KX + KW / 2 ? PawSeatX : KX + KW - 2;
                     if (!catWalking && tailK < 0.05f) catFacing = mx < catX ? -1 : 1; // đuôi rút hẳn rồi mới quay
                 }
                 // Không thò chân: về lại trong bàn phím (góc thò chân nằm lấn ra mép), nhưng chỉ khi chân đã rút hẳn
@@ -218,7 +218,7 @@ namespace MeoGoPhim
                 if (ms == "tail" && usingMouse && !catWalking && tapT <= 0 && holdMode == 0 && pawK < 0.05f && !Chasing) catFacing = mx < catX ? 1 : -1;
                 float tailGoal = ms == "tail" && usingMouse && holdMode == 0 && pawK < 0.05f && !Chasing && feedT <= 0 ? 1f : 0f;
                 if (Math.Abs(tailK - tailGoal) > 0.001f) { tailK = tailGoal > tailK ? Math.Min(1, tailK + dt * 5f) : Math.Max(0, tailK - dt * 3f); busy = true; }
-                bool atSeat = Math.Abs(catX - PawSeatX) < 1.5f || Math.Abs(catX - (KX + KW - 20)) < 1.5f; // chỉ thò chân khi đã nằm sát chuột, không vươn dài qua bàn phím
+                bool atSeat = Math.Abs(catX - PawSeatX) < 1.5f || Math.Abs(catX - (KX + KW - 2)) < 1.5f; // chỉ thò chân khi đã nằm sát chuột, không vươn dài qua bàn phím
                 float pawGoal = ms == "paw" && usingMouse && !catWalking && tapT <= 0 && holdMode == 0 && !stayPut && atSeat && tailK < 0.05f && !Chasing && feedT <= 0 ? 1f : 0f;
                 if (Math.Abs(pawK - pawGoal) > 0.001f) { pawK = pawGoal > pawK ? Math.Min(1, pawK + dt * 6f) : Math.Max(0, pawK - dt * 5f); busy = true; }
                 if (tapT > 0) { tapT -= dt; busy = true; }
@@ -229,7 +229,7 @@ namespace MeoGoPhim
             {
                 float gx, gy;
                 if (p.Press > 0) { p.Press -= dt; gx = p.TX; gy = p.TY; busy = true; }
-                else if (p == (Desk.MouseRight ? right : left) && usingMouse && cfg.MouseOn) { gx = Desk.MouseX + MDX; gy = Desk.MouseY - 5 + MDY; busy = true; }
+                else if (p == (Desk.MouseRight ? right : left) && usingMouse && cfg.MouseOn) { gx = Desk.MouseX + MDX; gy = Desk.MousePawY + MDY; busy = true; }
                 else { gx = p.RestX; gy = p.RestY; }
                 float k = Math.Min(1f, dt * 32f);
                 p.X += (gx - p.X) * k; p.Y += (gy - p.Y) * k;
@@ -425,7 +425,7 @@ namespace MeoGoPhim
             MiniCat.CoverK = coverK; MiniCat.EyeSparkle = eyeK; MiniCat.TapBack = tapBack;
             MiniCat.DrawBody(g, catLook, catX, y, catFacing, eyes, catWalking, catWalk, Gfx.Clamp(tapT / 0.22f, 0, 1),
                 covering, breath, lookX, lookY, tt, AccNow,
-                passwordFocus ? 0 : pawK, Desk.MouseX + MDX, Desk.MouseY - 5 + MDY, Math.Max(clickL, Math.Max(clickR, clickM))); // thò chân lên chuột
+                passwordFocus ? 0 : pawK, Desk.MouseX + MDX, Desk.MousePawY + MDY, Math.Max(clickL, Math.Max(clickR, clickM))); // thò chân lên chuột
             MiniCat.CoverK = 1; MiniCat.EyeSparkle = 0; MiniCat.TapBack = false;
             g.Restore(ls);
         }

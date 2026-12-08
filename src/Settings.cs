@@ -94,10 +94,11 @@ namespace MeoGoPhim
         public string HideKey = "cam";                      // phím tắt ẩn/hiện mèo (CatForm.HideKeyIds, "off" = tắt)
         public bool BatterySaver = true, Seasonal = true;   // tiết kiệm pin, đồ theo dịp lễ
         public string SeasonGreet = "";                     // ngày đã chúc mừng dịp lễ
-        public bool MouseRight, MouseOn = true;              // MouseOn: hiện con chuột cạnh bàn phím                              // chuột nằm bên phải bàn phím
+        public bool MouseRight = true, MouseOn = true;             // MouseOn: hiện con chuột cạnh bàn phím                              // chuột nằm bên phải bàn phím
         public string MouseStyle = "paw";                   // mèo làm gì khi bạn dùng chuột: paw / tail / off
         // v2.5: tiếng meo, nhắc nghỉ mắt, tốc độ gõ, chế độ họp
         public bool Meow = true, BreakOn = true, WpmOn = true, MeetOn = true; public int BreakMin = 50;
+        public string MeetSkip = "";   // app họp KHÔNG tính (tên hiển thị, cách nhau dấu phẩy), Cài đặt › Âm thanh › Khi đang họp
         // Tốc độ gõ: WpmPos vị trí (kbr phải trên bàn phím, kbl trái, mid giữa, cat trên đầu mèo, tr góc cửa sổ),
         // WpmFmt kiểu chữ (wpm "72 WPM", vi "72 từ/phút", num "72", best "72 WPM · kỷ lục 95"), WpmCol "" = tự đổi theo tốc độ,
         // WpmAlways: hiện cả khi không gõ (không thì chỉ hiện lúc đang gõ).
@@ -383,6 +384,7 @@ namespace MeoGoPhim
                         case "wpmscale": s.WpmScale = Int(v, 60, 200, 100); break;
                         case "wpmalways": s.WpmAlways = v == "1"; break;
                         case "meeton": s.MeetOn = v != "0"; break;
+                        case "meetskip": s.MeetSkip = v; break;
                         case "menuorder": s.MenuOrder = v; break;
                         case "meowsnd": s.MeowSnd = Array.IndexOf(KeySound.MeowIds, v) >= 0 ? v : KeySound.DefaultMeow; break;
                         case "font_ui": s.FontUi = v; break;
@@ -450,7 +452,7 @@ namespace MeoGoPhim
                     "kb_fx=" + KbFx, "kb_fxcol=" + KbFxCol, "kb_tilt=" + KbTilt, "m_shape=" + MShape, "m_light=" + MLight, "m_col=" + MCol, "m_wire=" + (MWire ? "1" : "0"),
                     "keysnd=" + KeySnd, "keypack=" + KeyPack, "combo=" + (Combo ? "1" : "0"), "combosnd=" + (ComboSnd ? "1" : "0"), "combo_pos=" + ComboPos, "welcomed=" + (Welcomed ? "1" : "0"), "updcheck=" + (UpdCheck ? "1" : "0"),
                     "goal=" + Goal, "goaldone=" + GoalDone, "battery=" + (BatterySaver ? "1" : "0"), "fps=" + Fps, "meter=" + (ShowMeter ? "1" : "0"), "meterpos=" + MeterPos, "hidekey=" + HideKey,"meterx=" + MeterX, "metery=" + MeterY, "seasonal=" + (Seasonal ? "1" : "0"), "seasongreet=" + SeasonGreet, "mousestyle=" + MouseStyle,
-                    "meow=" + (Meow ? "1" : "0"), "breakon=" + (BreakOn ? "1" : "0"), "breakmin=" + BreakMin, "wpmon=" + (WpmOn ? "1" : "0"), "mouseright=" + (MouseRight ? "1" : "0"), "mouseon=" + (MouseOn ? "1" : "0"), "wpmpos=" + WpmPos, "wpmfmt=" + WpmFmt, "wpmcol=" + WpmCol, "wpmscale=" + WpmScale, "wpmalways=" + (WpmAlways ? "1" : "0"), "meeton=" + (MeetOn ? "1" : "0"),
+                    "meow=" + (Meow ? "1" : "0"), "breakon=" + (BreakOn ? "1" : "0"), "breakmin=" + BreakMin, "wpmon=" + (WpmOn ? "1" : "0"), "mouseright=" + (MouseRight ? "1" : "0"), "mouseon=" + (MouseOn ? "1" : "0"), "wpmpos=" + WpmPos, "wpmfmt=" + WpmFmt, "wpmcol=" + WpmCol, "wpmscale=" + WpmScale, "wpmalways=" + (WpmAlways ? "1" : "0"), "meeton=" + (MeetOn ? "1" : "0"), "meetskip=" + MeetSkip,
                     "treatsused=" + TreatsUsed, "fed=" + Fed, "pets=" + Pets, "lifts=" + Lifts, "relaxes=" + Relaxes, "swats=" + Swats,
                     "bestcombo=" + BestCombo, "goalhits=" + GoalHits, "breaks=" + Breaks, "wpmbest=" + WpmBest, "ach=" + Ach, "wpmhist=" + WpmHist,
                     "daysused=" + DaysUsed, "streak=" + Streak, "beststreak=" + BestStreak, "freezes=" + Freezes, "lastday=" + LastDay,

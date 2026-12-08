@@ -398,6 +398,8 @@ namespace MeoGoPhim
         public static bool MouseRight, MouseHidden; // MouseHidden: tắt con chuột (không vẽ)
         public static float MouseX { get { return MouseRight ? 262f : 38f; } }
         public const float MouseY = 268f;
+        // chỗ mèo úp chân lên chuột: phần đầu chuột (nút bấm), không với xuống giữa thân, cho tay ngắn gọn
+        public const float MousePawY = MouseY - 12f;
         // Màu sáng riêng cho từng nút chuột
         public static readonly Color ClickLCol = Gfx.C("5AB4FF"), ClickMCol = Gfx.C("FFD54F"), ClickRCol = Gfx.C("FF7A8A");
 
@@ -926,13 +928,14 @@ namespace MeoGoPhim
                 float cx = r.X + r.Width / 2, my = r.Y + r.Height * (shape == 4 ? 0.5f : 0.43f);
 
                 // dây chuột: hai lớp (tối + vệt sáng) cho tròn trịa
-                float bx = cx, by = r.Bottom - 2;
+                // dây ra từ đầu chuột (phía nút bấm) đi lên, như chuột thật cắm vào máy phía sau
+                float bx = cx, by = r.Top + 2;
                 if (!kb.Wireless)
                 {
                     using (var p = new Pen(Gfx.C("55555E"), 2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                        g.DrawBezier(p, bx, by, bx + 1, by + 8, bx - 6, by + 10, bx - 4, by + 20);
+                        g.DrawBezier(p, bx, by, bx - 1, by - 8, bx + 6, by - 10, bx + 4, by - 20);
                     using (var p = new Pen(Color.FromArgb(90, 255, 255, 255), 0.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                        g.DrawBezier(p, bx - 0.4f, by + 1, bx + 0.6f, by + 8, bx - 6.4f, by + 9.6f, bx - 4.4f, by + 19.5f);
+                        g.DrawBezier(p, bx - 0.4f, by - 1, bx - 1.4f, by - 8, bx + 5.6f, by - 10.4f, bx + 3.6f, by - 19.5f);
                 }
                 Color ml = kb.MouseLight == 1 ? Gfx.Hsv(tt * 0.2f, 0.75f, 1f) : kb.Press;
                 if (kb.MouseLight > 0) // quầng đèn dưới chuột

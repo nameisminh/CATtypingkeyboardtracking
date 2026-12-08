@@ -79,7 +79,7 @@ namespace MeoGoPhim
                 var none = new Dictionary<string, Color>();
                 // cầm chuột: đích chân lấy đúng chỗ con chuột trong cảnh thật (mèo nằm sát mép bàn phím, chân thò xuống)
                 f.layout = new KeyLayout("60"); f.SetupPaws(); f.mouseNear = 1;
-                float rx = Desk.MouseX + f.MDX - f.PawSeatX, ry = Desk.MouseY - 5 + f.MDY - f.CatY;
+                float rx = Desk.MouseX + f.MDX - f.PawSeatX, ry = Desk.MousePawY + f.MDY - f.CatY;
                 using (var sheet = new Bitmap(cw * ocols, ch * ((ocount + ocols - 1) / ocols)))
                 using (var g = Graphics.FromImage(sheet))
                 using (var font = AppFonts.Std(13f, FontStyle.Bold, GraphicsUnit.Pixel))
@@ -401,7 +401,7 @@ namespace MeoGoPhim
                         {
                             f.mouseT = 100; f.mouseNear = 1;
                             if (i == 6) { f.tailK = 1; f.catFacing = -1; }
-                            else { f.catX = f.PawSeatX; f.catFacing = 1; f.pawK = 1; f.right.X = Desk.MouseX; f.right.Y = Desk.MouseY - 5; }
+                            else { f.catX = f.PawSeatX; f.catFacing = 1; f.pawK = 1; f.right.X = Desk.MouseX; f.right.Y = Desk.MousePawY; }
                         }
                         var st = g.Save();
                         g.TranslateTransform((i % 4) * W, (i / 4) * H);
@@ -557,7 +557,7 @@ namespace MeoGoPhim
                     kc.Glow = 1f; f.right.X = kc.CX; f.right.Y = kc.CY;
                     // ô lẻ: minh hoạ tay trái đang cầm chuột; ô chẵn: tay trái nghỉ
                     var mh = Desk.MouseRight ? f.right : f.left;
-                    if (i % 2 == 1) { mh.X = Desk.MouseX; mh.Y = Desk.MouseY - 5; } else { mh.X = mh.RestX; mh.Y = mh.RestY; }
+                    if (i % 2 == 1) { mh.X = Desk.MouseX; mh.Y = Desk.MousePawY; } else { mh.X = mh.RestX; mh.Y = mh.RestY; }
                     var pop = new Popup { Text = "J", X = kc.CX, Y = kc.Y - 6, Age = 0.15f };
                     f.popups.Clear(); if (!f.passwordFocus) f.popups.Add(pop);
                     var st = g.Save();

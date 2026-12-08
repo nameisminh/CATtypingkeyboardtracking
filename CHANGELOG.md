@@ -3,6 +3,17 @@
 Mèo Gõ Phím (Typing Cat). Mỗi phiên bản có phần tiếng Việt và tiếng Anh; app đọc file này để hiện mục "Có gì mới".
 Each version has a Vietnamese and an English part; the app reads this file for its "What's new" window.
 
+## v3.8.6 · 2026-12-08
+### Tiếng Việt
+- **Tay mèo cầm chuột ngắn gọn:** mèo úp chân lên đầu chuột (chỗ nút bấm) thay vì với xuống giữa thân chuột. Chuột bên phải giờ giống hệt bên trái: mèo nằm sát mép bàn phím, chuột được kéo về phía bàn phím (trước đây bị đẩy xa ra nên tay phải dài thượt).
+- **Dây chuột đi lên trên:** dây ra từ đầu chuột như chuột thật cắm vào máy phía sau, ở mọi kiểu chuột.
+- **Chuột mặc định nằm bên phải** khi cài mới. Máy đã chọn bên rồi thì giữ nguyên.
+- **Chọn app nào được tính là đang họp:** Cài đặt › Âm thanh › "App được tính là đang họp". App cứ giữ micro suốt (trình duyệt có trang dùng micro, Discord treo kênh thoại…) làm mèo im mãi thì bỏ chọn app đó. Bên dưới ghi rõ app nào đang làm mèo im. App Store đã tắt mà còn dấu cũ không còn làm mèo im nhầm.
+### English
+- **Shorter paw on the mouse:** the cat rests its paw on the front of the mouse (the buttons) instead of reaching down to the middle. A mouse on the right now looks exactly like one on the left: the cat lies at the keyboard edge and the mouse is pulled toward the keyboard (it used to be pushed away, so the right arm looked very long).
+- **Mouse cable goes up:** the cable leaves from the front of the mouse, like a real mouse plugged in behind, for every mouse style.
+- **The mouse sits on the right by default** on a fresh install. If you already chose a side, it stays.
+- **Choose which apps count as a meeting:** Settings › Sound › "Apps that count as a meeting". If an app holds the mic all the time (a browser tab with mic access, Discord idling in a voice channel…) and keeps the cat quiet, untick it. The line below says which app is keeping the cat quiet. A closed Store app with a leftover mic record no longer mutes the cat by mistake.
 ## v3.8.5 · 2026-12-06
 ### Tiếng Việt
 - **Phiên bản ghi đủ số:** dòng phiên bản ở thanh bên Cài đặt giờ ghi đủ (v3.8.5 thay vì v3.8), giống hệt bản trên GitHub.

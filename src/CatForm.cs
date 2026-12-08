@@ -81,7 +81,7 @@ namespace MeoGoPhim
         float blinkT, happyT, excite, clickL, clickR, lookX, lookY, squash, twitchT;
         float mouseDX, mouseDY;   // độ lệch con chuột trên bàn, đi theo con trỏ thật
         float mouseNear;          // 0 → 1: chế độ "thò chân" kéo chuột sát vào ngay dưới chân mèo cho dễ với
-        float MDX { get { return mouseDX * (1 - 0.6f * mouseNear) + 5f * mouseNear; } }
+        float MDX { get { return mouseDX * (1 - 0.6f * mouseNear) + (Desk.MouseRight ? -5f : 5f) * mouseNear; } } // kéo về phía bàn phím, hai bên như nhau
         float MDY { get { return mouseDY * (1 - 0.6f * mouseNear) - 9f * mouseNear; } }
         double mouseT = -10;      // lần cuối người dùng di / bấm chuột
         int frameNo; Point lastCursor;
