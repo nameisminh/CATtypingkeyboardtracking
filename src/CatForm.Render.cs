@@ -150,8 +150,10 @@ namespace MeoGoPhim
             }
             else loveHeartT = 0;
             Rectangle vs = SystemInformation.VirtualScreen;
-            float mtx = ((cur.X - vs.X) / (float)Math.Max(1, vs.Width) - 0.5f) * 18f;
-            float mty = ((cur.Y - vs.Y) / (float)Math.Max(1, vs.Height) - 0.5f) * 10f;
+            // Có app toàn màn hình (game, phim): chuột trên bàn đứng yên giữa chỗ, tay mèo cũng yên. Game hay tắt đồng bộ
+            // màn hình, vật nào nhúc nhích theo con trỏ (game còn kéo con trỏ về giữa liên tục) đều bị xé ngang.
+            float mtx = fsApp ? 0f : ((cur.X - vs.X) / (float)Math.Max(1, vs.Width) - 0.5f) * 18f;
+            float mty = fsApp ? 0f : ((cur.Y - vs.Y) / (float)Math.Max(1, vs.Height) - 0.5f) * 10f;
             float mk = Math.Min(1f, dt * 14f);
             mouseDX += (mtx - mouseDX) * mk; mouseDY += (mty - mouseDY) * mk;
             float nearGoal = MouseMode == "paw" ? 1f : 0f;

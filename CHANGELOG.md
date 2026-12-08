@@ -3,6 +3,13 @@
 Mèo Gõ Phím (Typing Cat). Mỗi phiên bản có phần tiếng Việt và tiếng Anh; app đọc file này để hiện mục "Có gì mới".
 Each version has a Vietnamese and an English part; the app reads this file for its "What's new" window.
 
+## v3.8.7 · 2026-12-08
+### Tiếng Việt
+- **Sửa tay mèo cầm chuột bị gai:** từ bản v3.8.6, tay mèo trên chuột thỉnh thoảng bắn ra một cái gai dài chéo lên tai, lúc có lúc không. Giờ tay vẽ liền, gọn, không còn gai (đuôi vươn tới chuột cũng vậy).
+- **Chơi game / xem phim toàn màn hình không còn xé hình ở chuột:** khi có app toàn màn hình phía trước, con chuột trên bàn và tay mèo đứng yên thay vì chạy theo con trỏ (game thường tắt đồng bộ màn hình nên vật nào nhúc nhích cũng bị xé ngang). Thoát ra là chạy theo con trỏ lại như thường.
+### English
+- **Fixed spikes on the paw holding the mouse:** since v3.8.6 the paw on the mouse sometimes shot a long spike up toward the ear. The paw is now drawn as one clean shape with no spikes (same for the tail reaching the mouse).
+- **No more tearing at the mouse in fullscreen games / videos:** while a fullscreen app is in front, the desk mouse and the cat's paw stay still instead of following the pointer (games often turn off vsync, so anything that moves gets torn). Leave the fullscreen app and they follow the pointer again.
 ## v3.8.6 · 2026-12-08
 ### Tiếng Việt
 - **Tay mèo cầm chuột ngắn gọn:** mèo úp chân lên đầu chuột (chỗ nút bấm) thay vì với xuống giữa thân chuột. Chuột bên phải giờ giống hệt bên trái: mèo nằm sát mép bàn phím, chuột được kéo về phía bàn phím (trước đây bị đẩy xa ra nên tay phải dài thượt).

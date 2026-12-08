@@ -73,9 +73,12 @@ namespace MeoGoPhim
         }
 
         // Cửa sổ đang dùng phủ kín màn hình có mèo (game, phim, trình chiếu) → tự khoá để không bấm nhầm vào mèo
+        // fsApp: có app toàn màn hình phía trước (dù bật tự khoá hay không) → con chuột trên bàn đứng yên, xem Step
+        bool fsApp;
         void CheckFullscreen()
         {
-            bool fs = cfg.AutoLock && Visible && ForegroundFullscreen();
+            fsApp = Visible && ForegroundFullscreen();
+            bool fs = cfg.AutoLock && fsApp;
             if (fs == fsLock) return;
             fsLock = fs;
             ApplyClickThrough();

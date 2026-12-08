@@ -457,8 +457,8 @@ namespace MeoGoPhim
             var p = new PointF[4];
             for (int i = 0; i < 4; i++) p[i] = new PointF(idle[i].X + (far[i].X - idle[i].X) * k, idle[i].Y + (far[i].Y - idle[i].Y) * k);
             float tw = lk.Fluffy ? 8f : 5.2f; // lông dài: đuôi bông to
-            using (var outer = new Pen(Ink, tw + 2 * Line) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-            using (var inner = new Pen(lk.TailFur, tw) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            using (var outer = new Pen(Ink, tw + 2 * Line) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            using (var inner = new Pen(lk.TailFur, tw) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
             {
                 SafeBezier(g, outer, p[0], p[1], p[2], p[3]);
                 SafeBezier(g, inner, p[0], p[1], p[2], p[3]);
@@ -641,8 +641,9 @@ namespace MeoGoPhim
                     float pw = pw0 + 1.6f * reachPress, ph = ph0 - 1.6f * reachPress;   // bàn chân, bấm thì bẹt ra
                     var pad = new RectangleF(end.X - pw / 2, end.Y - ph / 2, pw, ph);
                     // viền đen cho cả chân + bàn chân trước, rồi tô lông đè lên: liền một khối, không có đường nối
-                    using (var legOut = new Pen(Ink, lw + 2 * Line) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                    using (var leg = new Pen(lk.PawFur, lw) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    // nối tròn: chân ngắn nên đường cong có chỗ gập; nối nhọn (mặc định) kéo chỗ gập thành gai dài tới 50 px
+                    using (var legOut = new Pen(Ink, lw + 2 * Line) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                    using (var leg = new Pen(lk.PawFur, lw) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
                     using (var padOut = new Pen(Ink, 2 * Line))
                     {
                         SafeBezier(g, legOut, root, c1, c2, end);

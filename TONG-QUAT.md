@@ -3,7 +3,7 @@
 > Bản tóm tắt để chuyển dự án sang phiên làm việc, máy hoặc công cụ khác. Đọc file này trước.
 >
 > - **Cập nhật:** 08/12/2026
-> - **Bản đã phát hành mới nhất:** v3.8.6
+> - **Bản đã phát hành mới nhất:** v3.8.7
 > - **Trên máy:** không có thay đổi chưa commit (08/12). Xem `git status`.
 > - **Chi tiết từng bản:** `CHANGELOG.md` · Nhật ký làm app cho người không lập trình: `docs/TONG-QUAN.md`
 
@@ -26,8 +26,8 @@
 |---|---|
 | Repo trên máy | `C:\Users\ming\Documents\GitHub\typingkeyboardtracking` |
 | Repo GitHub | `https://github.com/nameisminh/CATtypingkeyboardtracking` (**Public**, nhánh `main`) |
-| Bản mới nhất | Release **v3.8.6** (Latest) |
-| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2, v3.3.0, v3.4.0, v3.5.0, v3.6.0, v3.7.0, v3.8.0, v3.8.1, v3.8.2, v3.8.3, v3.8.4, v3.8.5, v3.8.6 |
+| Bản mới nhất | Release **v3.8.7** (Latest) |
+| Các tag đã có | v1.5.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, v3.1.0, v3.1.1, v3.2.0, v3.2.1, v3.2.2, v3.3.0, v3.4.0, v3.5.0, v3.6.0, v3.7.0, v3.8.0, v3.8.1, v3.8.2, v3.8.3, v3.8.4, v3.8.5, v3.8.6, v3.8.7 |
 | Dữ liệu người dùng | Thư mục `MeoGoPhim-data` cạnh file exe (xem mục 7) |
 
 ---
@@ -109,6 +109,7 @@
 | v3.8.4 | Sửa hàng nút phím tắt (Cài đặt › Chung) đè lên tiêu đề: xếp xuống dưới như hàng chọn kiểu chuột. |
 | v3.8.5 | Dòng phiên bản ở thanh bên Cài đặt ghi đủ 3 số (`Updater.Current`), giống tag GitHub. |
 | v3.8.6 | Tay mèo cầm chuột ngắn: chân úp lên đầu chuột (`Desk.MousePawY`), chuột phải đối xứng chuột trái (`PawSeatX` sát mép `KX + KW - 2`, `MDX` kéo chuột về phía bàn phím theo bên). Dây chuột đi lên từ đầu chuột. Chuột mặc định bên phải (`MouseRight = true`). Chọn app được tính là đang họp (`meetskip`, `CatForm.SetMeetApp`), app Store đã tắt không làm im nhầm (`AnyProcessLike`). |
+| v3.8.7 | Bút vẽ chân thò lên chuột và đuôi vươn tới chuột dùng `LineJoin.Round` (chân ngắn có chỗ gập, nối nhọn mặc định của GDI+ kéo thành gai tới ~50 px). Có app toàn màn hình phía trước (`fsApp`, kiểm tra 0,4 s/lần dù không bật tự khoá): chuột trên bàn thôi chạy theo con trỏ, tránh xé hình khi game tắt vsync. |
 
 **Chi tiết v3.2.0:**
 - **Gõ nhanh không còn đơ.** Hook phím / chuột chuyển sang luồng riêng.
