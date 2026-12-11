@@ -3,6 +3,11 @@
 Mèo Gõ Phím (Typing Cat). Mỗi phiên bản có phần tiếng Việt và tiếng Anh; app đọc file này để hiện mục "Có gì mới".
 Each version has a Vietnamese and an English part; the app reads this file for its "What's new" window.
 
+## v3.8.8 · 2026-12-11
+### Tiếng Việt
+- **Sửa vệt vẽ cũ khi cuộn Cài đặt:** trên một số máy (vd. Windows mới cài), cuộn trang Tổng quan để lại hình cũ: hàng "Kiểu có sẵn" in đè lên ô số liệu. Giờ cuộn xong trang được vẽ lại sạch, và chú thích (tooltip) đang hiện tự tắt thay vì treo lơ lửng chỗ cũ.
+### English
+- **Fixed stale drawing when scrolling Settings:** on some PCs (e.g. a fresh Windows install), scrolling the Overview page left old pixels behind: the "Presets" row drawn over the stat cards. The page is now fully redrawn after scrolling, and an open tooltip closes instead of hanging where it was.
 ## v3.8.7 · 2026-12-08
 ### Tiếng Việt
 - **Sửa tay mèo cầm chuột bị gai:** từ bản v3.8.6, tay mèo trên chuột thỉnh thoảng bắn ra một cái gai dài chéo lên tai, lúc có lúc không. Giờ tay vẽ liền, gọn, không còn gai (đuôi vươn tới chuột cũng vậy).

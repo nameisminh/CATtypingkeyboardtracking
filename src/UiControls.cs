@@ -111,6 +111,30 @@ namespace MeoGoPhim
         protected void ClearToParent(Graphics g) { g.Clear(Parent != null ? Parent.BackColor : UI.Bg); }
     }
 
+    // Trang cuộn của Cài đặt. Panel thường cuộn bằng cách chép điểm ảnh cũ rồi chỉ vẽ lại dải mới lộ ra;
+    // có máy (vd. Windows mới cài) dải đó bị sót nên để lại vệt vẽ cũ (hàng "Kiểu có sẵn" in đè lên ô số liệu).
+    // Cuộn xong thì vẽ lại cả trang, và giấu tooltip đang hiện (nó không đi theo nội dung).
+    class PagePanel : Panel
+    {
+        public Action Scrolled;
+        [DllImport("user32.dll")] static extern bool RedrawWindow(IntPtr hWnd, IntPtr rc, IntPtr rgn, uint flags);
+        const uint RDW_INVALIDATE = 0x1, RDW_ERASE = 0x4, RDW_ALLCHILDREN = 0x80;
+
+        void AfterScroll()
+        {
+            if (IsHandleCreated) RedrawWindow(Handle, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+            if (Scrolled != null) Scrolled();
+        }
+        protected override void OnScroll(ScrollEventArgs se) { base.OnScroll(se); AfterScroll(); }
+        protected override void OnMouseWheel(MouseEventArgs e) { base.OnMouseWheel(e); AfterScroll(); }
+        protected override Point ScrollToControl(Control activeControl)
+        {
+            var pt = base.ScrollToControl(activeControl);
+            if (pt != AutoScrollPosition) BeginInvoke((Action)AfterScroll);   // focus làm trang tự cuộn
+            return pt;
+        }
+    }
+
     // Mục trong bảng chọn có ngôi sao "yêu thích": bấm ngôi sao (hoặc chuột phải) để thêm / bỏ
     interface IStarItem
     {

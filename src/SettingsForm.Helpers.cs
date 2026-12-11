@@ -248,7 +248,8 @@ namespace MeoGoPhim
 
         Panel NewPage(string title, string sub, out int y)
         {
-            var p = new Panel { BackColor = UI.Bg, AutoScroll = true };
+            var p = new PagePanel { BackColor = UI.Bg, AutoScroll = true };
+            p.Scrolled = delegate { helpTip.Active = false; helpTip.Active = true; };   // tooltip cũ không treo lơ lửng sau khi cuộn
             p.HandleCreated += delegate { try { SetWindowTheme(p.Handle, ScrollTheme, null); } catch { } }; // thanh cuộn theo giao diện
             AddLabel(p, title, fTitle, UI.Text, X0 - UI.D(2), UI.D(24));
             var subL = AddLabel(p, sub, fSmall, UI.Sub, X0, UI.D(62), PageW);

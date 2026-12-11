@@ -110,6 +110,7 @@
 | v3.8.5 | Dòng phiên bản ở thanh bên Cài đặt ghi đủ 3 số (`Updater.Current`), giống tag GitHub. |
 | v3.8.6 | Tay mèo cầm chuột ngắn: chân úp lên đầu chuột (`Desk.MousePawY`), chuột phải đối xứng chuột trái (`PawSeatX` sát mép `KX + KW - 2`, `MDX` kéo chuột về phía bàn phím theo bên). Dây chuột đi lên từ đầu chuột. Chuột mặc định bên phải (`MouseRight = true`). Chọn app được tính là đang họp (`meetskip`, `CatForm.SetMeetApp`), app Store đã tắt không làm im nhầm (`AnyProcessLike`). |
 | v3.8.7 | Bút vẽ chân thò lên chuột và đuôi vươn tới chuột dùng `LineJoin.Round` (chân ngắn có chỗ gập, nối nhọn mặc định của GDI+ kéo thành gai tới ~50 px). Có app toàn màn hình phía trước (`fsApp`, kiểm tra 0,4 s/lần dù không bật tự khoá): chuột trên bàn thôi chạy theo con trỏ, tránh xé hình khi game tắt vsync. |
+| v3.8.8 | Trang Cài đặt là `PagePanel` (`UiControls.cs`): cuộn bằng lăn chuột / thanh cuộn / focus xong thì `RedrawWindow` cả trang + con (Panel thường chỉ vẽ dải mới lộ ra, có máy bị sót nên để vệt cũ), và tắt tooltip đang hiện. Chưa tạo release. |
 
 **Chi tiết v3.2.0:**
 - **Gõ nhanh không còn đơ.** Hook phím / chuột chuyển sang luồng riêng.
